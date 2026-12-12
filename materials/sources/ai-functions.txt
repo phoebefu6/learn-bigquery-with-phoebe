@@ -1,0 +1,345 @@
+SOURCE: https://cloud.google.com/bigquery/docs/generative-ai-overview
+FETCHED AS: https://cloud.google.com/bigquery/docs/generative-ai-overview.md.txt (the docs' own markdown export)
+READ: 2026-12-12
+
+# Generative AI overview
+
+You can use generative AI functions to analyze natural language and unstructured
+data directly in BigQuery. Applying these pre-trained
+[Gemini Enterprise Agent Platform models](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/learn/models)
+lets you extract structured data, generate embeddings, and classify text or
+images without writing complex pipelines.
+
+BigQuery offers the following categories of AI functions:
+
+- **[General-purpose AI functions](https://docs.cloud.google.com/bigquery/docs/generative-ai-overview.md.txt#general_purpose_ai):** These functions give you full control and transparency on the choice of model, prompt, and parameters to use.
+- **[Managed AI functions](https://docs.cloud.google.com/bigquery/docs/generative-ai-overview.md.txt#managed_ai_functions):** These functions have a streamlined syntax and are optimized for cost and quality. With [optimized
+  mode](https://docs.cloud.google.com/bigquery/docs/optimize-ai-functions), these functions scale to millions or billions of rows.
+- **Utility functions:** Use the [`AI.COUNT_TOKENS` function](https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-ai-count-tokens.md.txt) to estimate the number of tokens in an input prompt before you run a query.
+- **[Task-specific functions](https://docs.cloud.google.com/bigquery/docs/generative-ai-overview.md.txt#task-specific_functions):** These functions use Cloud AI APIs to help you perform tasks such as natural language processing, machine translation, document processing, audio transcription, and computer vision.
+
+## General-purpose AI functions
+
+General-purpose AI functions give you full control and transparency on the
+choice of model, prompt, and parameters to use. Their output includes detailed
+information about the call to the model, including the status and full model
+response, which might include information about the safety rating or citations.
+
+### Perform LLM inference
+
+The [`AI.GENERATE` function](https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-ai-generate.md.txt)
+is a flexible inference function that works by
+sending requests to a Gemini Enterprise Agent Platform Gemini model and
+returning that model's response. You can use this function to analyze
+text, image, audio, video, or PDF data. For
+example, you might analyze images of home furnishings to generate text for a
+`design_type` column, so that the furnishings SKU has an associated
+description, such as `mid-century modern` or `farmhouse`.
+
+You can perform generative AI tasks by using remote models in
+BigQuery ML to reference models deployed
+to or hosted in Agent Platform with the
+[`AI.GENERATE_TEXT` table-valued function](https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-ai-generate-text.md.txt).
+You can use the following types of
+[remote models](https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-create-remote-model.md.txt):
+
+- Remote models over any of the
+  [generally available](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/models#generally_available_models)
+  or
+  [preview](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/models#preview_models)
+  Gemini models to analyze text, image, audio, video, or PDF
+  content from standard tables or object tables with a prompt that you
+  provide as a function argument.
+
+- Remote models over
+  [Anthropic Claude](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/partner-models/use-claude),
+  [Mistral AI](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/partner-models/mistral), or
+  [Llama](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/partner-models/llama) partner models,
+  or [supported open models](https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-create-remote-model-open.md.txt#supported_open_models),
+  to analyze a prompt that you provide in a query or from a column in a
+  [standard table](https://docs.cloud.google.com/bigquery/docs/tables-intro.md.txt#standard-tables).
+
+Use the following topics to try text generation in BigQuery ML:
+
+- [Generate text by using a Gemini model and the `AI.GENERATE_TEXT` function](https://docs.cloud.google.com/bigquery/docs/generate-text-tutorial-gemini.md.txt).
+- [Generate text by using a Gemma model and the `AI.GENERATE_TEXT` function](https://docs.cloud.google.com/bigquery/docs/generate-text-tutorial-gemma.md.txt).
+- [Analyze images with a Gemini model](https://docs.cloud.google.com/bigquery/docs/image-analysis.md.txt).
+- [Generate text by using the `AI.GENERATE_TEXT` function with your data](https://docs.cloud.google.com/bigquery/docs/generate-text.md.txt).
+- [Tune a model using your data](https://docs.cloud.google.com/bigquery/docs/tune-evaluate.md.txt).
+
+For some models, you can optionally choose to configure
+[supervised tuning](https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-create-remote-model-tuned.md.txt#supervised_tuning),
+which lets you train the model on your own data to make it better suited for
+your use case. All inference occurs in Agent Platform.
+The results are stored in BigQuery.
+
+### Generate structured data
+
+Structured data generation is very similar to text generation, except that
+you can format the response from the model by specifying a SQL schema. For
+example, you might generate a table that contains a customer's name, phone
+number, address, request, and pricing quote from a transcript of a phone call.
+
+You can generate structured data in the following ways:
+
+- The [`AI.GENERATE` function](https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-ai-generate.md.txt)
+  calls an Agent Platform endpoint and can generate a `STRUCT` value
+  with your custom schema.
+
+  To try it out, see how to
+  [use structured output](https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-ai-generate.md.txt#use_structured_output)
+  when you call the `AI.GENERATE` function.
+- The [`AI.GENERATE_TABLE` function](https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-generate-table.md.txt)
+  calls a remote model and is a table-valued
+  function that generates a table with your custom schema.
+
+  To try creating structured data, see
+  [Generate structured data by using the `AI.GENERATE_TABLE` function](https://docs.cloud.google.com/bigquery/docs/generate-table.md.txt).
+
+### Generate embeddings
+
+An embedding is a high-dimensional numerical vector that represents a given
+entity, like a piece of text or an audio file. Generating embeddings lets you
+capture the semantics of your data in a way that makes it easier to reason about
+and compare the data.
+
+Some common use cases for embedding generation are as follows:
+
+- Using retrieval-augmented generation (RAG) to augment model responses to user queries by referencing additional data from a trusted source. RAG provides better factual accuracy and response consistency, and also provides access to data that is newer than the model's training data.
+- Performing multimodal search. For example, using text input to search images.
+- Performing semantic search to find similar items for recommendations, substitution, and record deduplication.
+- Creating embeddings to use with a k-means model for clustering.
+
+For more information about how to generate embeddings and use them to perform
+these tasks, see the
+[Introduction to embeddings and vector search](https://docs.cloud.google.com/bigquery/docs/vector-search-intro.md.txt).
+
+## Managed AI functions
+
+Managed AI functions simplify routine tasks, such as filtering, classification,
+or aggregation. These functions can analyze text, image, audio, video, or PDF
+data. These functions use Gemini and don't require
+customization. BigQuery uses prompt engineering and can select
+the appropriate model and parameters to use for the specific task to optimize
+the quality and consistency of your results. Each function returns a scalar
+value, such as a `BOOL`, `FLOAT64`, or `STRING`, and doesn't include additional
+status information from the model. The following managed AI functions are
+available:
+
+- [`AI.IF`](https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-ai-if.md.txt): Filter text or multi-modal data, such as in a `WHERE` or `JOIN` clause, based on a prompt. For example, you could filter product descriptions by those that describe an item that would make a good gift.
+- [`AI.SCORE`](https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-ai-score.md.txt): Rate inputs based on a prompt in order to rank rows by quality, similarity, or other criteria. You can use this function in an `ORDER BY` clause to extract the top K items according to score. For example, you could find the top 10 most positive or negative user reviews for a product.
+- [`AI.CLASSIFY`](https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-ai-classify.md.txt): Classify text into user-defined categories. You can use this function in a `GROUP BY` clause to group inputs according to the categories that you define. For example, you could classify support tickets by whether they relate to billing, shipping, product quality, or something else.
+- [`AI.AGG`](https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-ai-agg.md.txt): Aggregate input based on natural language instructions to summarize or analyze your data. For example, you could scan logs of user application sessions to determine where customers are having difficulty, or you could summarize the contents of a large set of images.
+
+> [!NOTE]
+> **Note:** To process large datasets more efficiently, you can use *optimized mode* for `AI.IF` and `AI.CLASSIFY` functions. This mode works by training a lightweight, distilled model on a sample of your data, then using that model for inference on the majority of rows. This approach avoids calling an LLM for every row, which [reduces token consumption and latency](https://docs.cloud.google.com/bigquery/docs/optimize-ai-functions.md.txt) when working with thousands or even billions of rows.
+
+For a tutorial that shows examples of how to use these functions, see
+[Perform semantic analysis with managed AI functions](https://docs.cloud.google.com/bigquery/docs/semantic-analysis.md.txt).
+
+For a notebook tutorial that shows how to use managed and general-purpose AI
+functions, see
+[Semantic analysis with AI functions](https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/use-cases/applying-llms-to-data/bigquery_ai_operators.ipynb).
+
+## Task-specific functions
+
+In addition to the more general functions described in the previous sections,
+you can develop task-specific solutions in BigQuery ML
+by using Cloud AI APIs. Supported tasks include the following:
+
+- [Natural language processing](https://docs.cloud.google.com/bigquery/docs/ai-application-overview.md.txt#natural_language_processing)
+- [Machine translation](https://docs.cloud.google.com/bigquery/docs/ai-application-overview.md.txt#machine_translation)
+- [Document processing](https://docs.cloud.google.com/bigquery/docs/ai-application-overview.md.txt#document_processing)
+- [Audio transcription](https://docs.cloud.google.com/bigquery/docs/ai-application-overview.md.txt#audio_transcription)
+- [Computer vision](https://docs.cloud.google.com/bigquery/docs/ai-application-overview.md.txt#computer_vision)
+
+For more information, see
+[Task-specific solutions overview](https://docs.cloud.google.com/bigquery/docs/ai-application-overview.md.txt).
+
+## Locations
+
+Supported locations for text generation and embedding models vary based on the
+model type and version that you use. For more information, see
+[Locations](https://docs.cloud.google.com/bigquery/docs/locations.md.txt#bqml-loc).
+
+BigQuery supports the following models:
+
+- `gemini-4-neon`
+- `gemini-4-hydrogen`
+- `gemini-4-carbon`
+- `gemini-4-argon`
+- `gemini-3.8-flash`
+- `gemini-3.7-flash`
+- `gemini-3.6-flash`
+- `gemini-3.5-flash-lite`
+- `gemini-3.5-flash`
+- `gemini-3.1-flash-lite`
+
+For most models, Agent Platform only supports multi-regional endpoints. For a complete list of which models have support in which regions, see [Google model endpoint locations](https://docs.cloud.google.com/gemini-enterprise-agent-platform/resources/locations#google-models). If you specify a short endpoint name that omits the region, such as `gemini-4-argon`, then BigQuery selects an endpoint according to the following rules:
+
+- If your query is run in the `us` region, or any single region in the US, then BigQuery uses the `us` endpoint.
+- If your query is run in the `eu` region, or any single region in the EU other than `europe-west2` or `europe-west6`, then BigQuery uses the `eu` endpoint.
+- For all other locations, including `europe-west2` and `europe-west6`, BigQuery uses the `global` endpoint.
+
+To specify a specific multi-regional endpoint, use a fully qualified endpoint name in one of the following formats:
+
+<!-- -->
+
+- `https://aiplatform.us.rep.googleapis.com/v1/projects/PROJECT_ID/locations/us/publishers/google/models/MODEL_ID`
+- `https://aiplatform.eu.rep.googleapis.com/v1/projects/PROJECT_ID/locations/eu/publishers/google/models/MODEL_ID`
+- `https://aiplatform.googleapis.com/v1/projects/PROJECT_ID/locations/global/publishers/google/models/MODEL_ID`
+
+If your query runs in the `asia-south1` region, then you must use the fully qualified global endpoint name.
+
+<br />
+
+## Limitations
+
+Inside a [VPC Service Controls](https://docs.cloud.google.com/bigquery/docs/vpc-sc.md.txt) perimeter, AI functions
+can't process
+[`ObjectRef` values](https://docs.cloud.google.com/bigquery/docs/work-with-objectref.md.txt) that use
+[delegated access](https://docs.cloud.google.com/bigquery/docs/work-with-objectref.md.txt#delegated-access).
+Delegated access generates a signed HTTPS URL for the object, and
+Agent Platform blocks HTTP and HTTPS fetches
+for projects inside a perimeter. The function writes the following error to the
+`status` field of its output:
+
+`INVALID_ARGUMENT: HTTP links are not supported for requests restricted by VPCSC.`
+
+Because the `ref` column of an
+[object table](https://docs.cloud.google.com/bigquery/docs/object-table-introduction.md.txt) always uses the object
+table's connection as the authorizer, passing `ref` to an AI function inside a
+perimeter always returns this error. To analyze the object, pass a
+single-argument `OBJ.MAKE_REF(uri)` value instead, which uses
+[direct access](https://docs.cloud.google.com/bigquery/docs/work-with-objectref.md.txt#direct-access) and sends the
+Cloud Storage URI to the model without generating a signed URL.
+
+## Pricing
+
+You are charged for the compute resources that you use to run queries against
+models. Remote models make calls to Agent Platform
+models, so queries against remote models also incur charges from
+Agent Platform.
+
+For more information, see
+[BigQuery ML pricing](https://cloud.google.com/bigquery/pricing#bigquery-ml-pricing).
+
+## Track token usage
+
+When you call a generative AI function that uses a Gemini model
+other than an embedding model, you can view
+the total number of each type of token processed by the query. In the
+**Query results** pane, click **Job information**. The following counts appear,
+broken down by modality if applicable:
+
+- **Input token count:** The total number of input tokens to all generative AI functions called in the query.
+- **Output token count.** The total number of tokens across all candidate responses generated by the query.
+- **Thought token count.** The total number of tokens that were part of the model's generated thoughts, if applicable.
+- **Cache token count.** The total number of input tokens that were [implicitly cached](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/context-cache/context-cache-overview#implicit-caching) by the query.
+
+## Track costs
+
+The generative AI functions in BigQuery work by sending requests to
+Gemini Enterprise Agent Platform, which can incur costs. To estimate your input token count
+before you run a query, use the
+[`AI.COUNT_TOKENS` function](https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-ai-count-tokens.md.txt).
+To track the Agent Platform
+costs incurred by a job that you run in BigQuery, follow these
+steps:
+
+1. [View your billing reports](https://docs.cloud.google.com/billing/docs/how-to/reports.md.txt) in Cloud Billing.
+2. [Use filters](https://docs.cloud.google.com/billing/docs/how-to/reports.md.txt#filters) to refine your results.
+
+   For services, select **Vertex AI**.
+3. To see the charges for a specific job,
+   [filter by label](https://docs.cloud.google.com/billing/docs/how-to/reports.md.txt#filter-by-labels).
+
+   Set the key to `bigquery_job_id_prefix` and the value to the
+   [job ID](https://docs.cloud.google.com/bigquery/docs/managing-jobs.md.txt#view-job) of your job. If your job ID
+   is longer than 63 characters, only use the first 63 characters. If your
+   job ID contains any uppercase characters, change them to lowercase.
+   Alternatively, you can
+   [associate jobs with a custom label](https://docs.cloud.google.com/bigquery/docs/adding-labels.md.txt#adding-label-to-session)
+   to help you look them up later.
+
+It can take up to 24 hours for some charges to appear in Cloud Billing.
+
+## Monitoring
+
+To better understand the behavior of AI functions that you call in
+BigQuery, you can enable request and response logging. To
+log the entire request and response sent to and received from
+Agent Platform, follow these steps:
+
+1. [Enable request-response logs](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/multimodal/request-response-logging)
+   in Gemini Enterprise Agent Platform. The logs are stored in BigQuery.
+   You must separately enable logging for each different foundation model and
+   region. To log queries that run in the `us` region, specify the `us-central1`
+   region in your request. To log queries that run in the `eu` region, specify
+   the `europe-west4` region in your request.
+
+2. Run a query using an AI function that makes a call to
+   Agent Platform using the model that you enabled logging for
+   in the previous step.
+
+3. To view the full Agent Platform request and response, query
+   your logging table for rows where the
+   `labels.bigquery_job_id_prefix` field of the `full_request` column
+   matches the first 63 characters of your
+   [job ID](https://docs.cloud.google.com/bigquery/docs/managing-jobs.md.txt#view-job). Optionally, you can
+   [use a custom query label](https://docs.cloud.google.com/bigquery/docs/adding-labels.md.txt#adding-label-to-session)
+   to help you look up the query in the logs.
+
+   For example, you can use a query similar to the following:
+
+   ```googlesql
+   SELECT *
+   FROM `my_project.my_dataset.request_response_logging`
+   WHERE JSON_VALUE(full_request, '$.labels.bigquery_job_id_prefix') = 'bquxjob_123456...';
+   ```
+
+## Error management
+
+Row-level errors, such as `RESOURCE_EXHAUSTED`, can occur if an AI function
+exceeds the quota or limits of the remote service. When a row-level error
+occurs, the function returns `NULL` for that row, which can result in incomplete
+query results.
+
+All AI functions can encounter these errors. However, the managed AI functions
+(`AI.IF`, `AI.CLASSIFY`, and `AI.SCORE`) support the `max_error_ratio` argument
+to help you manage them. Use this argument to set a failure threshold that
+allows the query to succeed despite row-level failures.
+
+The default value for `max_error_ratio` is `1.0`. To lower your error tolerance,
+set it to a smaller value (for example, `0.2`) so that the query fails instead
+of succeeding with partial failures. For syntax details, see the reference
+documentation for
+[`AI.IF`](https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-ai-if.md.txt#arguments),
+[`AI.CLASSIFY`](https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-ai-classify.md.txt#arguments),
+or
+[`AI.SCORE`](https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-ai-score.md.txt#arguments).
+
+If the query succeeds with partial failures, BigQuery returns a
+warning. For more information about the function errors, check the **Gen AI
+function errors** field in the **Job information** tab of the query results in
+the Google Cloud console.
+
+> [!NOTE]
+> **Note:** The error ratio is calculated as the number of failed rows divided by the total number of rows processed by the model.
+
+If your query includes a `LIMIT` clause, the limit is applied *after* the model
+processes a batch of rows. Consequently, the proportion of `NULL` values in your
+final result set might appear higher than the specified `max_error_ratio`.
+
+For example, suppose your query has a `LIMIT 10` clause and a `max_error_ratio`
+of `0.2`. The model might process 20 rows before the limit is applied. If 3 of
+those 20 rows fail, the error ratio is `0.15` (15%), which is within the 20%
+threshold. However, if the subset of rows selected by the `LIMIT` clause happens
+to include all 3 failed rows, your visible output will contain 30% `NULL`
+values.
+
+## What's next
+
+- For an introduction to AI and ML in BigQuery, see [Introduction to AI and ML in BigQuery](https://docs.cloud.google.com/bigquery/docs/bqml-introduction.md.txt).
+- For more information about performing inference over machine learning models, see [Model inference overview](https://docs.cloud.google.com/bigquery/docs/inference-overview.md.txt).
+- For more information about supported SQL statements and functions for generative AI models, see [End-to-end user journeys for generative AI models](https://docs.cloud.google.com/bigquery/docs/e2e-journey-genai.md.txt).

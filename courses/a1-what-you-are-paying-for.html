@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- social:start -->
+<meta name="description" content="Leader session 1 of 6. BigQuery bills two meters: storage and compute. On-demand per TiB against editions per slot-hour, the free tier, and what the no-card sandbox allows.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Learn with Phoebe">
+<meta property="og:title" content="What you are paying for - learn bigquery with phoebe">
+<meta property="og:description" content="Leader session 1 of 6. Two meters, two compute models, one free sandbox: what a BigQuery bill is made of before anyone writes a query.">
+<meta property="og:url" content="https://phoebefu6.github.io/learn-bigquery-with-phoebe/courses/a1-what-you-are-paying-for.html">
+<meta property="og:image" content="https://phoebefu6.github.io/learn-bigquery-with-phoebe/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="What you are paying for - learn bigquery with phoebe">
+<meta name="twitter:description" content="Leader session 1 of 6. Storage and compute, on-demand and editions, and the no-card sandbox.">
+<meta name="twitter:image" content="https://phoebefu6.github.io/learn-bigquery-with-phoebe/assets/og-cover.png">
+<!-- social:end -->
+<title>Leader session 1 · What you are paying for - learn bigquery with phoebe</title>
+<link rel="stylesheet" href="../assets/style.css?v=1">
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="wrap">
+    <span class="crumb"><a href="../index.html">learn-bigquery-with-phoebe</a> / Leader session 1 of 6</span>
+    <button class="btn" id="toggle-all" type="button">Expand all</button>
+    <button class="btn primary" id="zoom-toggle" type="button">Projector zoom: off</button>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="eyebrow">Learn BigQuery with Phoebe · Leader track · Session 1 of 6</div>
+    <h1>What you are <span class="accent">paying</span> for</h1>
+    <p class="sub">A BigQuery bill has two meters. One counts the data you keep; the other counts the work your queries do. The work can be priced by the bytes each query reads, or by the compute capacity you rent by the hour. Tonight we draw both meters, put Kettle &amp; Co's constructed warehouse on each, and mark exactly what the free, no-card sandbox lets a team try before anyone signs up for a bill.</p>
+    <div class="chip-row">
+      <span class="chip level">🟢 Foundations</span>
+      <span class="chip audience">Data, analytics and finance leaders</span>
+      <span class="chip audience">No code, no account</span>
+      <span class="chip time">45 min</span>
+    </div>
+    <div class="agenda">
+      <span class="a1" style="flex:1">0-3 · Welcome</span>
+      <span class="a2" style="flex:4">3-18 · Two meters, two models, one sandbox</span>
+      <span class="a3" style="flex:5">18-40 · Build-along: the bill sheet</span>
+      <span class="a4" style="flex:1">40-45 · Q&amp;A</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="section" id="intro">
+    <div class="section-kicker">
+      <span class="klabel">Part 0</span>
+      <h2>Where we start</h2>
+    </div>
+    <p class="lede">Kettle &amp; Co, a constructed direct-to-consumer tea brand, runs the Tea Club app. Its marketing data arrives from AppsFlyer, its app events from Firebase, its orders from its own backend, and all three now land in one BigQuery project, <code>kettle-teaclub-prod</code>. The finance partner asks the question every finance partner asks in month two: "What are we actually paying for, and what makes it go up?" Nobody on the data team of three analysts can answer in one sentence yet. By the end of tonight a leader can.</p>
+
+    <div class="legend">
+      <span class="pill">🎫 Clear all three quiz questions to stamp your passport</span>
+      <span class="pill">Live = presented in the 45 minutes</span>
+      <span class="pill">Self-study = the full depth, after class</span>
+      <span class="pill">★ Build-along = you make the artifact</span>
+    </div>
+
+    <div class="callout win">
+      <p><strong>★ What you walk out with tonight.</strong> A one-page BigQuery bill sheet: the two meters, which compute model your team is on, the free allowances, the one lever that moves each line, and who owns it. Kettle &amp; Co's constructed warehouse is the worked example. Plus one sentence for the finance partner: storage is what we keep, compute is what we read, and on demand we pay for every byte a query reads, not for the rows it shows.</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-1">
+    <div class="section-kicker">
+      <span class="klabel">Part 1 · covers storage against compute billing</span>
+      <h2>Two meters, running separately</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">BigQuery's pricing page opens with the whole model in one line: "BigQuery pricing has two main components". Compute pricing "is the cost to process queries", and storage pricing "is the cost to store data that you load into BigQuery". The two run separately because the product is built that way: the storage overview describes the "separation of storage and compute", which lets BigQuery "scale both storage and compute independently, based on demand". For a leader, that means two different conversations, with two different owners.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 380" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Two meters. On the left, the storage meter: tables at rest are billed per GiB per hour, active logical 0.000031507 dollars, long-term logical 0.000021918 dollars after 90 days unmodified, first 10 GiB free each month. On the right, the compute meter: a query is billed either on demand by bytes read at 6.25 dollars per TiB with the first TiB free each month, or by capacity in slot-hours at 0.04 dollars for Standard and 0.06 for Enterprise. Kettle's constructed warehouse at 18 months: storage 0.16 dollars a month; dashboards that read every column 175.76 dollars a month on demand.">
+        <defs>
+          <filter id="a1Sk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="a1Ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#121317" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .a1H { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .a1L { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .a1S { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .a1A { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #004A77; }
+          .a1N { font: 400 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .a1W { font: 700 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #FFFFFF; }
+        </style>
+
+        <text class="a1H" x="30" y="26">ONE BILL, TWO METERS THAT NEVER TOUCH</text>
+
+        <g filter="url(#a1Sk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="50" width="380" height="250" rx="14" fill="#F1F9FF"/>
+          <rect x="470" y="50" width="380" height="250" rx="14" fill="#F1F9FF"/>
+          <rect x="54" y="92" width="150" height="88" rx="10" fill="#7FCFFF"/>
+          <rect x="236" y="92" width="150" height="88" rx="10" fill="#C2E7FF"/>
+          <rect x="54" y="206" width="332" height="74" rx="10" fill="#FFFFFF"/>
+          <rect x="494" y="92" width="150" height="64" rx="10" fill="#FFFFFF"/>
+          <rect x="676" y="78" width="150" height="88" rx="10" fill="#7FCFFF"/>
+          <rect x="676" y="188" width="150" height="92" rx="10" fill="#FBBC04"/>
+          <path d="M644 118 L670 118" marker-end="url(#a1Ar)"/>
+          <path d="M644 130 L670 220" marker-end="url(#a1Ar)"/>
+          <path d="M204 136 L230 136" marker-end="url(#a1Ar)"/>
+        </g>
+
+        <text class="a1A" x="54" y="76">STORAGE: WHAT YOU KEEP</text>
+        <text class="a1L" x="66" y="114">Active</text>
+        <text class="a1S" x="66" y="132" style="fill:#121317">changed in the</text>
+        <text class="a1S" x="66" y="148" style="fill:#121317">last 90 days</text>
+        <text class="a1S" x="66" y="166" style="fill:#121317">$0.000031507/GiB-h</text>
+        <text class="a1L" x="248" y="114">Long-term</text>
+        <text class="a1S" x="248" y="132" style="fill:#121317">untouched 90 days,</text>
+        <text class="a1S" x="248" y="148" style="fill:#121317">per partition</text>
+        <text class="a1S" x="248" y="166" style="fill:#121317">$0.000021918/GiB-h</text>
+        <text class="a1L" x="68" y="228">First 10 GiB free each month (logical prices,</text>
+        <text class="a1L" x="68" y="246">us-central1). Loading data in batch is free.</text>
+        <text class="a1S" x="68" y="266">Same speed, durability and availability in both tiers.</text>
+
+        <text class="a1A" x="494" y="76">COMPUTE: WHAT YOU READ</text>
+        <text class="a1L" x="506" y="116">A query</text>
+        <text class="a1S" x="506" y="134">picks ONE model</text>
+        <text class="a1S" x="506" y="148">per account</text>
+        <text class="a1L" x="688" y="100">On-demand</text>
+        <text class="a1S" x="688" y="118" style="fill:#121317">bytes read x</text>
+        <text class="a1S" x="688" y="134" style="fill:#121317">$6.25 per TiB</text>
+        <text class="a1S" x="688" y="150" style="fill:#121317">first 1 TiB free</text>
+        <text class="a1L" x="688" y="210">Capacity</text>
+        <text class="a1S" x="688" y="228" style="fill:#121317">slots x hours</text>
+        <text class="a1S" x="688" y="244" style="fill:#121317">Standard $0.04,</text>
+        <text class="a1S" x="688" y="260" style="fill:#121317">Enterprise $0.06</text>
+
+        <text class="a1N" x="30" y="330">Kettle at 18 months (constructed): storage $0.16 a month. Two dashboards reading every column: $175.76.</text>
+        <text class="a1N" x="30" y="352">Prices as read on 12 December 2026, pricing page default region Iowa (us-central1).</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - storage and compute are billed by different meters; for most teams the compute meter is the one that moves</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>What each meter counts<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p><strong>Storage</strong> is priced per GiB for the time the data sits there. The pricing page lists active logical storage at $0.000031507 per GiB-hour and long-term logical storage at $0.000021918, and adds that "The first 10 GiB is free each month." A table or partition becomes long-term when it is not modified for 90 consecutive days, and "There is no difference in performance, durability, or availability between active and long-term storage." Loading data in batch costs nothing on its own: the pricing page says you are not charged for batch loading from Cloud Storage or from local files.</p>
+        <p><strong>Compute</strong> is the cost of reading and processing. On the default model, on-demand, "you are charged for the number of bytes processed by each query", at "$6.25 / 1 tebibyte", and "The first 1 TiB per month is free." The bytes are counted column by column: BigQuery stores each column separately, so a query that names four columns reads four columns, however wide the table is.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>How big is a byte, to BigQuery?<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>BigQuery bills logical, uncompressed bytes, and the data types page prints the size of each type. An <code>INT64</code>, a <code>FLOAT64</code>, a <code>DATE</code> or a <code>TIMESTAMP</code> is 8 logical bytes. A <code>STRING</code> is "2 logical bytes + the UTF-8 encoded string size". A <code>NUMERIC</code> is 16. A <code>NULL</code> is 0. So Kettle's <code>event_name</code> value <code>session_start</code> costs 15 bytes in every row it appears in, and a missing value costs nothing.</p>
+        <p>That arithmetic is what the Builder bench runs, row by row, on the constructed tables. The figures on this page come from it.</p>
+      </div>
+    </details>
+
+    <div class="callout example">
+      <span class="ex-pill">Real world</span>
+      <p><strong>The storage line nobody needed to argue about.</strong> At 18 months of constructed growth, Kettle's whole warehouse is about 18 GiB of logical storage: 13.75 GiB active and 4.70 GiB long-term, $0.16 a month after the free 10 GiB. The finance partner had braced for a storage conversation. The real conversation is about two dashboard tiles that read every column of the event table every 15 minutes: $175.76 a month. The meter that moves is the one people forget is running.</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-2">
+    <div class="section-kicker">
+      <span class="klabel">Part 2 · covers on-demand against capacity (editions)</span>
+      <h2>Pay per byte, or rent the engine</h2>
+      <span class="tag concept">6 min live</span>
+    </div>
+    <p class="lede">The compute meter has two settings. On-demand charges for bytes read. Capacity pricing rents compute: "you are charged for compute capacity used to run queries, measured in slots (virtual CPUs) over time". Capacity comes in editions: "BigQuery is available in 3 editions: Standard, Enterprise, and Enterprise Plus." And the choice is not per query or per project: "Pricing models apply to accounts, not individual projects, unless otherwise specified."</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 400" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Two clocks for the same hour of Kettle's dashboard. On-demand: each 15-minute refresh is a bar whose height is the bytes it reads; with every column, 5.07 GiB a run; with partition and cluster filters, the 10 MB minimum. Capacity: each refresh switches on a block of 50 autoscaled slots for at least one minute, billed whether the query needs them or not. Monthly at 2,880 refreshes plus daily and weekly jobs: on-demand 175.76 dollars with every column and 0.46 dollars after the fixes; Standard edition 97.29 dollars either way in our slot model.">
+        <defs>
+          <filter id="a1bSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="5" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+        </defs>
+        <style>
+          .a1bH { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .a1bL { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .a1bS { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .a1bA { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #004A77; }
+          .a1bW { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #FFFFFF; }
+        </style>
+
+        <text class="a1bH" x="30" y="26">ONE HOUR OF THE TEA CLUB DASHBOARD, ON TWO CLOCKS</text>
+        <text class="a1bA" x="30" y="56">ON-DEMAND: BYTES PER RUN</text>
+        <text class="a1bA" x="30" y="226">CAPACITY: 50 SLOTS FOR AT LEAST A MINUTE PER RUN</text>
+
+        <g filter="url(#a1bSk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M60 180 L560 180"/>
+          <rect x="90" y="80" width="40" height="100" rx="4" fill="#FBBC04"/>
+          <rect x="210" y="80" width="40" height="100" rx="4" fill="#FBBC04"/>
+          <rect x="330" y="176" width="40" height="4" rx="1" fill="#00AF57"/>
+          <rect x="450" y="176" width="40" height="4" rx="1" fill="#00AF57"/>
+          <path d="M60 330 L560 330"/>
+          <rect x="90" y="270" width="40" height="60" rx="4" fill="#7FCFFF"/>
+          <rect x="210" y="270" width="40" height="60" rx="4" fill="#7FCFFF"/>
+          <rect x="330" y="270" width="40" height="60" rx="4" fill="#7FCFFF"/>
+          <rect x="450" y="270" width="40" height="60" rx="4" fill="#7FCFFF"/>
+          <rect x="600" y="70" width="250" height="140" rx="12" fill="#FEF7E0"/>
+          <rect x="600" y="240" width="250" height="110" rx="12" fill="#DFF3FF"/>
+        </g>
+
+        <text class="a1bS" x="78" y="198">:00</text>
+        <text class="a1bS" x="198" y="198">:15</text>
+        <text class="a1bS" x="318" y="198">:30</text>
+        <text class="a1bS" x="438" y="198">:45</text>
+        <text class="a1bL" x="140" y="96">5.07 GiB</text>
+        <text class="a1bS" x="140" y="112">every column</text>
+        <text class="a1bL" x="380" y="160">10 MB</text>
+        <text class="a1bS" x="380" y="146">filtered</text>
+        <text class="a1bS" x="78" y="348">:00</text>
+        <text class="a1bS" x="198" y="348">:15</text>
+        <text class="a1bS" x="318" y="348">:30</text>
+        <text class="a1bS" x="438" y="348">:45</text>
+        <text class="a1bS" x="140" y="290">1-minute</text>
+        <text class="a1bS" x="140" y="306">minimum,</text>
+        <text class="a1bS" x="140" y="322">same size</text>
+
+        <text class="a1bA" x="616" y="94">A MONTH ON DEMAND</text>
+        <text class="a1bL" x="616" y="118">every column: $175.76</text>
+        <text class="a1bL" x="616" y="140">named columns: $65.25</text>
+        <text class="a1bL" x="616" y="162">+ partition filter: $2.12</text>
+        <text class="a1bL" x="616" y="184">+ cluster + views: $0.46</text>
+        <text class="a1bA" x="616" y="264">A MONTH ON CAPACITY</text>
+        <text class="a1bL" x="616" y="288">Standard: $97.29</text>
+        <text class="a1bL" x="616" y="310">Enterprise: $145.86</text>
+        <text class="a1bS" x="616" y="332">on every rung (our slot model)</text>
+
+        <text class="a1bS" x="30" y="382">Constructed Kettle warehouse at 18 months, 2,880 refreshes a month plus daily and weekly jobs. Computed by the Builder bench.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - on-demand follows the bytes; capacity follows the clock, so fixing a query only pays off on demand</figcaption>
+    </figure>
+
+    <details class="card">
+      <summary><span class="mode live">Live</span>How capacity is billed, in four documented lines<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Editions pricing on the pricing page reads $0.04 per slot-hour for Standard and $0.06 for Enterprise, pay as you go, in the default region. Four lines decide what a team really pays:</p>
+        <ul>
+          <li>"Slots always autoscale to a multiple of 50."</li>
+          <li>"When using an autoscaling reservation, billing is calculated according to the number of scaled slots, not the number of slots used."</li>
+          <li>Pay-as-you-go slots are "Billed per second with a 1-minute minimum" unless the reservation opts in to fluid scaling.</li>
+          <li>Slot commitments "are offered with a 50-slot minimum and increments of 50 slots", for one or three years.</li>
+        </ul>
+        <p>Put together: a small query on a busy schedule pays for a whole block of 50 slots for a whole minute, every time. Our model of Kettle's warehouse treats every scheduled run that way, and says so: it is a planning assumption, not a documented formula. The console's execution details give the real slot time.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>What changes with the edition, beyond price<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Editions are not only a price tier. The BigQuery ML introduction says "BigQuery ML isn't available in the Standard edition". The materialized views page lists Standard as "Not supported" for creating and refreshing views. So a team that moves to Standard to save money can lose the two features leader sessions 2 and 5 rely on. Enterprise keeps them, at the higher slot price.</p>
+        <p>On-demand also has a ceiling: "you will generally have access to up to 2,000 concurrent slots, shared among all queries in a single project". Kettle is nowhere near it; very large teams are, and that is usually when capacity pricing becomes the default.</p>
+      </div>
+    </details>
+
+    <div class="callout example">
+      <span class="ex-pill">Real world</span>
+      <p><strong>Switching models to fix a query.</strong> A constructed but familiar scene: a team sees $175.76 on demand and moves to Standard edition at $97.29, which looks like a saving. Then someone fixes the dashboards, and the on-demand bill for the same work would have dropped to $0.46. On capacity the clock did not care. Fix the queries first, then choose the model; the order matters more than the model.</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-3">
+    <div class="section-kicker">
+      <span class="klabel">Part 3 · covers the sandbox and its limits</span>
+      <h2>The free sandbox, and its fence</h2>
+      <span class="tag concept">4 min live</span>
+    </div>
+    <p class="lede">The BigQuery sandbox "lets you experience BigQuery without providing a credit card or creating a billing account for your project". It is how every Builder in the other track learns, and how a leader can let a team trial an idea at no cost. It is generous on reading and strict on keeping: the fence is drawn below.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The sandbox drawn as a fenced field. Inside: query up to 1 TiB a month, load files in batch, create datasets, tables and views, a lifetime 10 GiB of storage that deletion does not refund, everything expiring after 60 days. Outside the fence, needing billing: streaming, DML such as INSERT and UPDATE, continuous queries, the Data Transfer Service which scheduled queries use, edition-only features. On the fence, not stated either way in the pages read: materialized views, CREATE MODEL, row-level and column-level security.">
+        <defs>
+          <filter id="a1cSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="9" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+        </defs>
+        <style>
+          .a1cH { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .a1cL { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .a1cS { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .a1cA { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #004A77; }
+          .a1cR { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #991B1B; }
+        </style>
+
+        <text class="a1cH" x="30" y="26">WHAT THE NO-CARD SANDBOX ALLOWS, AS READ ON 12 DECEMBER 2026</text>
+
+        <g filter="url(#a1cSk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="48" width="400" height="250" rx="16" fill="#DFF3FF"/>
+          <rect x="470" y="48" width="380" height="140" rx="14" fill="#FEF2F2" stroke="#991B1B"/>
+          <rect x="470" y="206" width="380" height="92" rx="14" fill="#FEF7E0"/>
+        </g>
+        <g fill="none" stroke="#3998D3" stroke-width="2" stroke-dasharray="6 6">
+          <path d="M446 48 L446 298"/>
+        </g>
+
+        <text class="a1cA" x="50" y="74">INSIDE THE FENCE: WORKS, NO CARD</text>
+        <text class="a1cL" x="50" y="100">Query: 1 TiB a month, public data included</text>
+        <text class="a1cL" x="50" y="124">Load CSV and JSON files in batch</text>
+        <text class="a1cL" x="50" y="148">Datasets, tables, views (DDL)</text>
+        <text class="a1cL" x="50" y="172">Storage: 10 GiB for the project's lifetime</text>
+        <text class="a1cS" x="50" y="190">"not refunded upon data deletion"</text>
+        <text class="a1cL" x="50" y="216">Everything expires after 60 days</text>
+        <text class="a1cS" x="50" y="234">tables, views and partitions alike</text>
+        <text class="a1cS" x="50" y="270">Unsupported features answer billingNotEnabled.</text>
+
+        <text class="a1cR" x="488" y="74">OUTSIDE: NEEDS BILLING</text>
+        <text class="a1cL" x="488" y="100">Streaming data</text>
+        <text class="a1cL" x="488" y="122">DML: INSERT, UPDATE, DELETE, MERGE</text>
+        <text class="a1cL" x="488" y="144">Continuous queries</text>
+        <text class="a1cL" x="488" y="166">Data Transfer Service (scheduled queries)</text>
+
+        <text class="a1cA" x="488" y="230">ON THE FENCE: NOT STATED EITHER WAY</text>
+        <text class="a1cL" x="488" y="254">Materialized views, CREATE MODEL,</text>
+        <text class="a1cL" x="488" y="276">row- and column-level security</text>
+
+        <text class="a1cS" x="30" y="330">Edition-only features are outside too. "Not stated" means: try it in a sandbox, and expect billingNotEnabled.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the sandbox is wide for reading and narrow for keeping; three features sit on the fence because the pages read do not say</figcaption>
+    </figure>
+
+    <details class="card">
+      <summary><span class="mode live">Live</span>The five lines of the fence<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>The sandbox page lists its limits plainly. "You are granted a lifetime limit of 10 GiB of storage. This quota is not refunded upon data deletion." Compute is "the same free compute limit as the BigQuery free tier of 1 TiB of processed query data each month". Datasets carry a default expiration, and "all tables, views, and partitions automatically expire after 60 days". Streaming, DML statements, continuous queries, the Data Transfer Service and edition-only features are listed as unsupported, "including but not limited to" those.</p>
+        <p>One consequence a leader should know: the scheduling page says scheduled queries "use features of BigQuery Data Transfer Service". Neither page says "scheduled queries need billing" in so many words, but the two lines together mean a sandbox cannot run them. A trial that depends on a nightly refresh needs a billing account, or a person.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>What "not stated" is worth<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Materialized views, <code>CREATE MODEL</code> and row- and column-level security do not appear on the sandbox's unsupported list, and none of their own pages mention the sandbox. The logistic regression tutorial asks you to "Verify that billing is enabled" before training a model. That is not the same as saying the sandbox refuses. The honest status is "not stated": a Builder tries it, and if the console answers with <code>billingNotEnabled</code>, the feature needs billing. Builder session 7 shows exactly what to do in that case.</p>
+      </div>
+    </details>
+
+    <div class="callout example">
+      <span class="ex-pill">Real world</span>
+      <p><strong>The trial that deleted itself.</strong> A constructed scene: an analyst builds a promising cohort table in a sandbox in March and presents it in May. In June the table is gone: 60 days passed. Nothing broke; the sandbox did what its page says. A sandbox is a place to learn and to prove an idea, not a place to keep anything the business depends on.</p>
+    </div>
+  </section>
+
+  <section class="section" id="demo-1">
+    <div class="section-kicker">
+      <span class="klabel">Build-along</span>
+      <h2>The BigQuery bill sheet</h2>
+      <span class="tag demo">★ 22 min · everyone builds</span>
+    </div>
+    <p class="lede">One page, one row per line of the bill: what drives it, what is free, which lever moves it, and who owns that lever. You fill it once for Kettle &amp; Co with the constructed numbers, then once for your own team, writing "ask" wherever you do not know. Nobody needs a Google Cloud login for this.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The bill sheet as a grid. Rows: storage, on-demand queries, capacity slots, BigQuery ML training. Columns: what drives it, what is free, the lever, the owner. Arrows show that the lever for on-demand queries is the columns and filters each query uses, owned by whoever writes the dashboards, while the lever for capacity is the reservation size, owned by whoever holds the billing account.">
+        <defs>
+          <filter id="a1dSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="11" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+        </defs>
+        <style>
+          .a1dH { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .a1dL { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .a1dS { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .a1dW { font: 700 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #FFFFFF; }
+        </style>
+
+        <text class="a1dH" x="30" y="26">THE SHEET: FOUR LINES, FOUR QUESTIONS EACH</text>
+
+        <g filter="url(#a1dSk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="44" width="160" height="40" rx="8" fill="#00639B"/>
+          <rect x="200" y="44" width="160" height="40" rx="8" fill="#00639B"/>
+          <rect x="370" y="44" width="160" height="40" rx="8" fill="#00639B"/>
+          <rect x="540" y="44" width="150" height="40" rx="8" fill="#00639B"/>
+          <rect x="700" y="44" width="150" height="40" rx="8" fill="#00639B"/>
+          <rect x="30" y="94" width="160" height="40" rx="8" fill="#7FCFFF"/>
+          <rect x="30" y="144" width="160" height="40" rx="8" fill="#7FCFFF"/>
+          <rect x="30" y="194" width="160" height="40" rx="8" fill="#7FCFFF"/>
+          <rect x="30" y="244" width="160" height="40" rx="8" fill="#7FCFFF"/>
+          <rect x="200" y="94" width="650" height="190" rx="8" fill="#F1F9FF"/>
+        </g>
+
+        <text class="a1dW" x="44" y="69">Line of the bill</text>
+        <text class="a1dW" x="214" y="69">What drives it</text>
+        <text class="a1dW" x="384" y="69">What is free</text>
+        <text class="a1dW" x="554" y="69">The lever</text>
+        <text class="a1dW" x="714" y="69">Who owns it</text>
+        <text class="a1dL" x="44" y="119">Storage</text>
+        <text class="a1dL" x="44" y="169">On-demand queries</text>
+        <text class="a1dL" x="44" y="219">Capacity slots</text>
+        <text class="a1dL" x="44" y="269">ML training</text>
+        <text class="a1dS" x="214" y="119">GiB kept x hours</text>
+        <text class="a1dS" x="384" y="119">10 GiB a month</text>
+        <text class="a1dS" x="554" y="119">append, not rebuild</text>
+        <text class="a1dS" x="714" y="119">dataset owners</text>
+        <text class="a1dS" x="214" y="169">bytes each query reads</text>
+        <text class="a1dS" x="384" y="169">1 TiB a month</text>
+        <text class="a1dS" x="554" y="169">columns + filters</text>
+        <text class="a1dS" x="714" y="169">query authors</text>
+        <text class="a1dS" x="214" y="219">50-slot blocks x time</text>
+        <text class="a1dS" x="384" y="219">nothing</text>
+        <text class="a1dS" x="554" y="219">reservation size</text>
+        <text class="a1dS" x="714" y="219">billing owner</text>
+        <text class="a1dS" x="214" y="269">bytes read by training</text>
+        <text class="a1dS" x="384" y="269">nothing on demand</text>
+        <text class="a1dS" x="554" y="269">retrain schedule</text>
+        <text class="a1dS" x="714" y="269">model owner</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - every line of the bill gets a lever and one owner; a line with no owner is the one that grows</figcaption>
+    </figure>
+
+    <div class="steps">
+      <div class="step">
+        <p><strong>Write the four lines.</strong> Storage, on-demand queries, capacity slots, ML training. Cross out capacity if your account is on demand; cross out ML training if nobody trains models yet. Add "AI functions" if anyone calls Gemini from SQL (leader session 5).</p>
+        <div class="prompt-box good"><span class="label">★ Kettle &amp; Co, project kettle-teaclub-prod (constructed)</span>Storage            4 datasets in the EU multi-region
+On-demand queries  2 dashboards (every 15 min), 3 daily jobs
+Capacity slots     none: the account is on demand
+ML training        1 reorder model, retrained weekly</div>
+      </div>
+      <div class="step">
+        <p><strong>Write what drives each line, and what is free.</strong> Use the documented units, not "usage".</p>
+        <div class="prompt-box good"><span class="label">★ Drivers and free allowances</span>Storage            GiB kept x hours; first 10 GiB free a month
+                   long-term rate after 90 days untouched, per partition
+On-demand queries  bytes read x $6.25 per TiB; first 1 TiB free a month
+                   at least 10 MB per table referenced, and per query
+Capacity slots     slot-hours; autoscale in blocks of 50; 1-minute minimum
+ML training        bytes read by CREATE MODEL x $312.50 per TiB</div>
+      </div>
+      <div class="step">
+        <p><strong>Write Kettle's numbers at 18 months.</strong> These are computed by the Builder bench from the constructed tables, at the default schedule. Copy them; do not round them into something friendlier.</p>
+        <div class="prompt-box good"><span class="label">★ A month at 18 months, computed (constructed tables)</span>Dashboards read every column        on-demand $175.76   Standard $97.29
+Queries name their columns          on-demand  $65.25   Standard $97.29
+Plus date filters                   on-demand   $2.12   Standard $97.29
+Plus cluster filters and views      on-demand   $0.46   Standard $97.29
+Storage inside every figure: $0.16 a month</div>
+      </div>
+      <div class="step">
+        <p><strong>Name the lever and one owner per line.</strong> A role, not a team. The query line's lever is in the SQL, so its owner is whoever writes the dashboard queries, not whoever pays the bill.</p>
+        <div class="prompt-box good"><span class="label">★ Levers and owners at Kettle &amp; Co (constructed)</span>Storage            append-only partitions        the data team
+On-demand queries  named columns + date filters  the data team (dashboards)
+Capacity slots     not used; review at 6 months  the finance partner
+ML training        weekly, not daily             the data team</div>
+      </div>
+      <div class="step">
+        <p><strong>Write the sandbox line.</strong> One sentence on what your team may try for free, and one on what must never live there.</p>
+        <div class="prompt-box good"><span class="label">★ The sandbox rule</span>Try:   any query, any load, any view, up to 1 TiB a month and 10 GiB ever
+Never: anything the business reads after 60 days</div>
+      </div>
+    </div>
+
+    <div class="prompt-box bad"><span class="label">✗ The sheet that helps nobody</span>BigQuery: about $100 a month, depends on usage
+(no meters, no free tier, no lever, no owner)</div>
+
+    <div class="callout tip">
+      <p><strong>Ask "which meter?" before "how much?".</strong> A number with no meter cannot be moved. Once each line has its driver and its lever, every later question about cost has an owner who can answer it.</p>
+    </div>
+  </section>
+
+  <section class="section" id="exercise">
+    <div class="section-kicker">
+      <span class="klabel">Homework</span>
+      <h2>Before session 2</h2>
+      <span class="tag exercise">30 min</span>
+    </div>
+    <ol>
+      <li><strong>Fill the bill sheet for your own team.</strong> Four lines; write "ask" where you do not know, and who you will ask.</li>
+      <li><strong>Find out which compute model your account is on.</strong> Ask whoever owns billing in Google Cloud. If it is an edition, ask for the baseline and maximum slots.</li>
+      <li><strong>Find the most frequent query.</strong> Usually a dashboard tile. Ask how often it refreshes and whether it names its columns.</li>
+      <li><strong>List one thing your team keeps in a sandbox.</strong> If anything there is read by the business, write down when it will expire.</li>
+    </ol>
+  </section>
+
+  <section class="section" id="quiz">
+    <div class="section-kicker">
+      <span class="klabel">Check yourself</span>
+      <h2>Three questions</h2>
+    </div>
+    <p>Clear all three and leader session 1 gets stamped in your passport.</p>
+
+    <div class="quiz-q" data-answer="2">
+      <p class="qtext">1 · On on-demand pricing, what does BigQuery charge a query for?</p>
+      <button class="qopt" type="button">A · The number of rows the query returns</button>
+      <button class="qopt" type="button">B · The time the query takes to run</button>
+      <button class="qopt" type="button">C · The bytes processed in the columns it reads, with the first 1 TiB a month free</button>
+      <button class="qopt" type="button">D · A flat fee per query, whatever it reads</button>
+      <p class="qwhy">"You are charged for the number of bytes processed by each query", at $6.25 per TiB after the first free TiB. Rows returned do not matter: the pricing page adds that you are charged "even if you set an explicit LIMIT on the results".</p>
+    </div>
+
+    <div class="quiz-q" data-answer="0">
+      <p class="qtext">2 · Kettle moves from on-demand to Standard edition, then fixes its dashboards so they read a few MB instead of GiB. What happens to the compute bill?</p>
+      <button class="qopt" type="button">A · Little changes: capacity is billed by slots over time, in 50-slot blocks with a 1-minute minimum</button>
+      <button class="qopt" type="button">B · It falls in proportion to the bytes, as it would on demand</button>
+      <button class="qopt" type="button">C · It falls to zero, because small queries fit in the free tier</button>
+      <button class="qopt" type="button">D · It rises, because editions charge per byte and per slot</button>
+      <p class="qwhy">Capacity is "measured in slots (virtual CPUs) over time"; slots "autoscale to a multiple of 50" and are billed "with a 1-minute minimum". The computed Kettle bill is $97.29 on Standard on every rung, while on demand it falls from $175.76 to $0.46.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="3">
+      <p class="qtext">3 · A team wants to trial BigQuery in a sandbox with a nightly refresh that runs <code>MERGE</code> into a table. What is true?</p>
+      <button class="qopt" type="button">A · It works, as long as the table stays under 10 GiB</button>
+      <button class="qopt" type="button">B · It works for 60 days, then the refresh stops</button>
+      <button class="qopt" type="button">C · Only the schedule needs billing; MERGE is allowed</button>
+      <button class="qopt" type="button">D · Neither works without billing: DML is unsupported, and scheduled queries use the Data Transfer Service</button>
+      <p class="qwhy">The sandbox lists "Data manipulation language (DML) statements" and the "BigQuery Data Transfer Service" as unsupported, and the scheduling page says scheduled queries "use features of BigQuery Data Transfer Service". Both answer <code>billingNotEnabled</code> in a sandbox.</p>
+    </div>
+
+    <p class="quiz-score"></p>
+  </section>
+
+  <section class="section" id="official">
+    <div class="section-kicker">
+      <span class="klabel">Sources covered</span>
+      <h2>What this session teaches, and where it came from</h2>
+    </div>
+    <div class="covered">
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Two components, on-demand per TiB, free TiB, LIMIT, capacity per slot-hour, editions, storage prices, long-term storage</span><span class="note">BigQuery pricing, cloud.google.com/bigquery/pricing, read 12 December 2026 (default region Iowa, us-central1)</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Separation of storage and compute</span><span class="note">Overview of BigQuery storage, cloud.google.com/bigquery/docs/storage_overview, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Logical bytes per data type</span><span class="note">Data types, cloud.google.com/bigquery/docs/reference/standard-sql/data-types, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Autoscaling in multiples of 50, billed on scaled slots</span><span class="note">Understand slots and slot autoscaling, cloud.google.com/bigquery/docs/slots-autoscaling-intro, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Sandbox limits and unsupported features</span><span class="note">Try BigQuery using the sandbox, cloud.google.com/bigquery/docs/sandbox, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Scheduled queries use the Data Transfer Service; BigQuery ML not in Standard; materialized views not in Standard</span><span class="note">Scheduling queries, cloud.google.com/bigquery/docs/scheduling-queries; Introduction to ML in BigQuery, cloud.google.com/bigquery/docs/bqml-introduction; Introduction to materialized views, cloud.google.com/bigquery/docs/materialized-views-intro, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">Kettle &amp; Co's warehouse, its growth to 18 months and every dollar figure</span><span class="note">Constructed tables; computed by the bench in builder session 8 from the documented sizes and prices; the slot time is our model</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">Google Cloud Skills Boost BigQuery paths</span><span class="note">The official self-study route; named, not mapped (the catalogue refused automated reading)</span></div>
+    </div>
+    <p class="mono" style="margin-top:14px">Every fact on this page, and its verification tier, is recorded in the course's source map.</p>
+  </section>
+
+  <section class="cheat" id="cheatsheet">
+    <h3>Leader session 1 cheat sheet <span>· pin this</span></h3>
+    <div class="grid-2">
+      <div class="cheat-item"><b>Two meters</b><span>Storage is what you keep; compute is what your queries read. They are billed separately.</span></div>
+      <div class="cheat-item"><b>On-demand</b><span>Bytes read x $6.25 per TiB; first 1 TiB a month free; at least 10 MB per table and per query.</span></div>
+      <div class="cheat-item"><b>Capacity</b><span>Slots x time: Standard $0.04, Enterprise $0.06 per slot-hour; blocks of 50; 1-minute minimum.</span></div>
+      <div class="cheat-item"><b>Storage</b><span>Long-term after 90 days untouched, per partition; first 10 GiB free a month; loading is free.</span></div>
+      <div class="cheat-item"><b>Sandbox</b><span>No card. 1 TiB a month, 10 GiB ever, 60-day expiry. No DML, streaming or scheduled queries.</span></div>
+      <div class="cheat-item"><b>The order</b><span>Fix the queries first, then choose the compute model (constructed: $175.76 to $0.46 on demand).</span></div>
+    </div>
+  </section>
+
+  <div class="callout next">
+    <span class="nx-pill">Next session</span>
+    <p>Where the bill comes from. Why <code>SELECT *</code> is the most expensive habit in the warehouse, how partitions and clusters let a query skip data it never needed, logical against physical storage, and a live mini bill for Kettle's revenue tile.</p>
+  </div>
+
+  <footer class="pagefoot">
+    <span>Leader session 1 of 6 · learn-bigquery-with-phoebe · by Phoebe Fu &nbsp;·&nbsp; 📚 <a href="https://phoebefu6.github.io/learn-with-phoebe/">Learn with Phoebe ↗</a></span>
+    <span><a href="../index.html">← Course home</a> &nbsp;·&nbsp; <a href="a2-where-the-bill-comes-from.html">Next: Where the bill comes from →</a></span>
+  </footer>
+
+</main>
+
+<script src="../assets/app.js?v=1"></script>
+</body>
+</html>

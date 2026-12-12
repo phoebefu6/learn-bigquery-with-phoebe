@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- social:start -->
+<meta name="description" content="Builder session 6 of 8. One customer table joins AppsFlyer installs, Firebase events and Kettle's orders; the join is validated with row counts, a fan-out check and a money check, with the same queries really run in DuckDB.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Learn with Phoebe">
+<meta property="og:title" content="Joining AppsFlyer and Firebase - learn bigquery with phoebe">
+<meta property="og:description" content="Builder session 6 of 8. 594 customers, 481 AppsFlyer ids, GBP 4,443.73 of real orders, and the fan-out join that turns it into 18,158.99.">
+<meta property="og:url" content="https://phoebefu6.github.io/learn-bigquery-with-phoebe/courses/b6-joining-appsflyer-and-firebase.html">
+<meta property="og:image" content="https://phoebefu6.github.io/learn-bigquery-with-phoebe/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Joining AppsFlyer and Firebase - learn bigquery with phoebe">
+<meta name="twitter:description" content="Builder session 6 of 8. One customer table, three sources, and three numbers to check before any chart.">
+<meta name="twitter:image" content="https://phoebefu6.github.io/learn-bigquery-with-phoebe/assets/og-cover.png">
+<!-- social:end -->
+<title>Builder session 6 · Joining AppsFlyer and Firebase - learn bigquery with phoebe</title>
+<link rel="stylesheet" href="../assets/style.css?v=1">
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="wrap">
+    <span class="crumb"><a href="../index.html">learn-bigquery-with-phoebe</a> / Builder session 6 of 8</span>
+    <button class="btn" id="toggle-all" type="button">Expand all</button>
+    <button class="btn primary" id="zoom-toggle" type="button">Projector zoom: off</button>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="eyebrow">Learn BigQuery with Phoebe · Builder track · Session 6 of 8</div>
+    <h1>Joining AppsFlyer and <span class="accent">Firebase</span></h1>
+    <p class="sub">The question every marketing lead asks sooner or later is "which channel brought the customers who actually paid?" Answering it means joining three systems that were never designed to meet: AppsFlyer's installs, Firebase's events and Kettle's own orders. Tonight you find the key that connects them, watch one careless join multiply the money by four, and build revenue by media source with three checks that prove the join did not lie.</p>
+    <div class="chip-row">
+      <span class="chip level">🟠 Hands-on</span>
+      <span class="chip audience">Analysts and analytics engineers</span>
+      <span class="chip audience">Tables from sessions 1 and 3 loaded</span>
+      <span class="chip time">45 min</span>
+    </div>
+    <div class="agenda">
+      <span class="a1" style="flex:1">0-3 · Welcome</span>
+      <span class="a2" style="flex:4">3-18 · The key, fan-out, the checks</span>
+      <span class="a3" style="flex:5">18-40 · Build-along: revenue by source</span>
+      <span class="a4" style="flex:1">40-45 · Q&amp;A</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="section" id="intro">
+    <div class="section-kicker">
+      <span class="klabel">Part 0</span>
+      <h2>Where we start</h2>
+    </div>
+    <p class="lede">Kettle &amp; Co, a constructed tea brand, has its three sources in one warehouse at last: AppsFlyer installs, the Firebase export and the backend developer's customers and orders, all in the EU. The marketing lead wants revenue by media source for September. The data team of three analysts can write that query in five minutes. Writing it so that the total still equals the finance partner's figure takes a little longer, and that difference is what tonight is about.</p>
+
+    <div class="legend">
+      <span class="pill">🎫 Clear all three quiz questions to stamp your passport</span>
+      <span class="pill">Live = presented in the 45 minutes</span>
+      <span class="pill">Self-study = the full depth, after class</span>
+      <span class="pill">★ Build-along = you join and check</span>
+    </div>
+
+    <div class="callout win">
+      <p><strong>★ What you walk out with tonight.</strong> A revenue-by-media-source result in your sandbox, eight rows that add up to GBP 4,443.73 of real orders, and a join sheet with three ticks: rows before equal rows after (594 = 594), unmatched customers counted (113), and money before equal money after. Every number is constructed, and every one has a DuckDB run to match.</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-1">
+    <div class="section-kicker">
+      <span class="klabel">Part 1 · covers the join key</span>
+      <h2>Two systems, one customer</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">AppsFlyer knows a device by its <code>appsflyer_id</code>. Firebase knows an app instance by its <code>user_pseudo_id</code>. Neither knows Kettle's customer. The bridge is Kettle's own backend: when someone signs up, the backend saves the AppsFlyer ID next to the new <code>customer_id</code>, and the app sends that same <code>customer_id</code> to Firebase as <code>user_id</code>. So every path runs through <code>customers</code>. In Kettle's constructed data, 481 of 594 customers carry an AppsFlyer ID, and all 481 find their install row.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 380" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The customers table in the middle, with customer_id and the appsflyer_id the backend saved at sign-up, 594 rows. To the left, AppsFlyer installs, 891 rows, joined on appsflyer_id and carrying media_source. To the right, the Firebase export's events_flat joined on user_id equal to customer_id, and orders joined on customer_id. user_pseudo_id is marked as per app instance and not a join key. Below, a bar splits the 594 customers into 481 with an appsflyer_id, all matched, and 113 without: web sign-ups or no install row.">
+        <defs>
+          <filter id="b6Sk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="b6Ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#121317" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .b6H { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b6L { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b6S { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .b6A { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #004A77; }
+          .b6W { font: 700 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #FFFFFF; }
+        </style>
+
+        <text class="b6H" x="30" y="26">TWO SYSTEMS, ONE CUSTOMER: EVERY PATH RUNS THROUGH CUSTOMERS</text>
+
+        <g filter="url(#b6Sk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="60" width="200" height="170" rx="12" fill="#FEF7E0"/>
+          <rect x="330" y="60" width="240" height="170" rx="12" fill="#00639B"/>
+          <rect x="680" y="44" width="170" height="124" rx="12" fill="#DFF3FF"/>
+          <rect x="680" y="184" width="170" height="96" rx="12" fill="#DFF3FF"/>
+          <path d="M330 140 L236 140" marker-end="url(#b6Ar)"/>
+          <path d="M570 100 L674 100" marker-end="url(#b6Ar)"/>
+          <path d="M570 210 L674 210" marker-end="url(#b6Ar)"/>
+          <rect x="30" y="300" width="664" height="44" rx="8" fill="#00AF57"/>
+          <rect x="694" y="300" width="156" height="44" rx="8" fill="#FEF7E0"/>
+        </g>
+
+        <text class="b6A" x="44" y="82">APPSFLYER</text>
+        <text class="b6L" x="44" y="106">installs</text>
+        <text class="b6S" x="44" y="126">appsflyer_id</text>
+        <text class="b6S" x="44" y="144">media_source, campaign</text>
+        <text class="b6S" x="44" y="166">891 rows: 859 installs</text>
+        <text class="b6S" x="44" y="182">+ 32 reinstalls</text>
+
+        <text class="b6S" x="244" y="130">appsflyer_id</text>
+
+        <text class="b6W" x="346" y="88">KETTLE BACKEND · customers</text>
+        <text class="b6W" x="346" y="114">customer_id: KC- + 6 digits</text>
+        <text class="b6W" x="346" y="138">appsflyer_id: saved at</text>
+        <text class="b6W" x="346" y="156">sign-up by the backend</text>
+        <text class="b6W" x="346" y="200">594 rows, one per customer</text>
+
+        <text class="b6S" x="590" y="92">= user_id</text>
+        <text class="b6S" x="590" y="202">customer_id</text>
+
+        <text class="b6A" x="694" y="66">FIREBASE EXPORT</text>
+        <text class="b6L" x="694" y="88">events_flat</text>
+        <text class="b6S" x="694" y="106">user_id: the KC id</text>
+        <text class="b6S" x="694" y="124">user_pseudo_id: one</text>
+        <text class="b6S" x="694" y="140">per app instance,</text>
+        <text class="b6S" x="694" y="156">not a join key here</text>
+
+        <text class="b6A" x="694" y="206">KETTLE BACKEND</text>
+        <text class="b6L" x="694" y="228">orders</text>
+        <text class="b6S" x="694" y="246">customer_id</text>
+        <text class="b6S" x="694" y="264">594 rows, 302 real</text>
+
+        <text class="b6A" x="30" y="292">THE 594 CUSTOMERS, SPLIT BY WHETHER THE KEY EXISTS</text>
+        <text class="b6L" x="44" y="320">481 with an appsflyer_id: all 481 matched in installs</text>
+        <text class="b6S" x="44" y="336" style="fill:#121317">a LEFT JOIN to installs keeps all 594 rows</text>
+        <text class="b6S" x="704" y="320">113 without:</text>
+        <text class="b6S" x="704" y="336">web or no install</text>
+
+        <text class="b6S" x="30" y="368">Constructed: Kettle's backend saved the AppsFlyer ID at sign-up, so the systems meet through customers.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - AppsFlyer and Firebase never share an id; Kettle's customer table is the only place they meet</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Why not join on user_pseudo_id<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>It is tempting: every Firebase row has a <code>user_pseudo_id</code>, and it looks like a user id. The export schema describes it as the pseudonymous id, for example the app instance ID: "A unique identifier that is assigned to a user when they first open the app or visit the site." One person with a phone and a tablet is two <code>user_pseudo_id</code> values; one person who reinstalls can be a new one. And AppsFlyer never sees it at all.</p>
+        <p><code>user_id</code> is different: the schema calls it "The unique ID assigned to a user", and at Kettle the app sets it to the <code>customer_id</code> after sign-in. That is the column that meets <code>customers</code>. What each export field means, and when it is filled, belongs to the <a href="https://phoebefu6.github.io/learn-firebase-with-phoebe/">Firebase course ↗</a>; here we only join on it.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>The constructed caveat, said plainly<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Kettle's bridge is constructed: the backend developer saves <code>appsflyer_id</code> on the customer row at sign-up. Real AppsFlyer and Firebase ids only ever meet through something you own, either your backend storing one beside the other, or a shared customer user id that your app sends to both tools. If neither exists, no SQL can invent the link, and the honest answer to "revenue by channel" is "we cannot join that yet".</p>
+        <p>The installs file has a <code>customer_user_id</code> column, and AppsFlyer's own in-app events carry Kettle ids of their own in the AppsFlyer course; neither is used here, because they do not line up with Kettle's customer table. What AppsFlyer's raw fields mean, and how attribution assigns a media source, is taught in the <a href="https://phoebefu6.github.io/learn-appsflyer-with-phoebe/">AppsFlyer course ↗</a>.</p>
+      </div>
+    </details>
+
+    <div class="callout example">
+      <span class="ex-pill">Real world</span>
+      <p><strong>The channel report with a hole in it.</strong> Constructed for Kettle: the first draft of revenue by channel used an inner join from customers to installs and quietly dropped the 113 customers with no install row. The marketing lead's total was short by GBP 913.34, the "web or no install row" line in tonight's output. A <code>LEFT JOIN</code> and a named bucket put them back.</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-2">
+    <div class="section-kicker">
+      <span class="klabel">Part 2 · covers fan-out</span>
+      <h2>A join that quietly multiplies money</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">A join copies a row once for every match on the other side. Join an order to its customer's sessions, and an order whose customer opened the app four times comes back as four rows, each carrying the full order value. <code>SUM</code> then counts the money four times. No error, no warning: in Kettle's constructed data, GBP 4,443.73 of real orders became GBP 18,158.99, 4.09 times too much.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 350" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="One order row worth 9.50 pounds, an illustration, joined to four session_start rows of the same customer. The join result has four rows, each carrying 9.50, and the sum is 38.00 instead of 9.50. Below, two bars from the DuckDB run on the constructed files: real orders 4,443.73 pounds, and the same sum after joining orders to every session_start, 18,158.99 pounds, 4.09 times as much.">
+        <defs>
+          <filter id="b6bSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="5" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="b6bAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#121317" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .b6bH { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b6bL { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b6bS { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .b6bA { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #004A77; }
+          .b6bR { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #991B1B; }
+        </style>
+
+        <text class="b6bH" x="30" y="26">ONE ORDER, FOUR SESSIONS, FOUR TIMES THE MONEY</text>
+
+        <g filter="url(#b6bSk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="60" width="220" height="70" rx="10" fill="#FFFFFF"/>
+          <rect x="300" y="50" width="220" height="160" rx="10" fill="#F1F9FF"/>
+          <rect x="570" y="50" width="280" height="160" rx="10" fill="#FEF2F2" stroke="#991B1B"/>
+          <path d="M250 95 L294 92" marker-end="url(#b6bAr)"/>
+          <path d="M250 95 L294 116" marker-end="url(#b6bAr)"/>
+          <path d="M250 95 L294 140" marker-end="url(#b6bAr)"/>
+          <path d="M250 95 L294 164" marker-end="url(#b6bAr)"/>
+          <path d="M520 130 L564 130" marker-end="url(#b6bAr)"/>
+          <rect x="170" y="248" width="137" height="22" rx="4" fill="#00AF57"/>
+          <rect x="170" y="284" width="560" height="22" rx="4" fill="#FCA5A5" stroke="#991B1B"/>
+        </g>
+
+        <text class="b6bA" x="44" y="82">ORDERS · 1 ROW</text>
+        <text class="b6bL" x="44" y="104">order: GBP 9.50</text>
+        <text class="b6bS" x="44" y="120">customer_id = the KC id</text>
+        <text class="b6bS" x="30" y="150">(an illustration)</text>
+
+        <text class="b6bA" x="314" y="72">EVENTS_FLAT · session_start</text>
+        <text class="b6bL" x="314" y="96">session_start · 1</text>
+        <text class="b6bL" x="314" y="120">session_start · 2</text>
+        <text class="b6bL" x="314" y="144">session_start · 3</text>
+        <text class="b6bL" x="314" y="168">session_start · 4</text>
+        <text class="b6bS" x="314" y="194">same user_id on all four</text>
+
+        <text class="b6bR" x="584" y="72">JOIN RESULT: 4 ROWS</text>
+        <text class="b6bL" x="584" y="96">order · GBP 9.50</text>
+        <text class="b6bL" x="584" y="120">order · GBP 9.50</text>
+        <text class="b6bL" x="584" y="144">order · GBP 9.50</text>
+        <text class="b6bL" x="584" y="168">order · GBP 9.50</text>
+        <text class="b6bR" x="584" y="194">SUM = GBP 38.00, not 9.50</text>
+
+        <text class="b6bA" x="30" y="236">KETTLE'S SEPTEMBER, REAL ORDERS (CONSTRUCTED)</text>
+        <text class="b6bL" x="30" y="264">real orders</text>
+        <text class="b6bL" x="318" y="264">GBP 4,443.73</text>
+        <text class="b6bL" x="30" y="300">after the join</text>
+        <text class="b6bL" x="740" y="300">GBP 18,158.99</text>
+
+        <text class="b6bS" x="30" y="336">DuckDB run on the constructed files: 302 real orders joined to every session_start, x4.09.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - a join to a table with many rows per key copies the money once per row; SUM cannot tell</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>The rule: aggregate first, or join on a unique key<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>The performance page says it as a best practice: "Avoid joins that generate more outputs than inputs." It also says "Reduce the amount of data that is processed before a <code>JOIN</code> clause by performing aggregations." Both point at the same fix. Either the other side has at most one row per key (customers to installs, in Kettle's data), or you aggregate it to one row per key before the join.</p>
+        <div class="prompt-box good"><span class="label">★ Aggregate before you join (BigQuery SQL; your project name)</span>WITH sessions AS (
+  SELECT user_id, COUNT(*) AS session_starts
+  FROM `teaclub-sandbox-you.teaclub_mart.events_flat`
+  WHERE event_name = 'session_start'
+  GROUP BY user_id
+)
+SELECT
+  COUNT(*) AS order_rows,
+  ROUND(SUM(o.value_gbp), 2) AS revenue_gbp
+FROM `teaclub-sandbox-you.teaclub_raw.orders` AS o
+LEFT JOIN sessions AS s
+  ON s.user_id = o.customer_id
+WHERE NOT o.is_test
+  AND COALESCE(o.customer_id, '') != ''</div>
+        <p>Because <code>sessions</code> has one row per <code>user_id</code>, the left join cannot add rows: this returns 302 order rows and the same money as the orders table alone. That follows from the shape, not from a run shown here: run it and check that you get 302 and GBP 4,443.73. The page also suggests a test for a suspected multiplying join: print "the number of rows on each side of the <code>JOIN</code> clause, grouped by the join key".</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Test accounts and guest orders<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Kettle's 594 orders split three ways: 118 test orders the QA team placed, 174 guest orders with no customer, and 302 real orders with a customer, worth GBP 4,443.73. A join hides this split in two opposite ways. An inner join to customers silently drops the 174 guest orders. A join that does not filter <code>is_test</code> silently adds the 118 test orders. Decide which orders count before you join, write the filter down, and count each bucket once.</p>
+        <p>The test accounts live on <code>customers</code> too, flagged <code>is_test</code>; tonight's revenue by source drops them with <code>WHERE NOT c.is_test</code>.</p>
+      </div>
+    </details>
+
+    <div class="callout example">
+      <span class="ex-pill">Real world</span>
+      <p><strong>The best month that never happened.</strong> Constructed for Kettle: an analyst added "sessions per buyer" to the revenue query by joining orders to <code>session_start</code> events. The dashboard showed GBP 18,158.99 for September. The finance partner's books said GBP 4,443.73. Nobody had made a mistake in arithmetic; the join had.</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-3">
+    <div class="section-kicker">
+      <span class="klabel">Part 3 · covers validating the join</span>
+      <h2>Three numbers before any chart</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">A join is a claim: "these rows belong together, and nothing was lost or copied". Three numbers test the claim, and each takes one query. If rows before equal rows after, nothing fanned out. If the unmatched rows are counted and named, nothing was dropped quietly. If the money before equals the money after, the chart can be trusted with a total.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 342" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Three check cards. One: rows before equal rows after, 594 equals 594, customers then customers left join installs, marked match, no fan-out. Two: unmatched counted, 113 customers with no install row, 481 plus 113 equals 594, marked named, not hidden. Three: money before equals money after, 4,443.73 pounds of real orders before and after the join, marked match, no money made. Below, a red strip: if a check fails, stop; 18,158.99 would have passed every chart and failed check three.">
+        <defs>
+          <filter id="b6cSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="9" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+        </defs>
+        <style>
+          .b6cH { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b6cL { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b6cS { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .b6cA { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #004A77; }
+          .b6cR { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #991B1B; }
+          .b6cN { font: 800 22px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+        </style>
+
+        <text class="b6cH" x="30" y="26">THREE NUMBERS BEFORE ANY CHART</text>
+
+        <g filter="url(#b6cSk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="44" width="260" height="200" rx="12" fill="#F1F9FF"/>
+          <rect x="310" y="44" width="260" height="200" rx="12" fill="#F1F9FF"/>
+          <rect x="590" y="44" width="260" height="200" rx="12" fill="#F1F9FF"/>
+          <rect x="50" y="180" width="220" height="40" rx="8" fill="#00AF57"/>
+          <rect x="330" y="180" width="220" height="40" rx="8" fill="#FBBC04"/>
+          <rect x="610" y="180" width="220" height="40" rx="8" fill="#00AF57"/>
+          <rect x="30" y="262" width="820" height="40" rx="10" fill="#FEF2F2" stroke="#991B1B"/>
+        </g>
+
+        <text class="b6cA" x="50" y="70">1 · ROWS BEFORE = ROWS AFTER</text>
+        <text class="b6cN" x="50" y="112">594 = 594</text>
+        <text class="b6cS" x="50" y="140">customers, then customers</text>
+        <text class="b6cS" x="50" y="156">LEFT JOIN installs</text>
+        <text class="b6cL" x="64" y="205">match: no fan-out</text>
+
+        <text class="b6cA" x="330" y="70">2 · UNMATCHED, COUNTED</text>
+        <text class="b6cN" x="330" y="112">113</text>
+        <text class="b6cS" x="330" y="140">customers with no install row</text>
+        <text class="b6cS" x="330" y="156">481 matched + 113 = 594</text>
+        <text class="b6cL" x="344" y="205">named, not hidden</text>
+
+        <text class="b6cA" x="610" y="70">3 · MONEY BEFORE = MONEY AFTER</text>
+        <text class="b6cN" x="610" y="112">4,443.73</text>
+        <text class="b6cS" x="610" y="140">GBP, real orders, before the join</text>
+        <text class="b6cS" x="610" y="156">and summed over the 8 sources</text>
+        <text class="b6cL" x="624" y="205">match: no money made</text>
+
+        <text class="b6cR" x="46" y="287">IF A CHECK FAILS, STOP. GBP 18,158.99 WOULD HAVE PASSED EVERY CHART AND FAILED CHECK 3.</text>
+
+        <text class="b6cS" x="30" y="326">Counts from the DuckDB run on the constructed files; your BigQuery numbers should match them exactly.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - three cheap queries turn "the join looks fine" into "the join is proven"</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>The three checks, as queries<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p><strong>Rows.</strong> <code>COUNT(*)</code> on the driving table, then on the join. Kettle: 594 customers, 594 rows after <code>LEFT JOIN</code> installs. If the second is larger, some key appears twice on the right; installs holds 32 reinstall rows, which is exactly why you check instead of assuming.</p>
+        <p><strong>Unmatched.</strong> <code>COUNTIF(i.appsflyer_id IS NULL)</code> after the left join. Kettle: 113. Give them a name in the output ("web or no install row") so they stay in the total and in the conversation.</p>
+        <p><strong>Money.</strong> <code>SUM(value_gbp)</code> on the filtered orders alone, then the sum of the final grouped result. Kettle: GBP 4,443.73 both times. Write all three on the join sheet before anyone sees a chart.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Same location, string keys, and what a join costs<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p><strong>Location.</strong> The dataset page's rule decides whether the join runs at all: "All tables that are referenced in a query must be stored in datasets in the same location." Kettle's four datasets are all in the EU multi-region, and so are your two; builder session 1 showed why that is chosen at creation. The locations page adds that with a multi-region "you let BigQuery select a single region within the multi-region where your data is stored and processed."</p>
+        <p><strong>Key type.</strong> The performance page advises "Use <code>INT64</code> data types in joins instead of <code>STRING</code> data types to reduce cost and improve comparison performance", because "BigQuery doesn't index primary keys". Kettle's keys are strings by nature (<code>KC-</code> ids, AppsFlyer ids with a hyphen). At September's size it does not matter; at scale, it is a design question for the <a href="https://phoebefu6.github.io/learn-data-warehouse-with-phoebe/">data warehouse course ↗</a>.</p>
+        <p><strong>Bytes.</strong> On the bench (builder session 8), the daily customer join at 18 months of constructed growth bills 616 MB a run with partition filters (rung 3) and 189 MB once the cluster filter is added (rungs 4 and 5), computed from documented sizes, not a dry run. The join's cost is the columns and partitions it reads, not the join itself.</p>
+      </div>
+    </details>
+
+    <div class="callout example">
+      <span class="ex-pill">Real world</span>
+      <p><strong>The join sheet that ended an argument.</strong> Constructed for Kettle: when the marketing lead questioned why "web or no install row" was the second-largest line, the data team did not re-run anything. They opened the join sheet: 594 = 594, 113 unmatched, GBP 4,443.73 before and after. The conversation moved on to why web sign-ups buy so well.</p>
+    </div>
+  </section>
+
+  <section class="section" id="demo-1">
+    <div class="section-kicker">
+      <span class="klabel">Build-along</span>
+      <h2>Revenue by media source, validated</h2>
+      <span class="tag demo">★ 22 min · everyone builds</span>
+    </div>
+    <p class="lede">You need <code>teaclub_raw.customers</code>, <code>installs</code> and <code>orders</code> from builder session 1, and <code>teaclub_mart.events_flat</code> from builder session 3. Everything tonight is a plain query on loaded tables, which the sandbox allows inside its 1 TiB a month; no DML, no scheduled queries, no billing. The same queries ran in DuckDB on a laptop on the same files, and their output is below to match against.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 326" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Four steps left to right. Step 1: customers left join installs, check 594 rows. Step 2: real orders only, not test and with a customer, 302 orders. Step 3: sum before joining, check 4,443.73 pounds. Step 4: group by media_source, 8 rows that sum to 4,443.73. Below, the answer from the DuckDB run: Facebook Ads 1,108.97, web or no install row 913.34, organic 623.32, brewreach_int 573.10, steepmedia_int 448.50, Apple Search Ads 288.00, Email 253.00, teabox_qr 235.50 pounds.">
+        <defs>
+          <filter id="b6dSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="11" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="b6dAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#121317" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .b6dH { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b6dL { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b6dS { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .b6dA { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #004A77; }
+          .b6dW { font: 700 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #FFFFFF; }
+        </style>
+
+        <text class="b6dH" x="30" y="26">FOUR QUERIES, THREE CHECKS, ONE ANSWER</text>
+
+        <g filter="url(#b6dSk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="44" width="180" height="130" rx="10" fill="#FFFFFF"/>
+          <rect x="245" y="44" width="180" height="130" rx="10" fill="#FFFFFF"/>
+          <rect x="460" y="44" width="180" height="130" rx="10" fill="#FFFFFF"/>
+          <rect x="675" y="44" width="175" height="130" rx="10" fill="#00639B"/>
+          <path d="M210 109 L239 109" marker-end="url(#b6dAr)"/>
+          <path d="M425 109 L454 109" marker-end="url(#b6dAr)"/>
+          <path d="M640 109 L669 109" marker-end="url(#b6dAr)"/>
+          <rect x="30" y="196" width="820" height="98" rx="10" fill="#F1F9FF"/>
+        </g>
+
+        <text class="b6dA" x="44" y="66">STEP 1</text>
+        <text class="b6dL" x="44" y="92">customers</text>
+        <text class="b6dL" x="44" y="110">LEFT JOIN installs</text>
+        <text class="b6dS" x="44" y="140">check: 594 rows,</text>
+        <text class="b6dS" x="44" y="156">481 matched</text>
+
+        <text class="b6dA" x="259" y="66">STEP 2</text>
+        <text class="b6dL" x="259" y="92">real orders only</text>
+        <text class="b6dS" x="259" y="112">not is_test, and</text>
+        <text class="b6dS" x="259" y="128">with a customer</text>
+        <text class="b6dS" x="259" y="156">check: 302 orders</text>
+
+        <text class="b6dA" x="474" y="66">STEP 3</text>
+        <text class="b6dL" x="474" y="92">sum before joining</text>
+        <text class="b6dS" x="474" y="140">check: GBP 4,443.73</text>
+
+        <text class="b6dW" x="689" y="66">STEP 4</text>
+        <text class="b6dW" x="689" y="92">group by</text>
+        <text class="b6dW" x="689" y="110">media_source</text>
+        <text class="b6dW" x="689" y="140">8 rows, sum</text>
+        <text class="b6dW" x="689" y="158">GBP 4,443.73</text>
+
+        <text class="b6dA" x="46" y="218">THE ANSWER, GBP, REAL ORDERS ONLY (DUCKDB RUN ON THE CONSTRUCTED FILES)</text>
+        <text class="b6dL" x="46" y="244">Facebook Ads 1,108.97 · web or no install row 913.34 · organic 623.32 · brewreach_int 573.10</text>
+        <text class="b6dL" x="46" y="268">steepmedia_int 448.50 · Apple Search Ads 288.00 · Email 253.00 · teabox_qr 235.50</text>
+
+        <text class="b6dS" x="30" y="316">Media source names as AppsFlyer writes them; organic is an empty media_source, named here.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - check the rows, then the money, then group; the grouped total must land back on the money check</figcaption>
+    </figure>
+
+    <div class="steps">
+      <div class="step">
+        <p><strong>Join customers to installs, and count.</strong> One pass gives all three numbers for the key. <code>COALESCE</code> covers both ways an empty CSV field can arrive (as <code>NULL</code> or as an empty string), whichever your load produced. Expect 594, 481, 481.</p>
+        <div class="prompt-box good"><span class="label">★ BigQuery SQL (sandbox works)</span>SELECT
+  COUNT(*) AS customer_rows,
+  COUNTIF(COALESCE(c.appsflyer_id, '') != '') AS with_appsflyer_id,
+  COUNTIF(i.appsflyer_id IS NOT NULL) AS matched_in_installs
+FROM `teaclub-sandbox-you.teaclub_raw.customers` AS c
+LEFT JOIN `teaclub-sandbox-you.teaclub_raw.installs` AS i
+  ON i.appsflyer_id = c.appsflyer_id</div>
+      </div>
+      <div class="step">
+        <p><strong>Split the orders, and take the money check.</strong> Count every bucket and sum only the real ones. Expect 594 orders, 118 test, 174 guest, 302 real, and GBP 4,443.73. Write the last number on your join sheet: it is check 3's "before".</p>
+        <div class="prompt-box good"><span class="label">★ BigQuery SQL (sandbox works)</span>SELECT
+  COUNT(*) AS orders,
+  COUNTIF(is_test) AS test_orders,
+  COUNTIF(COALESCE(customer_id, '') = '') AS guest_orders,
+  COUNTIF(NOT is_test AND COALESCE(customer_id, '') != '') AS real_orders,
+  ROUND(SUM(CASE WHEN NOT is_test AND COALESCE(customer_id, '') != ''
+                 THEN value_gbp ELSE 0 END), 2) AS real_gbp
+FROM `teaclub-sandbox-you.teaclub_raw.orders`</div>
+      </div>
+      <div class="step">
+        <p><strong>Group by media source.</strong> Customers on the left so nobody drops out; installs joined on a key that is unique on that side (step 1 proved it); real orders joined on <code>customer_id</code>. Unmatched customers get the name "web or no install row", and an empty <code>media_source</code> is AppsFlyer's organic.</p>
+        <div class="prompt-box good"><span class="label">★ BigQuery SQL (sandbox works)</span>SELECT
+  CASE
+    WHEN i.appsflyer_id IS NULL THEN 'web or no install row'
+    WHEN COALESCE(i.media_source, '') = '' THEN 'organic'
+    ELSE i.media_source
+  END AS media_source,
+  COUNT(DISTINCT c.customer_id) AS customers,
+  COUNT(o.order_id) AS orders,
+  ROUND(SUM(o.value_gbp), 2) AS revenue_gbp
+FROM `teaclub-sandbox-you.teaclub_raw.customers` AS c
+LEFT JOIN `teaclub-sandbox-you.teaclub_raw.installs` AS i
+  ON i.appsflyer_id = c.appsflyer_id
+JOIN `teaclub-sandbox-you.teaclub_raw.orders` AS o
+  ON o.customer_id = c.customer_id AND NOT o.is_test
+WHERE NOT c.is_test
+GROUP BY media_source
+ORDER BY revenue_gbp DESC</div>
+      </div>
+      <div class="step">
+        <p><strong>Match against the laptop run, and close check 3.</strong> The same logic ran in DuckDB on the same files. Two dialect differences: the DuckDB script loaded the ids as text with <code>read_csv</code> type hints where BigQuery used a load job, and it used <code>NULLIF(i.media_source, '')</code> where the BigQuery query above uses <code>COALESCE(...) = ''</code>. Add up your <code>revenue_gbp</code> column: it must be GBP 4,443.73, the number from step 2.</p>
+        <div class="prompt-box good"><span class="label">★ Run locally in DuckDB 1.5.3 on the same files (Python 3.11.11, 12 December 2026); BigQuery's console shows the same rows</span>kettle_ops.customers rows: 594 (distinct customer_id 594)
+customers with an appsflyer_id: 481; matched in appsflyer installs: 481
+customers LEFT JOIN installs: 594 rows (fan-out check: must equal customers)
+orders: 594 (test 118, no customer 174); real orders with a customer: 302
+revenue from real orders with a customer: GBP 4443.73
+
+revenue by media_source (customers -&gt; installs -&gt; orders, real orders only):
+  Facebook Ads             customers   57  orders   74  GBP   1108.97
+  web or no install row    customers   51  orders   61  GBP    913.34
+  organic                  customers   32  orders   43  GBP    623.32
+  brewreach_int            customers   28  orders   38  GBP    573.10
+  steepmedia_int           customers   29  orders   33  GBP    448.50
+  Apple Search Ads         customers   17  orders   19  GBP    288.00
+  Email                    customers   14  orders   17  GBP    253.00
+  teabox_qr                customers   11  orders   17  GBP    235.50</div>
+        <p>Eight rows, 302 orders, GBP 4,443.73. Tick all three checks on the join sheet. If any number differs, look first at how your load typed <code>is_test</code> and the id columns (builder session 1's homework).</p>
+      </div>
+    </div>
+
+    <div class="prompt-box bad"><span class="label">✗ The fan-out join (BigQuery SQL; run it once to see the damage, never ship it)</span>SELECT ROUND(SUM(o.value_gbp), 2) AS revenue_gbp
+FROM `teaclub-sandbox-you.teaclub_raw.orders` AS o
+JOIN `teaclub-sandbox-you.teaclub_mart.events_flat` AS e
+  ON e.user_id = o.customer_id AND e.event_name = 'session_start'
+WHERE NOT o.is_test
+
+-- DuckDB run on the same files (session 3's daily rows):
+-- same SUM after joining orders to every session_start of the customer
+-- (the fan-out): GBP 18158.99 (x4.09)</div>
+
+    <div class="callout tip">
+      <p><strong>Count, then sum, then chart.</strong> Before you group by anything, know the row count and the money total you expect to land on. A grouped result that adds up to a different total is not a finding; it is a broken join.</p>
+    </div>
+  </section>
+
+  <section class="section" id="exercise">
+    <div class="section-kicker">
+      <span class="klabel">Homework</span>
+      <h2>Before session 7</h2>
+      <span class="tag exercise">30 min</span>
+    </div>
+    <ol>
+      <li><strong>Finish the join sheet.</strong> Three rows: rows before and after, unmatched count, money before and after, each with the BigQuery number, the DuckDB number and a tick.</li>
+      <li><strong>Prove installs is safe to join.</strong> Group <code>teaclub_raw.installs</code> by <code>appsflyer_id</code> and keep only groups with <code>COUNT(*) &gt; 1</code>. Zero rows back means step 1's 594 = 594 was no accident.</li>
+      <li><strong>Fix the fan-out properly.</strong> Rewrite the bad box with the "aggregate before you join" pattern from Part 2, and show order count and revenue alongside each customer's session starts. Check the revenue is GBP 4,443.73.</li>
+      <li><strong>Break it on purpose.</strong> Change step 3's <code>LEFT JOIN</code> to installs into an inner <code>JOIN</code>. Which line disappears, and by how much does the total fall?</li>
+    </ol>
+  </section>
+
+  <section class="section" id="quiz">
+    <div class="section-kicker">
+      <span class="klabel">Check yourself</span>
+      <h2>Three questions</h2>
+    </div>
+    <p>Clear all three and builder session 6 gets stamped in your passport.</p>
+
+    <div class="quiz-q" data-answer="2">
+      <p class="qtext">1 · Which column joins Kettle's Firebase events to its customers?</p>
+      <button class="qopt" type="button">A · <code>user_pseudo_id</code>, because every event row has one</button>
+      <button class="qopt" type="button">B · <code>appsflyer_id</code>, because Firebase stores it on each event</button>
+      <button class="qopt" type="button">C · <code>user_id</code>, which the app sets to the <code>customer_id</code></button>
+      <button class="qopt" type="button">D · <code>event_timestamp</code>, matched to the sign-up time</button>
+      <p class="qwhy"><code>user_pseudo_id</code> is per app instance ("assigned to a user when they first open the app or visit the site"), and AppsFlyer never sees it. At Kettle, <code>events_flat.user_id = customers.customer_id</code> (constructed).</p>
+    </div>
+
+    <div class="quiz-q" data-answer="0">
+      <p class="qtext">2 · Real orders total GBP 4,443.73. After joining orders to every <code>session_start</code>, the sum is GBP 18,158.99. What happened?</p>
+      <button class="qopt" type="button">A · Each order was copied once per matching session row, so SUM counted it several times</button>
+      <button class="qopt" type="button">B · The join added the test orders back in</button>
+      <button class="qopt" type="button">C · BigQuery converted JPY orders to GBP twice</button>
+      <button class="qopt" type="button">D · The session_start rows carry revenue of their own</button>
+      <p class="qwhy">A join returns one row per match. Many sessions per customer means many copies of each order: x4.09 here. The performance page's rule: "Avoid joins that generate more outputs than inputs." Aggregate first, or join on a key unique on one side.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="3">
+      <p class="qtext">3 · Your revenue-by-source query returns eight tidy rows. Which check proves no money was made or lost by the joins?</p>
+      <button class="qopt" type="button">A · The query ran without an error</button>
+      <button class="qopt" type="button">B · Every media_source has at least one order</button>
+      <button class="qopt" type="button">C · The largest row is Facebook Ads, as the marketing lead expected</button>
+      <button class="qopt" type="button">D · The eight rows add up to GBP 4,443.73, the sum of real orders before any join</button>
+      <p class="qwhy">Money before equals money after. A fan-out or a dropped bucket runs without errors and can still look plausible; only the total exposes it.</p>
+    </div>
+
+    <p class="quiz-score"></p>
+  </section>
+
+  <section class="section" id="official">
+    <div class="section-kicker">
+      <span class="klabel">Sources covered</span>
+      <h2>What this session teaches, and where it came from</h2>
+    </div>
+    <div class="covered">
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Reduce data before a JOIN; avoid joins that generate more outputs than inputs; count rows on each side; INT64 join keys</span><span class="note">Optimize query computation, cloud.google.com/bigquery/docs/best-practices-performance-compute, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">All tables referenced in a query must be in datasets in the same location</span><span class="note">Create datasets, cloud.google.com/bigquery/docs/datasets, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Multi-regions: BigQuery selects a single region inside the multi-region</span><span class="note">BigQuery locations, cloud.google.com/bigquery/docs/locations, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name"><code>user_id</code> and <code>user_pseudo_id</code> as the export schema describes them</span><span class="note">BigQuery Export schema, support.google.com/analytics/answer/7029846, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Queries on loaded tables work in the sandbox, 1 TiB a month</span><span class="note">Try BigQuery using the sandbox, cloud.google.com/bigquery/docs/sandbox, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">The join key, every row, count and GBP figure</span><span class="note">Constructed for Kettle &amp; Co with a fixed seed (20261212); the backend storing the AppsFlyer ID is constructed; counted in DuckDB 1.5.3</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">Customer join bytes at 18 months (616 MB, 189 MB)</span><span class="note">Computed by the bench from documented sizes and prices (builder session 8), not a dry run</span></div>
+    </div>
+    <p class="mono" style="margin-top:14px">Every fact on this page, and its verification tier, is recorded in the course's source map.</p>
+  </section>
+
+  <section class="cheat" id="cheatsheet">
+    <h3>Builder session 6 cheat sheet <span>· pin this</span></h3>
+    <div class="grid-2">
+      <div class="cheat-item"><b>The bridge</b><span>customers holds customer_id and the appsflyer_id saved at sign-up (constructed). Every path runs through it.</span></div>
+      <div class="cheat-item"><b>The keys</b><span>installs.appsflyer_id = customers.appsflyer_id; events_flat.user_id = customers.customer_id = orders.customer_id.</span></div>
+      <div class="cheat-item"><b>Not a key</b><span>user_pseudo_id is per app instance; AppsFlyer never sees it.</span></div>
+      <div class="cheat-item"><b>Fan-out</b><span>A join copies a row per match. Aggregate first, or join on a key unique on one side. 4,443.73 became 18,158.99.</span></div>
+      <div class="cheat-item"><b>Three checks</b><span>Rows before = after (594 = 594). Unmatched counted (113). Money before = after (GBP 4,443.73).</span></div>
+      <div class="cheat-item"><b>Location</b><span>Every table in a join must sit in datasets in the same location. Kettle: EU.</span></div>
+    </div>
+  </section>
+
+  <div class="callout next">
+    <span class="nx-pill">Next session</span>
+    <p>BigQuery ML. The reorder model on <code>teaclub_mart.customer</code>: <code>CREATE MODEL</code> with logistic regression, <code>ML.EVALUATE</code> and <code>ML.PREDICT</code>, what the sandbox does and does not say about them, and a laptop stand-in so everyone sees real metrics.</p>
+  </div>
+
+  <footer class="pagefoot">
+    <span>Builder session 6 of 8 · learn-bigquery-with-phoebe · by Phoebe Fu &nbsp;·&nbsp; 📚 <a href="https://phoebefu6.github.io/learn-with-phoebe/">Learn with Phoebe ↗</a></span>
+    <span><a href="b5-views-materialized-views-and-scheduled-queries.html">← Previous: Views, materialized views and scheduled queries</a> &nbsp;·&nbsp; <a href="b7-bigquery-ml.html">Next: BigQuery ML →</a></span>
+  </footer>
+
+</main>
+
+<script src="../assets/app.js?v=1"></script>
+</body>
+</html>

@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- social:start -->
+<meta name="description" content="Leader session 5 of 6. AI in the warehouse: BigQuery ML trains a model with SQL where the data lives, Gemini in BigQuery assists in the console, and AI functions call a model row by row. What each costs, what it sees, and the five questions a leader asks first.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Learn with Phoebe">
+<meta property="og:title" content="AI in the warehouse - learn bigquery with phoebe">
+<meta property="og:description" content="Leader session 5 of 6. BigQuery ML, Gemini in BigQuery and AI functions in SQL: the price of each, the data each one sees, and a leader's first five questions.">
+<meta property="og:url" content="https://phoebefu6.github.io/learn-bigquery-with-phoebe/courses/a5-ai-in-the-warehouse.html">
+<meta property="og:image" content="https://phoebefu6.github.io/learn-bigquery-with-phoebe/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="AI in the warehouse - learn bigquery with phoebe">
+<meta name="twitter:description" content="Leader session 5 of 6. BigQuery ML, Gemini in BigQuery and AI functions: cost, data, and five questions.">
+<meta name="twitter:image" content="https://phoebefu6.github.io/learn-bigquery-with-phoebe/assets/og-cover.png">
+<!-- social:end -->
+<title>Leader session 5 · AI in the warehouse - learn bigquery with phoebe</title>
+<link rel="stylesheet" href="../assets/style.css?v=1">
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="wrap">
+    <span class="crumb"><a href="../index.html">learn-bigquery-with-phoebe</a> / Leader session 5 of 6</span>
+    <button class="btn" id="toggle-all" type="button">Expand all</button>
+    <button class="btn primary" id="zoom-toggle" type="button">Projector zoom: off</button>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="eyebrow">Learn BigQuery with Phoebe · Leader track · Session 5 of 6</div>
+    <h1>AI in the <span class="accent">warehouse</span></h1>
+    <p class="sub">"Let's add AI" can mean three different things in BigQuery. A model trained with SQL on tables that are already there. An assistant in the console that helps people write the SQL. Or a function inside a query that sends each row to a large model and brings an answer back. Each one has its own price, sees different data and bills a different service. Tonight we take them apart, then write the five questions a leader asks before any of them goes near Kettle &amp; Co's constructed warehouse.</p>
+    <div class="chip-row">
+      <span class="chip level">🟠 Hands-on</span>
+      <span class="chip audience">Data, analytics and product leaders</span>
+      <span class="chip audience">No code, no account</span>
+      <span class="chip time">45 min</span>
+    </div>
+    <div class="agenda">
+      <span class="a1" style="flex:1">0-3 · Welcome</span>
+      <span class="a2" style="flex:4">3-18 · A model, an assistant, a function</span>
+      <span class="a3" style="flex:5">18-40 · Build-along: five questions</span>
+      <span class="a4" style="flex:1">40-45 · Q&amp;A</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="section" id="intro">
+    <div class="section-kicker">
+      <span class="klabel">Part 0</span>
+      <h2>Where we start</h2>
+    </div>
+    <p class="lede">Kettle &amp; Co, a constructed direct-to-consumer tea brand, now has its AppsFlyer, Firebase and order data in one BigQuery project, <code>kettle-teaclub-prod</code>, with an access matrix drawn in leader session 4. In October the marketing lead asks for "a bit of AI": a list of Tea Club customers likely to reorder, so the October email goes to the right people. A vendor deck says the warehouse can do it in SQL. The data team of three analysts says yes, probably. The finance partner asks what it costs. Nobody has asked what the model is being compared against. By the end of tonight a leader asks that first.</p>
+
+    <div class="legend">
+      <span class="pill">🎫 Clear all three quiz questions to stamp your passport</span>
+      <span class="pill">Live = presented in the 45 minutes</span>
+      <span class="pill">Self-study = the full depth, after class</span>
+      <span class="pill">★ Build-along = you make the artifact</span>
+    </div>
+
+    <div class="callout win">
+      <p><strong>★ What you walk out with tonight.</strong> A leader's first five questions for any AI request in the warehouse, answered for Kettle's constructed reorder model: the decision it changes, the base rate it must beat, what training costs and how often, who may read the predictions, and what data a model or assistant sees and who bills for it. Plus one sentence for the next vendor deck: an accuracy number means nothing until you know what "always no" would score.</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-1">
+    <div class="section-kicker">
+      <span class="klabel">Part 1 · covers BigQuery ML</span>
+      <h2>A model trained where the data already is</h2>
+      <span class="tag concept">6 min live</span>
+    </div>
+    <p class="lede">BigQuery ML lets a team train and use a model with SQL, without copying the data anywhere else. The introduction says it plainly: "BigQuery ML models are stored in BigQuery datasets, similar to tables and views." So a model is one more object in a dataset, with an owner and access like any table. Four steps make the whole loop: a labelled table, <code>CREATE MODEL</code>, <code>ML.EVALUATE</code>, <code>ML.PREDICT</code>. Two of those steps are priced very differently, and that difference is the leader's lever.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 384" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The BigQuery ML loop for Kettle's constructed reorder model. The table teaclub_mart.customer, 588 customers with 157 labelled true, flows into CREATE MODEL with LOGISTIC_REG, which writes reorder_model. ML.EVALUATE reports precision, recall, accuracy and roc_auc on held-back rows at threshold 0.5. ML.PREDICT gives one probability per customer. The output is a reorder list for the October email. Price tags: training at 312.50 dollars per TiB read with no free tier shown; evaluate and predict at 6.25 dollars per TiB inside the 1 TiB monthly free tier. Kettle's weekly retrain reads 250 MB a run, 0.0745 dollars a run, 0.30 dollars a month.">
+        <defs>
+          <filter id="a5Sk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="a5Ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#121317" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .a5H { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .a5L { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .a5S { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .a5A { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #004A77; }
+          .a5N { font: 400 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .a5W { font: 700 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #FFFFFF; }
+        </style>
+
+        <text class="a5H" x="30" y="26">ONE MODEL, FOUR STEPS, TWO VERY DIFFERENT PRICES</text>
+
+        <g filter="url(#a5Sk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="50" width="136" height="120" rx="10" fill="#F1F9FF"/>
+          <rect x="204" y="50" width="136" height="120" rx="10" fill="#00639B"/>
+          <rect x="378" y="50" width="136" height="120" rx="10" fill="#C2E7FF"/>
+          <rect x="552" y="50" width="136" height="120" rx="10" fill="#7FCFFF"/>
+          <rect x="726" y="50" width="136" height="120" rx="10" fill="#FBBC04"/>
+          <path d="M168 110 L200 110" marker-end="url(#a5Ar)"/>
+          <path d="M342 110 L374 110" marker-end="url(#a5Ar)"/>
+          <path d="M516 110 L548 110" marker-end="url(#a5Ar)"/>
+          <path d="M690 110 L722 110" marker-end="url(#a5Ar)"/>
+          <rect x="204" y="196" width="136" height="66" rx="10" fill="#FEF7E0"/>
+          <rect x="378" y="196" width="310" height="66" rx="10" fill="#DFF3FF"/>
+          <rect x="30" y="282" width="832" height="62" rx="10" fill="#FFFFFF"/>
+        </g>
+        <g fill="none" stroke="#45474D" stroke-width="1.5" stroke-dasharray="4 4">
+          <path d="M272 172 L272 194"/>
+          <path d="M446 172 L446 194"/>
+          <path d="M620 172 L620 194"/>
+        </g>
+
+        <text class="a5L" x="42" y="76">teaclub_mart</text>
+        <text class="a5L" x="42" y="94">.customer</text>
+        <text class="a5S" x="42" y="116">588 customers</text>
+        <text class="a5S" x="42" y="132">157 labelled true</text>
+        <text class="a5S" x="42" y="148">(constructed)</text>
+
+        <text class="a5W" x="216" y="76">CREATE MODEL</text>
+        <text class="a5W" x="216" y="94">LOGISTIC_REG</text>
+        <text class="a5W" x="216" y="116">reads the table,</text>
+        <text class="a5W" x="216" y="134">writes</text>
+        <text class="a5W" x="216" y="152">reorder_model</text>
+
+        <text class="a5L" x="390" y="76">ML.EVALUATE</text>
+        <text class="a5S" x="390" y="98" style="fill:#121317">precision, recall,</text>
+        <text class="a5S" x="390" y="114" style="fill:#121317">accuracy, roc_auc</text>
+        <text class="a5S" x="390" y="130" style="fill:#121317">on held-back rows</text>
+        <text class="a5S" x="390" y="146" style="fill:#121317">threshold 0.5</text>
+
+        <text class="a5L" x="564" y="76">ML.PREDICT</text>
+        <text class="a5S" x="564" y="98" style="fill:#121317">one probability</text>
+        <text class="a5S" x="564" y="114" style="fill:#121317">per customer</text>
+        <text class="a5S" x="564" y="130" style="fill:#121317">above 0.5 = yes</text>
+
+        <text class="a5L" x="738" y="76">Reorder list</text>
+        <text class="a5S" x="738" y="98" style="fill:#121317">for the October</text>
+        <text class="a5S" x="738" y="114" style="fill:#121317">email, asked for</text>
+        <text class="a5S" x="738" y="130" style="fill:#121317">by the marketing</text>
+        <text class="a5S" x="738" y="146" style="fill:#121317">lead</text>
+
+        <text class="a5L" x="216" y="218">$312.50</text>
+        <text class="a5S" x="216" y="234">per TiB read</text>
+        <text class="a5S" x="216" y="250">no free tier shown</text>
+        <text class="a5L" x="390" y="218">$6.25 per TiB read</text>
+        <text class="a5S" x="390" y="234">evaluate and predict count inside the</text>
+        <text class="a5S" x="390" y="250">1 TiB a month analysis free tier</text>
+
+        <text class="a5L" x="44" y="306">Kettle's reorder model, retrained weekly: 250 MB read a run, $0.0745 a run, $0.30 a month.</text>
+        <text class="a5S" x="44" y="326">Computed by the Builder bench from the constructed tables at 18 months; prices as read on 12 December 2026, re-verify.</text>
+
+        <text class="a5N" x="30" y="370">Per TiB, training costs 50 times what prediction does. How often you retrain sets this line of the bill.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the model lives in a dataset next to its table; training is the expensive step, so the retrain schedule is the lever</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>What it is and what it costs<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>For a yes-or-no question like "will this customer reorder?", the model type is logistic regression: <code>MODEL_TYPE = 'LOGISTIC_REG'</code>, and the reference page says of that option, "This option is required." Training reads the labelled table once per run. Evaluation and prediction read it again, much more cheaply.</p>
+        <p>The pricing page, as read on 12 December 2026 (re-verify, it changes), prices <code>CREATE MODEL</code> for built-in models such as logistic and linear regression at "$312.50 / 1 tebibyte". Evaluation, inspection and prediction cost $6.25 per TiB, and "Charges from evaluation, inspection, and prediction queries are included in the 1 TiB of data per month under the BigQuery analysis free tier." The same page today shows no free tier for <code>CREATE MODEL</code> bytes at all.</p>
+        <p>Two fences a leader should know before saying yes:</p>
+        <ul>
+          <li><strong>Edition.</strong> The introduction's only listed limitation: "BigQuery ML isn't available in the Standard edition." A team that moved to Standard to save money (leader session 1) has switched this off.</li>
+          <li><strong>Sandbox.</strong> The sandbox page does not list BigQuery ML as unsupported, and none of the BigQuery ML pages mention the sandbox. The documentation read does not say whether <code>CREATE MODEL</code> runs there. The logistic regression tutorial's setup step reads "Verify that billing is enabled for your Google Cloud project." Treat it as not stated: a Builder tries it, and if it answers <code>billingNotEnabled</code>, builder session 7 has the fallback.</li>
+        </ul>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode live">Live</span>Read the base rate first<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Of Kettle's 588 constructed customers, 157 are labelled as reordering in October. The reference page for <code>CREATE MODEL</code> says that between 500 and 50,000 input rows, "20% of the data is used as evaluation data and 80% is used as training data". Builder session 7 trains the same shape of model on a laptop as a stand-in: scikit-learn, 470 rows to train, 118 to evaluate. These are its printed numbers, from <code>b7_model</code>:</p>
+        <ul>
+          <li>Accuracy <strong>0.839</strong> at threshold 0.50.</li>
+          <li>A model that always says "no" scores accuracy <strong>0.788</strong>, because the base rate in the evaluation rows is 0.212.</li>
+          <li>Precision 0.650, recall 0.520, roc_auc 0.798.</li>
+        </ul>
+        <p>Read it as a leader. 0.839 sounds strong, but doing nothing scores 0.788, so the model adds about five points of accuracy. The useful numbers are the others: of the customers it flags, 65 in 100 reorder (precision), and it finds 52 in 100 of the customers who will (recall). That is a judgement about an email list, not a headline. BigQuery ML's own <code>ML.EVALUATE</code> reports the same metric names, and its default threshold is 0.5 ("The default value is <code>0.5</code>."), but its numbers on the real tables will differ: these come from a laptop stand-in on constructed rows, not from BigQuery.</p>
+        <p>Modelling theory, such as why precision and recall trade off as the threshold moves, is its own subject: <a href="https://phoebefu6.github.io/learn-intro-ml-with-phoebe/">learn-intro-ml-with-phoebe</a>.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Who may create a model: two pages disagree<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>The <code>CREATE MODEL</code> reference lists the permissions <code>bigquery.jobs.create</code>, <code>bigquery.models.create</code>, <code>bigquery.models.getData</code> and <code>bigquery.models.updateData</code>, and names two predefined roles that grant them: BigQuery Studio Admin and BigQuery Admin.</p>
+        <p>The "Create a machine learning model in BigQuery ML by using SQL" tutorial says that "To create a model and run inference" you need BigQuery Data Editor (<code>roles/bigquery.dataEditor</code>) and BigQuery User (<code>roles/bigquery.user</code>).</p>
+        <p>Both are official pages, and the role lists differ. We do not resolve it. What a leader takes from it: decide who may train models in the warehouse before the request arrives, write it into the access matrix from leader session 4, and have the admin confirm which roles actually grant it in your project. Reading predictions needs <code>bigquery.models.getData</code>, per the <code>ML.PREDICT</code> page, so "who can run the model" is its own row.</p>
+      </div>
+    </details>
+
+    <div class="callout example">
+      <span class="ex-pill">Real world</span>
+      <p><strong>The October email list.</strong> Constructed: the marketing lead wants a reorder list by the first week of October. The data team trains <code>teaclub_mart.reorder_model</code> on <code>teaclub_mart.customer</code> and plans to retrain it weekly. At 18 months of constructed growth, a training run reads 250 MB, which is $0.0745 a run and $0.30 a month: the bench's computed figure. The price was never the risk. The risk was a slide saying "84% accurate" to a room that did not know the always-no list scores 79%.</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-2">
+    <div class="section-kicker">
+      <span class="klabel">Part 2 · covers Gemini in BigQuery</span>
+      <h2>An assistant in the console, with your tables in view</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">Gemini in BigQuery is not a model you train. The overview describes it as part of the Gemini for Google Cloud product suite, which "provides AI-powered assistance to help you work with your data": generating and completing SQL, explaining a query, data canvas, data preparation, data insights. It works for the people in the console. The leader's questions are about what it reads, what it does with what it reads, and which projects it is allowed near.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 372" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Gemini in BigQuery inside the console of project kettle-teaclub-prod. Three sources feed the assistant: table metadata such as schemas and column names, the tables themselves, and the query history. The assistant writes into the SQL editor, where it suggests SQL, completes a query and explains a query; a person reviews and runs it. A fence separates the console from Gemini's models, labelled does not train on your data: the models are not trained or fine-tuned on Kettle's tables or query history. Notes: enabling it grants Gemini permission to access tables and query history; it does not support the same compliance and security offerings as BigQuery; core features carry no additional cost on every edition as read; sandbox not stated.">
+        <defs>
+          <filter id="a5bSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="5" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="a5bAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#121317" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .a5bH { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .a5bL { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .a5bS { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .a5bA { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #004A77; }
+          .a5bN { font: 400 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .a5bW { font: 700 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #FFFFFF; }
+        </style>
+
+        <text class="a5bH" x="30" y="26">WHAT GEMINI IN BIGQUERY READS, WRITES, AND DOES NOT DO</text>
+
+        <g fill="none" stroke="#004A77" stroke-width="3" stroke-dasharray="8 6">
+          <path d="M640 44 L640 130"/>
+          <path d="M640 214 L640 288"/>
+        </g>
+
+        <g filter="url(#a5bSk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="44" width="560" height="244" rx="14" fill="#F1F9FF"/>
+          <rect x="50" y="84" width="170" height="56" rx="8" fill="#FFFFFF"/>
+          <rect x="50" y="152" width="170" height="56" rx="8" fill="#FFFFFF"/>
+          <rect x="50" y="220" width="170" height="56" rx="8" fill="#FFFFFF"/>
+          <rect x="262" y="120" width="140" height="120" rx="12" fill="#00639B"/>
+          <rect x="440" y="84" width="136" height="192" rx="8" fill="#FFFFFF"/>
+          <path d="M222 112 L258 150" marker-end="url(#a5bAr)"/>
+          <path d="M222 180 L258 180" marker-end="url(#a5bAr)"/>
+          <path d="M222 248 L258 212" marker-end="url(#a5bAr)"/>
+          <path d="M404 180 L436 180" marker-end="url(#a5bAr)"/>
+          <rect x="596" y="136" width="88" height="72" rx="8" fill="#FFFFFF"/>
+          <rect x="700" y="84" width="150" height="192" rx="12" fill="#FEF7E0"/>
+        </g>
+
+        <text class="a5bA" x="50" y="68">THE CONSOLE, PROJECT kettle-teaclub-prod</text>
+        <text class="a5bL" x="62" y="106">Table metadata</text>
+        <text class="a5bS" x="62" y="124">schemas, column names</text>
+        <text class="a5bL" x="62" y="174">Your tables</text>
+        <text class="a5bS" x="62" y="192">the rows themselves</text>
+        <text class="a5bL" x="62" y="242">Query history</text>
+        <text class="a5bS" x="62" y="260">what the team ran</text>
+
+        <text class="a5bW" x="276" y="160">Gemini in</text>
+        <text class="a5bW" x="276" y="178">BigQuery</text>
+        <text class="a5bW" x="276" y="200">reads all three</text>
+        <text class="a5bW" x="276" y="218">to assist</text>
+
+        <text class="a5bL" x="452" y="106">SQL editor</text>
+        <text class="a5bS" x="452" y="130">suggests SQL</text>
+        <text class="a5bS" x="452" y="148">completes a query</text>
+        <text class="a5bS" x="452" y="166">explains a query</text>
+        <text class="a5bS" x="452" y="196">a person reviews</text>
+        <text class="a5bS" x="452" y="212">and runs it</text>
+
+        <text class="a5bS" x="606" y="158" style="fill:#121317">does not</text>
+        <text class="a5bS" x="606" y="174" style="fill:#121317">train on</text>
+        <text class="a5bS" x="606" y="190" style="fill:#121317">your data</text>
+
+        <text class="a5bA" x="712" y="106">THE MODELS</text>
+        <text class="a5bL" x="712" y="128">Gemini models</text>
+        <text class="a5bS" x="712" y="150">not trained or</text>
+        <text class="a5bS" x="712" y="166">fine-tuned on</text>
+        <text class="a5bS" x="712" y="182">Kettle's tables</text>
+        <text class="a5bS" x="712" y="198">or query history</text>
+
+        <text class="a5bN" x="30" y="316">Enabling it "grants Gemini permission to access this data, which includes your tables and query history."</text>
+        <text class="a5bS" x="30" y="338">Gemini in BigQuery "doesn't support the same compliance and security offerings as BigQuery."</text>
+        <text class="a5bS" x="30" y="356">Core features at no additional cost on every edition, as read on 12 December 2026, re-verify. Sandbox: not stated.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - it reads your tables and history to help, it does not learn from them, and it sits outside some of BigQuery's compliance offerings</figcaption>
+    </figure>
+
+    <details class="card">
+      <summary><span class="mode live">Live</span>What it sees, what it does not do, what it costs<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p><strong>What it sees.</strong> The overview's data section is two sentences a leader should read aloud: "Enabling Gemini in BigQuery grants Gemini permission to access this data, which includes your tables and query history." And: "Gemini in BigQuery doesn't use your data to train or fine-tune its models." Access to help, yes. Learning from Kettle's orders, no.</p>
+        <p><strong>Where it does not belong.</strong> A note on the same page: Gemini in BigQuery is part of Gemini for Google Cloud "and doesn't support the same compliance and security offerings as BigQuery." The page goes on to advise setting it up only for projects that do not need the offerings it lacks. A leader with a regulated project checks that list before anyone switches it on, not after.</p>
+        <p><strong>Who switches it on.</strong> The setup page says a team "must enable required APIs and grant roles", usually done by "A service administrator or project owner with the <code>serviceusage.services.enable</code> IAM permission". People then need a role such as BigQuery Studio User or BigQuery Studio Admin.</p>
+        <p><strong>What it costs.</strong> The Gemini for Google Cloud pricing page, as read on 12 December 2026 (re-verify): "Core features around building data driven experiences are available to all editions at no additional cost. This includes SQL code assist, Python code assist, Data Canvas, and Data preparation." <strong>Sandbox:</strong> none of the three Gemini pages mention it. The documentation read does not say whether a no-card sandbox can use it.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Which features need which edition: two lists that differ<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>The pricing page lists the core features as "available to all editions", with columns for Standard, Enterprise, Enterprise Plus and on-demand compute. The setup page says something narrower about two other features: "BigQuery data insights and automated metadata generation features are available to customers using BigQuery on-demand compute, Enterprise edition, or Enterprise Plus edition." Standard edition is absent from that sentence.</p>
+        <p>The two pages are describing different features, so this is not a direct contradiction, but the lists differ and a reader of only one page gets the wrong picture. Name both pages when someone says "Gemini is free on every edition". The core assist is; insights and metadata generation, by the setup page, are not on Standard. Add it to the line from Part 1: BigQuery ML is not on Standard either.</p>
+      </div>
+    </details>
+
+    <div class="callout example">
+      <span class="ex-pill">Real world</span>
+      <p><strong>The question that came too late.</strong> A constructed but familiar scene: an analyst switches on the SQL assistant in a project that also holds customer order data, because it is free and it saves an hour a day. A month later the compliance lead asks which compliance offerings cover the assistant. The answer is on the overview page, in a note. Nothing went wrong, but nobody had asked. Gemini in BigQuery is a project decision, so it goes on the same list as a new dataset grant.</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-3">
+    <div class="section-kicker">
+      <span class="klabel">Part 3 · covers AI functions in SQL</span>
+      <h2>Asking a model, one row at a time</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">The third kind of AI is a function in a query. The rows go to a large model, one request at a time, and the answer comes back as a column. The model learns nothing from the warehouse, and nothing has to be trained. But every row is a call to another service, and that service sends its own bill. Every function name below is as read on 12 December 2026: this list changed within months, so re-verify it before you quote it.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 408" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A column of constructed Brew Buddy tasting notes flows row by row through a meter into four AI functions. AI.IF keeps rows that match a prompt and is used in WHERE. AI.SCORE rates each row and is used in ORDER BY. AI.CLASSIFY puts each row into categories you name and is used in GROUP BY. AI.GENERATE returns a struct per row with result, full_response and status. The meter notes that every row sent is one model request, billed by Agent Platform, which shows as Vertex AI in the billing report, and that with JOIN or ORDER BY LIMIT the rows processed can differ, so write the rows to a table first.">
+        <defs>
+          <filter id="a5cSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="9" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="a5cAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#121317" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .a5cH { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .a5cL { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .a5cS { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .a5cA { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #004A77; }
+          .a5cN { font: 400 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .a5cW { font: 700 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #FFFFFF; }
+        </style>
+
+        <text class="a5cH" x="30" y="26">EVERY ROW GOES OUT TO A MODEL, AND COMES BACK AS A COLUMN</text>
+        <text class="a5cA" x="330" y="48">THE FUNCTION</text>
+        <text class="a5cA" x="600" y="48">WHAT COMES BACK</text>
+
+        <g filter="url(#a5cSk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="56" width="220" height="34" rx="6" fill="#00639B"/>
+          <rect x="30" y="90" width="220" height="40" fill="#FFFFFF"/>
+          <rect x="30" y="130" width="220" height="40" fill="#FFFFFF"/>
+          <rect x="30" y="170" width="220" height="40" fill="#FFFFFF"/>
+          <rect x="30" y="210" width="220" height="40" fill="#FFFFFF"/>
+          <path d="M252 170 L272 170" marker-end="url(#a5cAr)"/>
+          <circle cx="290" cy="170" r="15" fill="#FBBC04"/>
+          <path d="M290 170 L298 160"/>
+          <path d="M306 166 L326 87" marker-end="url(#a5cAr)"/>
+          <path d="M306 168 L326 151" marker-end="url(#a5cAr)"/>
+          <path d="M306 172 L326 215" marker-end="url(#a5cAr)"/>
+          <path d="M306 174 L326 279" marker-end="url(#a5cAr)"/>
+          <rect x="330" y="62" width="200" height="50" rx="8" fill="#C2E7FF"/>
+          <rect x="330" y="126" width="200" height="50" rx="8" fill="#C2E7FF"/>
+          <rect x="330" y="190" width="200" height="50" rx="8" fill="#C2E7FF"/>
+          <rect x="330" y="254" width="200" height="50" rx="8" fill="#7FCFFF"/>
+          <path d="M532 87 L596 87" marker-end="url(#a5cAr)"/>
+          <path d="M532 151 L596 151" marker-end="url(#a5cAr)"/>
+          <path d="M532 215 L596 215" marker-end="url(#a5cAr)"/>
+          <path d="M532 279 L596 279" marker-end="url(#a5cAr)"/>
+          <rect x="600" y="62" width="250" height="50" rx="8" fill="#FFFFFF"/>
+          <rect x="600" y="126" width="250" height="50" rx="8" fill="#FFFFFF"/>
+          <rect x="600" y="190" width="250" height="50" rx="8" fill="#FFFFFF"/>
+          <rect x="600" y="254" width="250" height="50" rx="8" fill="#FFFFFF"/>
+          <rect x="30" y="320" width="820" height="56" rx="10" fill="#FEF7E0"/>
+        </g>
+        <g fill="none" stroke="#8A5A00" stroke-width="1.5" stroke-dasharray="4 4">
+          <path d="M290 186 L290 318"/>
+        </g>
+
+        <text class="a5cW" x="44" y="78">note_text (Brew Buddy)</text>
+        <text class="a5cS" x="44" y="114">Too bitter after 5 minutes</text>
+        <text class="a5cS" x="44" y="154">Lovely with oat milk</text>
+        <text class="a5cS" x="44" y="194">Tin arrived dented</text>
+        <text class="a5cS" x="44" y="234">Smoky, like a campfire</text>
+        <text class="a5cS" x="30" y="270">Tasting notes, constructed</text>
+
+        <text class="a5cL" x="342" y="82">AI.IF</text>
+        <text class="a5cS" x="342" y="100" style="fill:#121317">keep rows matching a prompt</text>
+        <text class="a5cL" x="342" y="146">AI.SCORE</text>
+        <text class="a5cS" x="342" y="164" style="fill:#121317">rate each row, then rank</text>
+        <text class="a5cL" x="342" y="210">AI.CLASSIFY</text>
+        <text class="a5cS" x="342" y="228" style="fill:#121317">put each row in a category</text>
+        <text class="a5cL" x="342" y="274">AI.GENERATE</text>
+        <text class="a5cS" x="342" y="292" style="fill:#121317">free text back, per row</text>
+
+        <text class="a5cL" x="612" y="82">WHERE: rows kept</text>
+        <text class="a5cS" x="612" y="100">a filter written as a prompt</text>
+        <text class="a5cL" x="612" y="146">ORDER BY: a ranking</text>
+        <text class="a5cS" x="612" y="164">the top rows by score</text>
+        <text class="a5cL" x="612" y="210">GROUP BY: categories</text>
+        <text class="a5cS" x="612" y="228">categories you name</text>
+        <text class="a5cL" x="612" y="274">A STRUCT per row</text>
+        <text class="a5cS" x="612" y="292">result, full_response, status</text>
+
+        <text class="a5cL" x="44" y="342">Meter: every row sent is one model request; Agent Platform bills it (billing report: Vertex AI).</text>
+        <text class="a5cS" x="44" y="362">With JOIN or ORDER BY ... LIMIT the rows processed can differ: write the rows to a table first.</text>
+
+        <text class="a5cN" x="30" y="398">Function names as read on 12 December 2026, re-verify: this list has changed within months.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - no training, no copy of the warehouse, but a second meter that runs once per row</figcaption>
+    </figure>
+
+    <details class="card">
+      <summary><span class="mode live">Live</span>The function list, as read<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>The generative AI overview, as read on 12 December 2026 (re-verify), sorts the functions into groups. Two matter to a leader.</p>
+        <ul>
+          <li><strong>Managed AI functions</strong>, which each return "a scalar value, such as a <code>BOOL</code>, <code>FLOAT64</code>, or <code>STRING</code>": <code>AI.IF</code> to filter "in a <code>WHERE</code> or <code>JOIN</code> clause", <code>AI.SCORE</code> to rank "in an <code>ORDER BY</code> clause", <code>AI.CLASSIFY</code> to group "in a <code>GROUP BY</code> clause", and <code>AI.AGG</code> to summarise many rows by instructions.</li>
+          <li><strong>General-purpose AI functions</strong>: <code>AI.GENERATE</code>, plus the table-valued <code>AI.GENERATE_TEXT</code> and <code>AI.GENERATE_TABLE</code>, which call a remote model.</li>
+        </ul>
+        <p>What comes back from <code>AI.GENERATE</code> is precise on its own page: it "returns a <code>STRUCT</code> value for each row in the table", with <code>result</code>, "a <code>STRING</code> value containing the model's response to the prompt", <code>full_response</code>, a JSON value, and <code>status</code>, which "is empty if the operation was successful." If no model is named, the page says "The default endpoint is <code>gemini-3.5-flash-lite</code>." That default is exactly the kind of line that changes between reads.</p>
+        <p>None of this is shown with output here: running these functions is billed outside BigQuery, and no answer from a model is printed on this page as if it had been run. How to write a good prompt for them is its own subject: <a href="https://phoebefu6.github.io/learn-prompt-engineering-with-phoebe/">learn-prompt-engineering-with-phoebe</a>.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode live">Live</span>Billing and the sandbox: what the pages say, and where they disagree<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p><strong>The second meter.</strong> The overview says that "queries against remote models also incur charges from Agent Platform", and to find them, it sends you to the billing report: "For services, select Vertex AI", then filter by the label <code>bigquery_job_id_prefix</code>. The <code>AI.GENERATE</code> page warns that "the actual number of rows processed by the model might differ from what you expect", especially with <code>JOIN</code> or <code>ORDER BY ... LIMIT</code>, and recommends that you "write the results of your query to a separate table beforehand". So the rows are counted first, then sent.</p>
+        <p><strong>The sandbox, per the pages.</strong> The semantic analysis tutorial, which uses <code>AI.IF</code>, <code>AI.SCORE</code> and <code>AI.CLASSIFY</code>, says: "If you don't want to enable billing or provide a credit card, the steps in this document still work." For <code>AI.GENERATE</code> the documentation read does not say; its own examples assume the Agent Platform User role.</p>
+        <p><strong>Where the pages disagree.</strong> Three places, taught as they are, not resolved:</p>
+        <ul>
+          <li>The BigQuery pricing page still lists <code>ML.GENERATE_TEXT</code> as an inference function, while the <code>ML.GENERATE_TEXT</code> page itself says "For new queries, we recommend that you use <code>AI.GENERATE_TEXT</code> instead."</li>
+          <li>The tutorial says the managed functions work without billing, yet the pricing page bills <code>AI.IF</code>, <code>AI.SCORE</code> and <code>AI.CLASSIFY</code> at Gemini platform batch pricing. How those calls are paid from a sandbox is not stated.</li>
+          <li>The same service has three names: "Agent Platform" (or "Gemini Enterprise Agent Platform") on the BigQuery ML pages, "Gemini platform" on the pricing page, and "Vertex AI" in the billing report.</li>
+        </ul>
+      </div>
+    </details>
+
+    <div class="callout example">
+      <span class="ex-pill">Real world</span>
+      <p><strong>Ten thousand notes, one query.</strong> A constructed scene: the product team wants every Brew Buddy tasting note sorted into "taste", "packaging" and "delivery" with <code>AI.CLASSIFY</code>. One line of SQL. The data team asks two questions before running it: how many rows will be sent, and whose bill does it land on? They write the notes to a table first, count the rows, then run it. The BigQuery bytes were trivial. The other meter was the one to read, and it sits in a different billing report.</p>
+    </div>
+  </section>
+
+  <section class="section" id="demo-1">
+    <div class="section-kicker">
+      <span class="klabel">Build-along</span>
+      <h2>A leader's first five questions</h2>
+      <span class="tag demo">★ 22 min · everyone builds</span>
+    </div>
+    <p class="lede">Five questions, in this order, for any request that starts "can we use AI on the warehouse?". You answer them once for Kettle's constructed reorder model, using only the evidence on this page, then once for a real request in your own team, writing "ask" where you do not know. No login needed. The order matters: a model that changes no decision does not need a price.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 278" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Five question cards in order, each with the evidence that answers it for Kettle's constructed reorder model. One, the decision: what changes if it is right; evidence, the October email list, owned by a role. Two, the base rate: what does always-no score; evidence, always-no 0.788 against the model's 0.839, base rate 0.212. Three, training cost: what does a retrain cost; evidence, 0.0745 dollars a run, weekly 0.30 dollars a month, 312.50 dollars per TiB. Four, who sees it: who can read the predictions; evidence, a row in the a4 access matrix. Five, what AI sees: what data it sees and who bills it; evidence, tables and query history, Agent Platform bill.">
+        <defs>
+          <filter id="a5dSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="11" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="a5dAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#121317" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .a5dH { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .a5dL { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .a5dS { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .a5dA { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #004A77; }
+          .a5dN { font: 400 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .a5dW { font: 700 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #FFFFFF; }
+        </style>
+
+        <text class="a5dH" x="30" y="26">FIVE QUESTIONS, ASKED IN ORDER, EACH WITH ITS EVIDENCE</text>
+
+        <g filter="url(#a5dSk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="50" width="150" height="186" rx="10" fill="#F1F9FF"/>
+          <rect x="196" y="50" width="150" height="186" rx="10" fill="#F1F9FF"/>
+          <rect x="362" y="50" width="150" height="186" rx="10" fill="#F1F9FF"/>
+          <rect x="528" y="50" width="150" height="186" rx="10" fill="#F1F9FF"/>
+          <rect x="694" y="50" width="150" height="186" rx="10" fill="#F1F9FF"/>
+          <rect x="30" y="50" width="150" height="34" rx="10" fill="#00639B"/>
+          <rect x="196" y="50" width="150" height="34" rx="10" fill="#00639B"/>
+          <rect x="362" y="50" width="150" height="34" rx="10" fill="#00639B"/>
+          <rect x="528" y="50" width="150" height="34" rx="10" fill="#00639B"/>
+          <rect x="694" y="50" width="150" height="34" rx="10" fill="#00639B"/>
+          <path d="M181 140 L193 140" marker-end="url(#a5dAr)"/>
+          <path d="M347 140 L359 140" marker-end="url(#a5dAr)"/>
+          <path d="M513 140 L525 140" marker-end="url(#a5dAr)"/>
+          <path d="M679 140 L691 140" marker-end="url(#a5dAr)"/>
+        </g>
+
+        <text class="a5dW" x="42" y="72">1 · The decision</text>
+        <text class="a5dL" x="42" y="110">What changes if</text>
+        <text class="a5dL" x="42" y="128">it is right?</text>
+        <text class="a5dA" x="42" y="164">EVIDENCE</text>
+        <text class="a5dS" x="42" y="182">the October email</text>
+        <text class="a5dS" x="42" y="198">list, owned by</text>
+        <text class="a5dS" x="42" y="214">the marketing lead</text>
+
+        <text class="a5dW" x="208" y="72">2 · Base rate</text>
+        <text class="a5dL" x="208" y="110">What does</text>
+        <text class="a5dL" x="208" y="128">"always no" score?</text>
+        <text class="a5dA" x="208" y="164">EVIDENCE</text>
+        <text class="a5dS" x="208" y="182">always no: 0.788</text>
+        <text class="a5dS" x="208" y="198">model: 0.839</text>
+        <text class="a5dS" x="208" y="214">base rate 0.212</text>
+
+        <text class="a5dW" x="374" y="72">3 · Training cost</text>
+        <text class="a5dL" x="374" y="110">What does a</text>
+        <text class="a5dL" x="374" y="128">retrain cost?</text>
+        <text class="a5dA" x="374" y="164">EVIDENCE</text>
+        <text class="a5dS" x="374" y="182">$0.0745 a run</text>
+        <text class="a5dS" x="374" y="198">$0.30 a month</text>
+        <text class="a5dS" x="374" y="214">$312.50 per TiB</text>
+
+        <text class="a5dW" x="540" y="72">4 · Who sees it</text>
+        <text class="a5dL" x="540" y="110">Who can read</text>
+        <text class="a5dL" x="540" y="128">the predictions?</text>
+        <text class="a5dA" x="540" y="164">EVIDENCE</text>
+        <text class="a5dS" x="540" y="182">one row in the</text>
+        <text class="a5dS" x="540" y="198">access matrix</text>
+        <text class="a5dS" x="540" y="214">(leader session 4)</text>
+
+        <text class="a5dW" x="706" y="72">5 · What AI sees</text>
+        <text class="a5dL" x="706" y="110">What does it see,</text>
+        <text class="a5dL" x="706" y="128">who bills it?</text>
+        <text class="a5dA" x="706" y="164">EVIDENCE</text>
+        <text class="a5dS" x="706" y="182">tables, history;</text>
+        <text class="a5dS" x="706" y="198">BigQuery bill or</text>
+        <text class="a5dS" x="706" y="214">Agent Platform bill</text>
+
+        <text class="a5dN" x="30" y="262">Ask them in this order. A model that changes no decision does not need a price, an owner or a review.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the five questions run from the decision to the data; skip one and the request reaches the warehouse with an open question</figcaption>
+    </figure>
+
+    <div class="steps">
+      <div class="step">
+        <p><strong>What decision changes if the model is right?</strong> Name the decision, the person who makes it, and what they do differently. If nobody would act on the output, stop here.</p>
+        <div class="prompt-box good"><span class="label">★ Kettle &amp; Co, the reorder model (constructed)</span>Decision     who receives the October reorder email
+Decided by   the marketing lead
+Today        everyone who ordered in September gets it
+With model   only customers the model flags, plus a held-out group
+             that still gets it, so the lift can be checked</div>
+      </div>
+      <div class="step">
+        <p><strong>What is the base rate, and what does "always no" score?</strong> Ask for the share of positives in the evaluation rows, and the accuracy of a model that never says yes. Then ask for precision and recall, in plain words.</p>
+        <div class="prompt-box good"><span class="label">★ Kettle's numbers, a laptop stand-in, scikit-learn (b7_model)</span>Base rate in the evaluation rows   0.212
+Always-no accuracy                 0.788
+Model accuracy at threshold 0.50   0.839
+Precision 0.650   of 100 flagged, about 65 reorder
+Recall    0.520   finds about 52 of every 100 who reorder
+BigQuery ML's own numbers will differ.</div>
+      </div>
+      <div class="step">
+        <p><strong>What does training cost, and how often does it run?</strong> Ask for bytes read per training run, the price per TiB, and the schedule. Then ask whether weekly is needed, or a habit.</p>
+        <div class="prompt-box good"><span class="label">★ Training cost, computed by the Builder bench (constructed tables)</span>CREATE MODEL price       $312.50 per TiB read (as read 12 Dec 2026, re-verify)
+Bytes read per run       250 MB at 18 months
+Cost per run             $0.0745
+Schedule                 weekly
+Cost per month           $0.30
+Evaluate and predict     $6.25 per TiB, inside the free 1 TiB a month</div>
+      </div>
+      <div class="step">
+        <p><strong>Who can see the predictions?</strong> A table of "likely to reorder" flags per customer is customer data. It gets a row in the access matrix from <a href="a4-who-can-see-what.html#demo-1">leader session 4</a>, like any other table.</p>
+        <div class="prompt-box good"><span class="label">★ The predictions row in Kettle's access matrix (constructed)</span>Object          teaclub_mart.reorder_model and its prediction table
+Owner           the data team
+Reads it        the marketing lead, through a view of
+                customer_id and the flag only
+Never           the Japan launch agency
+Who may train   decided before the request; the two official pages
+                name different roles, so the admin confirms</div>
+      </div>
+      <div class="step">
+        <p><strong>What data does an AI function or Gemini see, and where is it billed?</strong> For the assistant: which projects is it switched on in, and do any need compliance offerings it lacks? For AI functions: how many rows go out, and who reads the second bill?</p>
+        <div class="prompt-box good"><span class="label">★ Kettle's answer (constructed)</span>Gemini in BigQuery   on in kettle-teaclub-prod for the data team;
+                     sees tables and query history; does not train on them;
+                     compliance lead checked the offerings list first
+AI functions         none in production yet; any trial writes its rows
+                     to a table first and states the row count
+Billed by            BigQuery for bytes; Agent Platform for model calls
+                     (billing report: Vertex AI, label bigquery_job_id_prefix)
+Sandbox              AI.IF, AI.SCORE, AI.CLASSIFY: tutorial says they work;
+                     AI.GENERATE and Gemini in BigQuery: not stated</div>
+      </div>
+    </div>
+
+    <div class="prompt-box bad"><span class="label">✗ The request that answers nothing</span>"Let's add AI to the warehouse."
+(no decision, no base rate, no schedule, no reader, no second bill)</div>
+
+    <div class="callout tip">
+      <p><strong>Ask for the always-no number in the first meeting.</strong> It is one line of arithmetic and it changes the room. A model that beats doing nothing by five points can still be worth it for an email list; a team that cannot say what doing nothing scores has not finished the evaluation.</p>
+    </div>
+  </section>
+
+  <section class="section" id="exercise">
+    <div class="section-kicker">
+      <span class="klabel">Homework</span>
+      <h2>Before session 6</h2>
+      <span class="tag exercise">30 min</span>
+    </div>
+    <ol>
+      <li><strong>Run the five questions on one real request.</strong> Pick the last "can we use AI for..." in your team. Write "ask" wherever you do not know, and who you will ask.</li>
+      <li><strong>Find your edition.</strong> Ask whoever owns billing which compute model and edition the account is on. If it is Standard, note that BigQuery ML is not available there, nor (per the setup page) data insights and metadata generation.</li>
+      <li><strong>Find out where Gemini in BigQuery is switched on.</strong> List the projects, and for each one, whether it holds data that needs compliance offerings. Bring the list to session 6.</li>
+      <li><strong>Find the second bill.</strong> Ask whoever reads the Google Cloud billing report whether any Vertex AI charges carry the label <code>bigquery_job_id_prefix</code>. If yes, someone is already calling models from SQL.</li>
+    </ol>
+  </section>
+
+  <section class="section" id="quiz">
+    <div class="section-kicker">
+      <span class="klabel">Check yourself</span>
+      <h2>Three questions</h2>
+    </div>
+    <p>Clear all three and leader session 5 gets stamped in your passport.</p>
+
+    <div class="quiz-q" data-answer="1">
+      <p class="qtext">1 · As read on 12 December 2026, how do the prices of training and prediction in BigQuery ML compare?</p>
+      <button class="qopt" type="button">A · They are the same: $6.25 per TiB for every BigQuery ML statement</button>
+      <button class="qopt" type="button">B · CREATE MODEL for built-in models is $312.50 per TiB with no free tier shown; ML.PREDICT is $6.25 per TiB, inside the free TiB</button>
+      <button class="qopt" type="button">C · Training is free; only predictions are billed</button>
+      <button class="qopt" type="button">D · Both are billed per prediction row, not per byte</button>
+      <p class="qwhy">The pricing page lists built-in model creation at "$312.50 / 1 tebibyte", and evaluation, inspection and prediction at $6.25 per TiB, "included in the 1 TiB of data per month under the BigQuery analysis free tier." Fifty times the price per TiB, so the retrain schedule is the lever. Re-verify: prices change.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="3">
+      <p class="qtext">2 · Kettle's stand-in reorder model scores accuracy 0.839. A model that always says "no" scores 0.788. What does that tell a leader?</p>
+      <button class="qopt" type="button">A · The model is right 84% of the time, so it is ready to ship</button>
+      <button class="qopt" type="button">B · The model is worse than doing nothing</button>
+      <button class="qopt" type="button">C · Accuracy is the only number that matters for an email list</button>
+      <button class="qopt" type="button">D · The model adds about five points over doing nothing, so precision (0.650) and recall (0.520) are the numbers to judge it by</button>
+      <p class="qwhy">The base rate in the evaluation rows is 0.212, so "always no" is right 78.8% of the time without any model. Accuracy has to be read against that. Precision says how many flagged customers reorder; recall says how many reorderers are found. These are laptop stand-in numbers; BigQuery ML's will differ.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="0">
+      <p class="qtext">3 · Does Gemini in BigQuery train on your tables?</p>
+      <button class="qopt" type="button">A · No: enabling it lets it access your tables and query history to assist, but it "doesn't use your data to train or fine-tune its models"</button>
+      <button class="qopt" type="button">B · Yes, unless you buy Enterprise Plus</button>
+      <button class="qopt" type="button">C · It cannot see your tables at all, only the SQL you type</button>
+      <button class="qopt" type="button">D · Only on the Standard edition</button>
+      <p class="qwhy">The overview says enabling it "grants Gemini permission to access this data, which includes your tables and query history" and that it "doesn't use your data to train or fine-tune its models." Access to help is not training. The separate question is compliance: it "doesn't support the same compliance and security offerings as BigQuery."</p>
+    </div>
+
+    <p class="quiz-score"></p>
+  </section>
+
+  <section class="section" id="official">
+    <div class="section-kicker">
+      <span class="klabel">Sources covered</span>
+      <h2>What this session teaches, and where it came from</h2>
+    </div>
+    <div class="covered">
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Models stored in datasets; BigQuery ML not in the Standard edition</span><span class="note">Introduction to ML in BigQuery, cloud.google.com/bigquery/docs/bqml-introduction, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Permissions and roles to create a model (one side of the roles disagreement)</span><span class="note">The CREATE MODEL statement, cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-create, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">LOGISTIC_REG is required as MODEL_TYPE; the 80/20 automatic split between 500 and 50,000 rows</span><span class="note">The CREATE MODEL statement for generalized linear models, cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-create-glm, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Evaluation metrics and the default 0.5 threshold</span><span class="note">The ML.EVALUATE function, cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-evaluate, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">CREATE MODEL at $312.50 per TiB, evaluate and predict at $6.25 inside the free TiB, ML.GENERATE_TEXT and AI functions on the Gemini platform price list</span><span class="note">BigQuery pricing, cloud.google.com/bigquery/pricing, read 12 December 2026 (re-verify)</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">What Gemini in BigQuery does, what data it accesses, no training on your data, the compliance note</span><span class="note">Gemini in BigQuery overview, cloud.google.com/bigquery/docs/gemini-overview, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Who enables it, roles, and the edition line for data insights and metadata generation</span><span class="note">Set up Gemini in BigQuery, cloud.google.com/gemini/docs/bigquery/set-up-gemini, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Core features at no additional cost on all editions</span><span class="note">Gemini for Google Cloud pricing, cloud.google.com/products/gemini/pricing, read 12 December 2026 (re-verify)</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">The AI function list, Agent Platform charges, tracking them in the billing report</span><span class="note">Generative AI overview, cloud.google.com/bigquery/docs/generative-ai-overview, read 12 December 2026 (re-verify)</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">AI.GENERATE output struct, default endpoint, managing inference costs</span><span class="note">The AI.GENERATE function, cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-ai-generate, read 12 December 2026 (re-verify)</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">AI.IF, AI.SCORE and AI.CLASSIFY steps that "still work" without billing</span><span class="note">Semantic analysis tutorial, cloud.google.com/bigquery/docs/semantic-analysis, read 12 December 2026 (re-verify)</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">ML.GENERATE_TEXT: "we recommend that you use AI.GENERATE_TEXT instead"; tutorial roles for a model; billing check in the logistic tutorial</span><span class="note">The ML.GENERATE_TEXT function, cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-generate-text; Create a machine learning model in BigQuery ML by using SQL, cloud.google.com/bigquery/docs/create-machine-learning-model; logistic regression tutorial, cloud.google.com/bigquery/docs/logistic-regression-prediction, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">Kettle's reorder model metrics (accuracy 0.839, always-no 0.788, precision 0.650, recall 0.520, roc_auc 0.798)</span><span class="note">A laptop stand-in, scikit-learn, on the constructed customer table (builder session 7); BigQuery ML's own numbers will differ</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">Kettle &amp; Co, the customer table, the tasting notes and the training cost ($0.0745 a run, $0.30 a month)</span><span class="note">Constructed; training cost computed by the bench in builder session 8 from the documented sizes and prices</span></div>
+    </div>
+    <p class="mono" style="margin-top:14px">Every fact on this page, and its verification tier, is recorded in the course's source map.</p>
+  </section>
+
+  <section class="cheat" id="cheatsheet">
+    <h3>Leader session 5 cheat sheet <span>· pin this</span></h3>
+    <div class="grid-2">
+      <div class="cheat-item"><b>Three kinds of AI</b><span>BigQuery ML trains a model in SQL; Gemini in BigQuery assists in the console; AI functions call a model per row.</span></div>
+      <div class="cheat-item"><b>BigQuery ML prices</b><span>CREATE MODEL $312.50 per TiB, no free tier shown; evaluate and predict $6.25, in the free TiB. Re-verify.</span></div>
+      <div class="cheat-item"><b>Base rate first</b><span>Ask what "always no" scores. Kettle stand-in: 0.788 against the model's 0.839; judge by precision and recall.</span></div>
+      <div class="cheat-item"><b>Gemini in BigQuery</b><span>Sees tables and query history; does not train on them; not the same compliance offerings as BigQuery.</span></div>
+      <div class="cheat-item"><b>AI functions</b><span>AI.IF, AI.SCORE, AI.CLASSIFY, AI.AGG, AI.GENERATE: a second meter from Agent Platform (Vertex AI in billing).</span></div>
+      <div class="cheat-item"><b>Editions</b><span>BigQuery ML is not in Standard; nor, per the setup page, data insights and metadata generation.</span></div>
+    </div>
+  </section>
+
+  <div class="callout next">
+    <span class="nx-pill">Next session</span>
+    <p>Running it well. The guardrails that keep a warehouse from surprising its owners: maximum bytes billed, custom quotas and cost guardrails, then the Tea Club warehouse scorecard that pulls cost, design, access and AI into one page.</p>
+  </div>
+
+  <footer class="pagefoot">
+    <span>Leader session 5 of 6 · learn-bigquery-with-phoebe · by Phoebe Fu &nbsp;·&nbsp; 📚 <a href="https://phoebefu6.github.io/learn-with-phoebe/">Learn with Phoebe ↗</a></span>
+    <span><a href="a4-who-can-see-what.html">← Previous: Who can see what</a> &nbsp;·&nbsp; <a href="a6-running-it-well.html">Next: Running it well →</a></span>
+  </footer>
+
+</main>
+
+<script src="../assets/app.js?v=1"></script>
+</body>
+</html>

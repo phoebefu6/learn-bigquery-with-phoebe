@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- social:start -->
+<meta name="description" content="Builder session 5 of 8. The Tea Club revenue tile three ways: a logical view, a pre-aggregated table and a materialized view, plus the scheduled query that rebuilds a table, with what each one bills and what the sandbox allows.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Learn with Phoebe">
+<meta property="og:title" content="Views, materialized views and scheduled queries - learn bigquery with phoebe">
+<meta property="og:description" content="Builder session 5 of 8. A view runs its query on every read; a materialized view keeps the answer and bills its refreshes; a scheduled query needs the Data Transfer Service. 89 rows, three ways.">
+<meta property="og:url" content="https://phoebefu6.github.io/learn-bigquery-with-phoebe/courses/b5-views-materialized-views-and-scheduled-queries.html">
+<meta property="og:image" content="https://phoebefu6.github.io/learn-bigquery-with-phoebe/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Views, materialized views and scheduled queries - learn bigquery with phoebe">
+<meta name="twitter:description" content="Builder session 5 of 8. The revenue tile as a view, a pre-aggregated table and a materialized view, and what each one bills.">
+<meta name="twitter:image" content="https://phoebefu6.github.io/learn-bigquery-with-phoebe/assets/og-cover.png">
+<!-- social:end -->
+<title>Builder session 5 · Views, materialized views and scheduled queries - learn bigquery with phoebe</title>
+<link rel="stylesheet" href="../assets/style.css?v=1">
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="wrap">
+    <span class="crumb"><a href="../index.html">learn-bigquery-with-phoebe</a> / Builder session 5 of 8</span>
+    <button class="btn" id="toggle-all" type="button">Expand all</button>
+    <button class="btn primary" id="zoom-toggle" type="button">Projector zoom: off</button>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="eyebrow">Learn BigQuery with Phoebe · Builder track · Session 5 of 8</div>
+    <h1>Views, materialized views and <span class="accent">scheduled</span> queries</h1>
+    <p class="sub">Three ways to keep a query you run every day. A logical view saves the SQL and runs it on every read. A materialized view keeps the answer and refreshes it for you, at a cost of its own. A scheduled query runs at a time you choose and writes a table. Tonight you build Kettle's revenue tile as a view and as a pre-aggregated table in your sandbox, check both against a laptop run, and read the materialized view and the scheduled query from the docs, because the sandbox does not promise either.</p>
+    <div class="chip-row">
+      <span class="chip level">🟠 Hands-on</span>
+      <span class="chip audience">Analysts and analytics engineers</span>
+      <span class="chip audience">Your sandbox from session 1</span>
+      <span class="chip time">45 min</span>
+    </div>
+    <div class="agenda">
+      <span class="a1" style="flex:1">0-3 · Welcome</span>
+      <span class="a2" style="flex:4">3-18 · Views, materialized views, schedules</span>
+      <span class="a3" style="flex:5">18-40 · Build-along: the tile three ways</span>
+      <span class="a4" style="flex:1">40-45 · Q&amp;A</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="section" id="intro">
+    <div class="section-kicker">
+      <span class="klabel">Part 0</span>
+      <h2>Where we start</h2>
+    </div>
+    <p class="lede">Kettle &amp; Co, a constructed tea brand, has one dashboard tile everyone opens: revenue by day and platform, refreshed every 15 minutes, which is 2,880 reads a month. Builder session 3 made the table under it cheap to read with a partition and a cluster. Now the data team of three analysts wants to stop pasting the same SQL into the dashboard tool, and the finance partner wants to know which way of saving it costs least. There are three candidates, and they bill in three different places.</p>
+
+    <div class="legend">
+      <span class="pill">🎫 Clear all three quiz questions to stamp your passport</span>
+      <span class="pill">Live = presented in the 45 minutes</span>
+      <span class="pill">Self-study = the full depth, after class</span>
+      <span class="pill">★ Build-along = you build the tile three ways</span>
+    </div>
+
+    <div class="callout win">
+      <p><strong>★ What you walk out with tonight.</strong> A view <code>teaclub_mart.v_revenue_tile</code> and a table <code>teaclub_mart.revenue_daily</code> in your sandbox, both 89 rows, matching the laptop run: Android 3,045.42, iOS 2,151.55, Web 1,094.63 GBP for September (constructed). And a one-line rule for each of the three, with what it bills, how fresh it is, and whether your sandbox allows it.</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-1">
+    <div class="section-kicker">
+      <span class="klabel">Part 1 · covers logical views</span>
+      <h2>A saved query, run every time</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">The views page is plain about it: "A <em>logical view</em> is a virtual table defined by a SQL query, and is the default type of view in BigQuery." It stores the SQL, not the rows, and "the query that defines a logical view runs each time the view is queried". So a view is a naming and sharing tool. It never makes a read cheaper than the SQL inside it.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 370" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A dashboard tile read 2,880 times a month points at the view teaclub_mart.v_revenue_tile, which holds only SQL text and zero rows. Every read passes through the view to the base table events_flat, 18 months and 50,587,427 rows, and bills the columns read there. Two outcomes from the bench at 18 months, computed: the same SQL with named columns and no date filter bills 1.46 GiB a read; with a date filter and a purchase filter it bills the 10 MB minimum.">
+        <defs>
+          <filter id="b5Sk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="b5Ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#121317" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .b5H { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b5L { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b5S { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .b5A { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #004A77; }
+          .b5N { font: 800 13px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b5R { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #991B1B; }
+        </style>
+
+        <text class="b5H" x="30" y="26">A LOGICAL VIEW STORES A QUERY, NOT ROWS</text>
+
+        <g filter="url(#b5Sk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="50" width="200" height="120" rx="10" fill="#FFFFFF"/>
+          <rect x="270" y="50" width="260" height="120" rx="10" fill="#F1F9FF"/>
+          <rect x="570" y="50" width="280" height="120" rx="10" fill="#DFF3FF"/>
+          <path d="M230 110 L264 110" marker-end="url(#b5Ar)"/>
+          <path d="M530 110 L564 110" marker-end="url(#b5Ar)"/>
+          <rect x="30" y="200" width="400" height="110" rx="10" fill="#FEF2F2" stroke="#991B1B"/>
+          <rect x="450" y="200" width="400" height="110" rx="10" fill="#00AF57"/>
+        </g>
+
+        <text class="b5A" x="44" y="74">DASHBOARD</text>
+        <text class="b5L" x="44" y="100">Revenue tile</text>
+        <text class="b5S" x="44" y="122">every 15 minutes</text>
+        <text class="b5S" x="44" y="140">2,880 reads a month</text>
+
+        <text class="b5A" x="284" y="74">THE VIEW</text>
+        <text class="b5L" x="284" y="100">teaclub_mart.v_revenue_tile</text>
+        <text class="b5S" x="284" y="122">holds: the SQL text</text>
+        <text class="b5S" x="284" y="140">holds: zero rows</text>
+
+        <text class="b5A" x="584" y="74">THE BASE TABLE</text>
+        <text class="b5L" x="584" y="100">teaclub_mart.events_flat</text>
+        <text class="b5S" x="584" y="122">18 months: 50,587,427 rows</text>
+        <text class="b5S" x="584" y="140">every read bills its columns here</text>
+
+        <text class="b5R" x="46" y="226">VIEW SQL: NAMED COLUMNS, NO DATE FILTER</text>
+        <text class="b5N" x="46" y="256">1.46 GiB a read</text>
+        <text class="b5S" x="46" y="280">bench rung 2, revenue tile, 18 months</text>
+        <text class="b5S" x="46" y="296">every read scans every day of history</text>
+
+        <text class="b5L" x="466" y="226" style="fill:#121317">VIEW SQL: DATE AND PURCHASE FILTERS</text>
+        <text class="b5N" x="466" y="256" style="fill:#121317">10 MB a read</text>
+        <text class="b5S" x="466" y="280" style="fill:#121317">bench rung 4, the 10 MB minimum</text>
+        <text class="b5S" x="466" y="296" style="fill:#121317">one day partition, purchase blocks only</text>
+
+        <text class="b5S" x="30" y="336">Bench canon at 18 months of constructed history; computed from documented sizes, not measured.</text>
+        <text class="b5S" x="30" y="354">Saving the SQL as a view changes who can reuse it, never what each read bills.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - a view passes every read through to its base table, so its cost is exactly the cost of the SQL inside it</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>What a view costs, word for word<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>The pricing section of the views page: "Because views are not materialized by default, the query that defines the view is run each time the view is queried. Queries are billed according to the total amount of data in all table fields referenced directly or indirectly by the top-level query." Read "indirectly" twice: the columns your view names in <code>events_flat</code> are billed even though the dashboard only ever names the view.</p>
+        <p>Two things follow for Kettle. The 2,880 tile reads a month each pay for the view's SQL in full. And a view over a table with no useful filter is the most expensive way to make a tile look tidy. On the bench at 18 months, the same revenue SQL bills 1.46 GiB a read with no date filter and the 10 MB minimum with one (computed).</p>
+        <p>Sandbox status: logical views work. The sandbox page says "all tables, views, and partitions automatically expire after 60 days", so your view disappears with its tables.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>View limits worth knowing<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>From the limitations list on the views page, the ones that bite in practice:</p>
+        <ul>
+          <li>"Views are read-only." No insert, update or delete through a view.</li>
+          <li>"A reference inside of a view must be qualified with a dataset. The default dataset doesn't affect a view body." Write <code>teaclub_mart.events_flat</code>, never just <code>events_flat</code>.</li>
+          <li>"You can't reference query parameters in views." A tile that needs a date picker passes the date in the outer query instead.</li>
+          <li>The schema is stored at creation: if a base column is added or changed later, "the view isn't automatically updated and the reported schema will remain inaccurate until the view SQL definition is changed or the view is recreated", although every query still returns accurate results.</li>
+          <li>"You cannot include a temporary user-defined function or a temporary table in the SQL query that defines a view."</li>
+          <li>"You cannot reference a view in a wildcard table query."</li>
+        </ul>
+        <p>Views are also how BigQuery shares a subset of data without the base tables. That is the authorized view, and leader session 4 covers it: <a href="a4-who-can-see-what.html">Who can see what</a>.</p>
+      </div>
+    </details>
+
+    <div class="callout example">
+      <span class="ex-pill">Real world</span>
+      <p><strong>The view that was meant to save money.</strong> Constructed for Kettle: an analyst wrapped the revenue SQL in a view so the dashboard tool could point at one name, and told the finance partner the tile was now "cached in a view". The next month's bill was unchanged. Nothing was cached: every one of the 2,880 reads ran the view's SQL against <code>events_flat</code>, exactly as the views page says. The view was still the right call, for reuse. It was the wrong claim.</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-2">
+    <div class="section-kicker">
+      <span class="klabel">Part 2 · covers materialized views</span>
+      <h2>A kept answer, refreshed for you</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">A materialized view does store rows. The introduction calls them "precomputed views that periodically cache the results of a query to accelerate performance and reduce execution costs". The tile reads a few rows of daily totals instead of the event mart. The price moves, it does not vanish: refreshes are jobs, and they are billed too.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 420" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The base table events_flat, 50,587,427 rows at 18 months, feeds a refresh job, a background job billed by bytes processed on demand, which writes the materialized view mv_revenue_daily, one row per day and platform, billed as storage. The revenue tile reads the materialized view. A query written against events_flat that sums revenue by day and platform is rerouted to the view by smart tuning. Bench figures at 18 months, computed: the tile bills 10 MB a read on rung 4 and on rung 5, already the minimum; campaign ROAS drops from 253 MB to 37 MB a run through mv_campaign_daily; both views' refreshes add 0.021 TiB a month.">
+        <defs>
+          <filter id="b5bSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="5" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="b5bAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#121317" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .b5bH { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b5bL { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b5bS { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .b5bA { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #004A77; }
+          .b5bC { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #8A5A00; }
+        </style>
+
+        <text class="b5bH" x="30" y="26">A MATERIALIZED VIEW: STORED ROWS, PLUS A REFRESH THAT IS BILLED</text>
+
+        <g filter="url(#b5bSk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="50" width="230" height="130" rx="10" fill="#DFF3FF"/>
+          <rect x="300" y="70" width="180" height="90" rx="10" fill="#FBBC04"/>
+          <rect x="520" y="50" width="330" height="130" rx="10" fill="#F1F9FF"/>
+          <path d="M260 115 L294 115" marker-end="url(#b5bAr)"/>
+          <path d="M480 115 L514 115" marker-end="url(#b5bAr)"/>
+          <rect x="520" y="220" width="330" height="70" rx="10" fill="#FFFFFF"/>
+          <path d="M685 180 L685 214" marker-end="url(#b5bAr)"/>
+          <rect x="30" y="220" width="230" height="70" rx="10" fill="#FFFFFF"/>
+          <rect x="30" y="314" width="820" height="66" rx="10" fill="#FEF7E0"/>
+        </g>
+        <g fill="none" stroke="#00639B" stroke-width="2" stroke-linecap="round">
+          <path d="M260 250 L510 166" stroke-dasharray="6 6" marker-end="url(#b5bAr)"/>
+        </g>
+
+        <text class="b5bA" x="44" y="74">BASE TABLE</text>
+        <text class="b5bL" x="44" y="100">teaclub_mart.events_flat</text>
+        <text class="b5bS" x="44" y="122">50,587,427 rows at 18 months</text>
+        <text class="b5bS" x="44" y="140">new day partitions every day</text>
+
+        <text class="b5bL" x="314" y="96" style="fill:#121317">Refresh</text>
+        <text class="b5bS" x="314" y="116" style="fill:#121317">a background job</text>
+        <text class="b5bS" x="314" y="134" style="fill:#121317">on demand: billed by</text>
+        <text class="b5bS" x="314" y="150" style="fill:#121317">bytes processed</text>
+
+        <text class="b5bA" x="534" y="74">MATERIALIZED VIEW</text>
+        <text class="b5bL" x="534" y="100">teaclub_mart.mv_revenue_daily</text>
+        <text class="b5bS" x="534" y="122">one row per day and platform</text>
+        <text class="b5bS" x="534" y="140">stored rows: billed as storage</text>
+        <text class="b5bS" x="534" y="158">querying it: bytes of the view</text>
+
+        <text class="b5bL" x="534" y="246">Revenue tile reads the view</text>
+        <text class="b5bS" x="534" y="268">a few rows, not the event mart</text>
+
+        <text class="b5bL" x="44" y="246">A query on events_flat</text>
+        <text class="b5bS" x="44" y="268">SUM by day and platform</text>
+        <text class="b5bA" x="300" y="268">smart tuning reroutes it</text>
+
+        <text class="b5bC" x="46" y="338">BENCH, 18 MONTHS, COMPUTED: tile 10 MB a read on rung 4 and on rung 5 (already the minimum)</text>
+        <text class="b5bS" x="46" y="362">Campaign ROAS 253 MB to 37 MB a run through mv_campaign_daily · both views' refreshes 0.021 TiB a month</text>
+
+        <text class="b5bS" x="30" y="404">Refreshing every 60 minutes is the bench's model; the documentation read does not state a default frequency.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the view holds the answer, the refresh keeps it current, and both the refresh and the storage are on the bill</figcaption>
+    </figure>
+
+    <details class="card">
+      <summary><span class="mode live">Live</span>How it stays fresh, and who can have one<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Refresh, from the introduction: "BigQuery automatically adds incremental data changes from base tables to materialized views, with no user action required." And between refreshes the answer is not stale by default: "If the changes to the base tables don't invalidate the materialized view, then BigQuery reads the rest of the data from the materialized view and reads only the changes from the base tables." The best-practices page adds the detail that surprises people: "Querying doesn't automatically trigger a materialized view refresh."</p>
+        <p>How often? The create page's examples set <code>refresh_interval_minutes = 60</code> and <code>120</code>, and the introduction says <code>max_staleness</code> "must be between 30 minutes and 3 days, inclusive". A default refresh frequency, or a cap on it: the documentation read does not say. The bench models a refresh every 60 minutes and labels it modelled.</p>
+        <p>What it costs. The introduction lists three charges: "Querying materialized views.", "Maintaining materialized views, such as when materialized views are refreshed." and "Storing materialized view tables." On demand, maintenance is "Bytes processed during refresh time."</p>
+        <p>Who can have one. The editions table: on-demand "Supported" for create and refresh; Standard edition "Not supported" for both, "Direct query of existing materialized views only"; Enterprise and Enterprise Plus "Supported". Your sandbox: not stated. No materialized view page and not the sandbox page says either way, so step 6 of the build-along reads it from the docs.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>What the SQL may contain, and where the docs disagree<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Incremental materialized views take a restricted SQL. "Only the following aggregation functions are supported": <code>ANY_VALUE</code>, <code>APPROX_COUNT_DISTINCT</code>, <code>ARRAY_AGG</code>, <code>AVG</code>, <code>BIT_AND</code>, <code>BIT_OR</code>, <code>BIT_XOR</code>, <code>COUNT</code>, <code>COUNTIF</code>, <code>HLL_COUNT.INIT</code>, <code>LOGICAL_AND</code>, <code>LOGICAL_OR</code>, <code>MAX</code>, <code>MIN</code>, <code>MAX_BY</code>, <code>MIN_BY</code>, <code>SUM</code> (with the page's notes on <code>STRUCT</code> and <code>ARRAY</code>). Not supported include window functions, user-defined functions, and "Non-deterministic functions such as <code>RAND()</code>, <code>CURRENT_DATE()</code>, <code>SESSION_USER()</code>, or <code>CURRENT_TIME()</code>." "Aggregates in the materialized view query must be outputs": no <code>COUNT(*) / 10</code> inside the view.</p>
+        <p>Base tables: "Materialized views can't query external tables (except BigLake tables), wildcard tables, logical views, or snapshots." So Kettle's view reads <code>events_flat</code> directly, never the logical view from Part 1, and never the date-sharded <code>events_*</code> export. Also: "You can't update the query for a materialized view after you create it." and "You can't nest materialized views over other materialized views."</p>
+        <p>Smart tuning only reroutes a base-table query when the view meets four conditions on the best-practices page, among them "Include all columns being read." and "Include all rows being read." Keep <code>event_date</code> as a column in the view and the date filter in the dashboard's query, and both conditions hold.</p>
+        <p><strong>The docs disagree on a name.</strong> The create page says Enterprise refreshes use background slots "If your project has a <code>BACKGROUND</code> reservation assignment"; the introduction says they run "in an <code>AUTOMATIC_MATERIALIZED_VIEW_REFRESH</code> reservation assignment if configured". Two pages, two names for the refresh assignment. Check the reservations page before you configure either.</p>
+      </div>
+    </details>
+
+    <div class="callout example">
+      <span class="ex-pill">Real world</span>
+      <p><strong>Where the view earned its keep.</strong> Constructed for Kettle, from the bench: on the revenue tile the materialized view changed nothing, because rung 4 had already brought the tile to the 10 MB minimum. On campaign ROAS, a daily job, <code>mv_campaign_daily</code> took a run from 253 MB to 37 MB. The data team kept both views, and wrote the refresh line, 0.021 TiB a month, into the cost runbook beside them, so nobody would later call the views free.</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-3">
+    <div class="section-kicker">
+      <span class="klabel">Part 3 · covers scheduled queries</span>
+      <h2>The query that runs at 06:00</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">A scheduled query is a query with a clock and a destination table. The scheduling page names the engine underneath in its first requirement: "Scheduled queries use features of BigQuery Data Transfer Service." The sandbox lists the BigQuery Data Transfer Service among its unsupported features, so in a sandbox a scheduled query needs billing, by inference from those two pages. Neither page says it in one sentence.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 384" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A schedule, daily at 06:03 rather than 06:00 because runs exactly on the hour might trigger multiple times, feeds the BigQuery Data Transfer Service, which starts a query job billed like a manual query, which writes the destination table revenue_daily with the write preference WRITE_TRUNCATE or WRITE_APPEND. A red dashed fence around the Data Transfer Service marks it unsupported in the sandbox, returning billingNotEnabled. Below, the permissions needed to create one and the 5-minute minimum between runs.">
+        <defs>
+          <filter id="b5cSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="9" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="b5cAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#121317" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .b5cH { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b5cL { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b5cS { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .b5cA { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #004A77; }
+          .b5cR { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #991B1B; }
+          .b5cM { font: 500 11px "JetBrains Mono", ui-monospace, Menlo, monospace; fill: #121317; }
+        </style>
+
+        <text class="b5cH" x="30" y="26">A SCHEDULED QUERY: CLOCK, TRANSFER SERVICE, JOB, TABLE</text>
+
+        <g filter="url(#b5cSk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="60" width="170" height="100" rx="10" fill="#FFFFFF"/>
+          <rect x="240" y="60" width="180" height="100" rx="10" fill="#C2E7FF"/>
+          <rect x="460" y="60" width="170" height="100" rx="10" fill="#F1F9FF"/>
+          <rect x="670" y="60" width="180" height="100" rx="10" fill="#DFF3FF"/>
+          <path d="M200 110 L234 110" marker-end="url(#b5cAr)"/>
+          <path d="M420 110 L454 110" marker-end="url(#b5cAr)"/>
+          <path d="M630 110 L664 110" marker-end="url(#b5cAr)"/>
+          <rect x="30" y="240" width="820" height="88" rx="10" fill="#FEF7E0"/>
+        </g>
+        <g fill="none" stroke="#991B1B" stroke-width="2.4" stroke-linecap="round">
+          <rect x="226" y="44" width="208" height="176" rx="12" stroke-dasharray="6 6"/>
+        </g>
+
+        <text class="b5cA" x="44" y="84">SCHEDULE</text>
+        <text class="b5cL" x="44" y="108">daily at 06:03</text>
+        <text class="b5cS" x="44" y="128">not 06:00: on the hour</text>
+        <text class="b5cS" x="44" y="144">it might trigger twice</text>
+
+        <text class="b5cL" x="254" y="88" style="fill:#121317">Data Transfer Service</text>
+        <text class="b5cS" x="254" y="110" style="fill:#121317">holds the schedule</text>
+        <text class="b5cS" x="254" y="126" style="fill:#121317">and starts each run</text>
+
+        <text class="b5cA" x="474" y="84">QUERY JOB</text>
+        <text class="b5cL" x="474" y="108">priced the same as</text>
+        <text class="b5cL" x="474" y="126">a manual query</text>
+        <text class="b5cS" x="474" y="146">bytes billed, as ever</text>
+
+        <text class="b5cA" x="684" y="84">DESTINATION</text>
+        <text class="b5cL" x="684" y="108">revenue_daily</text>
+        <text class="b5cM" x="684" y="128">WRITE_TRUNCATE</text>
+        <text class="b5cM" x="684" y="146">or WRITE_APPEND</text>
+
+        <text class="b5cR" x="240" y="186">SANDBOX: DTS UNSUPPORTED</text>
+        <text class="b5cR" x="240" y="204">returns billingNotEnabled</text>
+
+        <text class="b5cA" x="46" y="264">TO CREATE ONE</text>
+        <text class="b5cS" x="46" y="282">bigquery.transfers.update and bigquery.datasets.get, or</text>
+        <text class="b5cS" x="46" y="298">bigquery.jobs.create, bigquery.transfers.get and bigquery.datasets.get</text>
+        <text class="b5cS" x="46" y="316">Minimum gap between runs: 5 minutes. Console: run the query, then File, then Schedule.</text>
+
+        <text class="b5cS" x="30" y="352">Needs billing, by inference: scheduled queries use the Data Transfer Service, unsupported in the sandbox.</text>
+        <text class="b5cS" x="30" y="368">The 06:03 time is Kettle's constructed choice; the off-the-hour advice is the scheduling page's.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the schedule lives in the Data Transfer Service, the run is an ordinary billed query, and the sandbox fence sits around the service</figcaption>
+    </figure>
+
+    <details class="card">
+      <summary><span class="mode live">Live</span>Setting one up, as the scheduling page says<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>In the console: run the query, then click <strong>File</strong> &gt; <strong>Schedule</strong>; the <strong>New scheduled query</strong> pane opens. Enter a <strong>Name for the scheduled query</strong>. "By default, the query is scheduled to run <strong>Daily</strong>"; change it in the <strong>Repeats</strong> menu, or choose <strong>Custom</strong>, and use <strong>Start at set time</strong> for the time of day. For a <code>SELECT</code>, choose <strong>Set a destination table for query results</strong>, then <strong>Dataset name</strong>, <strong>Table name</strong>, and a <strong>Destination table write preference</strong>: <strong>Append to table</strong> or <strong>Overwrite table</strong>. In the API those are <code>WRITE_APPEND</code> and <code>WRITE_TRUNCATE</code>.</p>
+        <p>Permissions: "To create the transfer, you must either have the <code>bigquery.transfers.update</code> and <code>bigquery.datasets.get</code> permissions, or the <code>bigquery.jobs.create</code>, <code>bigquery.transfers.get</code>, and <code>bigquery.datasets.get</code> permissions." The page names <code>roles/bigquery.admin</code> as a role that includes them. Roles in general belong to <a href="https://phoebefu6.github.io/learn-gcp-with-phoebe/">learn Google Cloud with Phoebe ↗</a>.</p>
+        <p>Two lines to keep. Cost: "Scheduled queries are priced the same as manual BigQuery queries." Timing: "Scheduled queries running exactly on the hour (for example, 09:00) might trigger multiple times, which can cause unintended results like data duplication from <code>INSERT</code> operations." The page's advice is "08:58 or 09:03". The minimum gap between runs is 5 minutes.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Schedule or materialized view<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Both keep an answer so the dashboard does not recompute it. The difference is freshness against what you can express. The comparison table in the materialized view introduction says an incremental materialized view is "Always current by default", while "for scheduled queries, reflects data as of the last scheduled run". For the column that covers non-incremental views and scheduled queries, smart tuning is "Not supported. Queries must reference the view or destination table directly."</p>
+        <p>The scheduled query wins when the SQL is outside what a materialized view accepts: a window function, a <code>CURRENT_DATE()</code>, or heavy reshaping. The introduction says it outright for one case: <code>UNPIVOT</code> or heavy <code>UNNEST</code> "can cause refresh failures under on-demand billing", and lists "use scheduled queries" among the fixes. The materialized view wins when the tile must be current and the SQL is a plain aggregate, which Kettle's revenue tile is.</p>
+        <p>A rule for Kettle: fresh to the minute and a plain <code>SUM</code>, materialized view. Fresh as of this morning and anything else, scheduled query at an off-the-hour time with <strong>Overwrite table</strong>.</p>
+      </div>
+    </details>
+
+    <div class="callout example">
+      <span class="ex-pill">Real world</span>
+      <p><strong>The table that doubled on Mondays.</strong> A constructed but familiar scene: a team schedules a query at exactly 09:00 with <strong>Append to table</strong>. Most days it runs once. Some days it runs twice, and the weekly total comes out high, which is the duplication the scheduling page warns about. Moving it to 09:03 and switching to <strong>Overwrite table</strong> for a full rebuild fixes both halves.</p>
+    </div>
+  </section>
+
+  <section class="section" id="demo-1">
+    <div class="section-kicker">
+      <span class="klabel">Build-along</span>
+      <h2>The revenue tile three ways</h2>
+      <span class="tag demo">★ 22 min · everyone builds</span>
+    </div>
+    <p class="lede">Same answer, three containers. You build the first two in your sandbox: a logical view and a pre-aggregated table made with <code>CREATE TABLE ... AS SELECT</code>, the manual stand-in for a materialized view. The third, the materialized view itself, and the scheduled query that would rebuild the table, you read from the docs. Then you compare what each one bills per read, using the bench's numbers only.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Three columns for the revenue tile. One, a logical view: stores the SQL, always fresh, each read bills the same bytes as its SQL, 10 MB on rung 4 at 18 months; works in the sandbox. Two, a pre-aggregated table made with CREATE TABLE AS SELECT: stores 89 rows for September, fresh as of the last rebuild, a small table that still bills the 10 MB minimum, rebuilt by you; works in the sandbox. Three, a materialized view: stores rows and refreshes them, base changes merged, 10 MB for the tile and 37 MB for campaign ROAS on rung 5, refreshes billed too; not stated for the sandbox.">
+        <defs>
+          <filter id="b5dSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="11" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+        </defs>
+        <style>
+          .b5dH { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b5dL { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b5dS { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .b5dA { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #004A77; }
+          .b5dW { font: 700 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #FFFFFF; }
+          .b5dR { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #991B1B; }
+          .b5dG { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+        </style>
+
+        <text class="b5dH" x="30" y="26">ONE TILE, THREE CONTAINERS</text>
+
+        <g filter="url(#b5dSk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="44" width="260" height="40" rx="8" fill="#00639B"/>
+          <rect x="310" y="44" width="260" height="40" rx="8" fill="#00639B"/>
+          <rect x="590" y="44" width="260" height="40" rx="8" fill="#004A77"/>
+          <rect x="30" y="92" width="260" height="196" rx="10" fill="#FFFFFF"/>
+          <rect x="310" y="92" width="260" height="196" rx="10" fill="#FFFFFF"/>
+          <rect x="590" y="92" width="260" height="196" rx="10" fill="#F1F9FF"/>
+        </g>
+
+        <text class="b5dW" x="44" y="69">1 · Logical view</text>
+        <text class="b5dW" x="324" y="69">2 · Pre-aggregated table</text>
+        <text class="b5dW" x="604" y="69">3 · Materialized view</text>
+
+        <text class="b5dA" x="44" y="116">STORES</text>
+        <text class="b5dL" x="44" y="134">the SQL, zero rows</text>
+        <text class="b5dA" x="44" y="160">FRESH</text>
+        <text class="b5dL" x="44" y="178">always: runs on every read</text>
+        <text class="b5dA" x="44" y="204">A READ AT 18 MONTHS</text>
+        <text class="b5dL" x="44" y="222">same bytes as its SQL</text>
+        <text class="b5dS" x="44" y="240">tile on rung 4: 10 MB</text>
+        <text class="b5dG" x="44" y="270">Sandbox: works</text>
+
+        <text class="b5dA" x="324" y="116">STORES</text>
+        <text class="b5dL" x="324" y="134">89 rows for September</text>
+        <text class="b5dA" x="324" y="160">FRESH</text>
+        <text class="b5dL" x="324" y="178">as of your last rebuild</text>
+        <text class="b5dA" x="324" y="204">A READ</text>
+        <text class="b5dL" x="324" y="222">a small table</text>
+        <text class="b5dS" x="324" y="240">still the 10 MB minimum</text>
+        <text class="b5dG" x="324" y="270">Sandbox: works (CTAS)</text>
+
+        <text class="b5dA" x="604" y="116">STORES</text>
+        <text class="b5dL" x="604" y="134">rows, refreshed for you</text>
+        <text class="b5dA" x="604" y="160">FRESH</text>
+        <text class="b5dL" x="604" y="178">base changes merged in</text>
+        <text class="b5dA" x="604" y="204">A READ AT 18 MONTHS (RUNG 5)</text>
+        <text class="b5dL" x="604" y="222">tile 10 MB, ROAS 37 MB</text>
+        <text class="b5dS" x="604" y="240">refreshes 0.021 TiB a month</text>
+        <text class="b5dR" x="604" y="270">Sandbox: not stated</text>
+
+        <text class="b5dS" x="30" y="312">Reads: bench canon at 18 months, computed. The 89 rows were counted in DuckDB on the same files.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the view moves no bytes, the table moves the freshness problem to you, the materialized view moves it to a billed refresh</figcaption>
+    </figure>
+
+    <div class="steps">
+      <div class="step">
+        <p><strong>Check your inputs still exist.</strong> You need <code>teaclub_raw.events_flat_csv</code>, the flat event file you loaded in builder session 3. Sandbox tables expire after 60 days; if it is gone, reload it with session 3's <code>bq load</code> step. The view reads this raw copy, not your <code>events_flat</code>, because the raw copy still has <code>debug_mode</code>, and the laptop run removes debug rows.</p>
+      </div>
+      <div class="step">
+        <p><strong>Way 1: create the view.</strong> Sandbox status: logical views work and expire after 60 days. Purchases only, debug rows out, the 30 daily tables only, JPY converted at the constructed 190 yen to the pound. Duplicates are left in on purpose, so the numbers match the laptop run.</p>
+        <div class="prompt-box good"><span class="label">★ Way 1: the logical view (BigQuery SQL; your project name; CREATE VIEW shape from the create materialized views page)</span>CREATE VIEW `teaclub-sandbox-you.teaclub_mart.v_revenue_tile` AS (
+  SELECT
+    event_date,
+    platform,
+    SUM(CASE WHEN currency = 'JPY' THEN value / 190 ELSE value END) AS revenue_gbp
+  FROM
+    `teaclub-sandbox-you.teaclub_raw.events_flat_csv`
+  WHERE
+    source_table LIKE 'events_2%'
+    AND event_name = 'purchase'
+    AND debug_mode IS NULL
+  GROUP BY
+    event_date, platform
+);</div>
+      </div>
+      <div class="step">
+        <p><strong>Way 2: freeze the answer into a table.</strong> Sandbox status: <code>CREATE TABLE ... AS SELECT</code> is DDL, not on the unsupported list, so it works by implication; if you see <code>billingNotEnabled</code>, read the laptop output in step 4. This is what a materialized view stores, made by hand: it is fresh only until the next purchase lands, and rebuilding it is your job.</p>
+        <div class="prompt-box good"><span class="label">★ Way 2: the pre-aggregated table (BigQuery SQL; your project name)</span>CREATE TABLE `teaclub-sandbox-you.teaclub_mart.revenue_daily` AS (
+  SELECT *
+  FROM `teaclub-sandbox-you.teaclub_mart.v_revenue_tile`
+);
+
+SELECT COUNT(*) AS n FROM `teaclub-sandbox-you.teaclub_mart.v_revenue_tile`;
+SELECT COUNT(*) AS n FROM `teaclub-sandbox-you.teaclub_mart.revenue_daily`;
+
+SELECT platform, ROUND(SUM(revenue_gbp), 2) AS revenue_gbp
+FROM `teaclub-sandbox-you.teaclub_mart.revenue_daily`
+GROUP BY platform
+ORDER BY platform;</div>
+      </div>
+      <div class="step">
+        <p><strong>Match against the laptop run.</strong> The same view and table, built in DuckDB on the same files. Three dialect differences: DuckDB read every column of the CSV as text, so it casts <code>value</code> and treats an empty <code>debug_mode</code> as missing, where BigQuery has a <code>FLOAT</code> column and a <code>NULL</code>; and the file's first column is <code>_table</code> there, <code>source_table</code> in your schema. Both counts must say 89, and the three platform totals must match.</p>
+        <div class="prompt-box good"><span class="label">★ Run locally in DuckDB 1.5.3 on the same files (Python 3.11.11, 12 December 2026); your BigQuery console should show the same rows</span>CREATE VIEW v_tile AS
+  SELECT event_date, platform, SUM(CAST(NULLIF(value, '') AS DOUBLE) /
+         CASE WHEN currency = 'JPY' THEN 190 ELSE 1 END) AS revenue_gbp
+  FROM events_flat WHERE event_name = 'purchase' AND COALESCE(debug_mode, '') = '' GROUP BY 1, 2;
+CREATE TABLE mv_like AS SELECT * FROM v_tile;
+
+view rows: 89; pre-aggregated table rows: 89 (one per day and platform with a purchase)
+September revenue by platform, GBP (duplicates still in, debug removed, iOS 1.2.0 purchases carry no value):
+  ANDROID     3045.42
+  IOS         2151.55
+  WEB         1094.63</div>
+        <p>Read the second line of output, not just the totals. "Duplicates still in" means these figures are higher than Kettle's production mart, which drops 183 duplicate rows. "iOS 1.2.0 purchases carry no value" means the iOS figure is low for a reason that is not about sales. A view repeats whatever its SQL gets wrong on every read; a table freezes it.</p>
+      </div>
+      <div class="step">
+        <p><strong>Way 3: the materialized view, read from the docs.</strong> Sandbox status: not stated. No materialized view page and not the sandbox page says whether a sandbox can create or refresh one. Try it if you like; if you see <code>billingNotEnabled</code> or another error, read this box instead. Note what changed from way 1: it reads <code>events_flat</code> directly, because a materialized view "can't query ... logical views", and it keeps <code>event_date</code> as a column so the dashboard's date filter can run against it.</p>
+        <div class="prompt-box good"><span class="label">Shown, from the BigQuery docs; not stated for the sandbox (CREATE MATERIALIZED VIEW with the OPTIONS the create page shows; Kettle's production names)</span>CREATE MATERIALIZED VIEW `kettle-teaclub-prod.teaclub_mart.mv_revenue_daily`
+OPTIONS (enable_refresh = true, refresh_interval_minutes = 60)
+AS (
+  SELECT
+    event_date,
+    platform,
+    SUM(value_gbp) AS revenue_gbp,
+    COUNT(*) AS purchases
+  FROM
+    `kettle-teaclub-prod.teaclub_mart.events_flat`
+  WHERE
+    event_name = 'purchase'
+  GROUP BY
+    event_date, platform
+);</div>
+      </div>
+      <div class="step">
+        <p><strong>The scheduled rebuild of way 2, read from the docs.</strong> Sandbox status: needs billing, by inference: scheduled queries "use features of BigQuery Data Transfer Service", which the sandbox lists as unsupported. In the sandbox, your rebuild is you rerunning step 3. The command is the scheduling page's own example shape; set the start time to 06:03 in the console's <strong>Start at set time</strong>, never on the hour.</p>
+        <div class="prompt-box good"><span class="label">Shown, from the BigQuery docs; needs billing (bq query scheduling shape; --replace=true is the overwrite write preference)</span>bq query \
+--use_legacy_sql=false \
+--destination_table=teaclub_mart.revenue_daily \
+--display_name='Revenue tile rebuild' \
+--schedule='every 24 hours' \
+--replace=true \
+'SELECT
+  event_date, platform, SUM(value_gbp) AS revenue_gbp
+FROM
+  `kettle-teaclub-prod.teaclub_mart.events_flat`
+WHERE
+  event_name = "purchase"
+GROUP BY
+  event_date, platform'</div>
+      </div>
+      <div class="step">
+        <p><strong>Compare bytes per read, bench numbers only.</strong> Your sandbox cannot show the difference: every one of these reads sits under the pricing page's "minimum 10 MB data processed per table referenced by the query". At 18 months of constructed history the bench says: the tile through a view bills what its SQL bills, 1.46 GiB a read with no date filter, 10 MB with the filters (rung 4); through a materialized view, 10 MB (rung 5), plus refreshes of 0.021 TiB a month shared by both of Kettle's views. The bench does not compute the hand-built table's rebuild, so neither does this page. Write the three rows on your sheet; your numbers will differ.</p>
+      </div>
+    </div>
+
+    <div class="prompt-box bad"><span class="label">✗ The materialized view that will not build</span>CREATE MATERIALIZED VIEW `kettle-teaclub-prod.teaclub_mart.mv_tile_yesterday` AS (
+  SELECT platform, SUM(value_gbp) AS revenue_gbp
+  FROM `kettle-teaclub-prod.teaclub_mart.events_flat`
+  WHERE event_date = DATE_SUB(CURRENT_DATE('Europe/London'), INTERVAL 1 DAY)
+    AND event_name = 'purchase'
+  GROUP BY platform
+);
+(CURRENT_DATE() is on the create page's list of non-deterministic functions an incremental view cannot use; and a view of "yesterday" would mean something different every day)</div>
+
+    <div class="callout tip">
+      <p><strong>Keep the date as a column, filter at read time.</strong> Every container here works best when it stores one row per day and the dashboard picks the day. That keeps the materialized view legal and keeps "Include all rows being read." true for smart tuning.</p>
+    </div>
+  </section>
+
+  <section class="section" id="exercise">
+    <div class="section-kicker">
+      <span class="klabel">Homework</span>
+      <h2>Before session 6</h2>
+      <span class="tag exercise">30 min</span>
+    </div>
+    <ol>
+      <li><strong>Prove the view is not a cache.</strong> Query <code>v_revenue_tile</code> twice and <code>revenue_daily</code> once. Write the bytes billed for each from the job information (your numbers will differ from anyone else's), and say which of the three read <code>events_flat_csv</code>.</li>
+      <li><strong>Break the freeze.</strong> Write one sentence for the finance partner: what would <code>revenue_daily</code> show on 1 October if nobody reran step 3, and what would the view show?</li>
+      <li><strong>Check a materialized view's SQL.</strong> Write a weekly revenue query with a running total (<code>SUM(...) OVER (ORDER BY ...)</code>) and mark every line the create page's unsupported list would reject. Then rewrite it as a view that a materialized view could feed.</li>
+      <li><strong>Pick a container for each.</strong> For the revenue tile, campaign ROAS and the nightly order export, choose view, materialized view or scheduled query, with one reason each from tonight's quotes.</li>
+    </ol>
+  </section>
+
+  <section class="section" id="quiz">
+    <div class="section-kicker">
+      <span class="klabel">Check yourself</span>
+      <h2>Three questions</h2>
+    </div>
+    <p>Clear all three and builder session 5 gets stamped in your passport.</p>
+
+    <div class="quiz-q" data-answer="2">
+      <p class="qtext">1 · The data team saved the revenue tile's SQL as a logical view and pointed the dashboard at it. What happens to the bytes billed per read?</p>
+      <button class="qopt" type="button">A · They drop to the view's stored size, because the view keeps the result</button>
+      <button class="qopt" type="button">B · They drop to zero after the first read, because views are cached</button>
+      <button class="qopt" type="button">C · Nothing changes: the view's SQL runs on every read and bills the base table fields it references</button>
+      <button class="qopt" type="button">D · They double, because the view and the base table are both read</button>
+      <p class="qwhy">"Queries are billed according to the total amount of data in all table fields referenced directly or indirectly by the top-level query." A logical view stores the SQL, not the rows.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="0">
+      <p class="qtext">2 · Which of these can an incremental materialized view NOT contain?</p>
+      <button class="qopt" type="button">A · A filter on <code>CURRENT_DATE()</code></button>
+      <button class="qopt" type="button">B · <code>SUM(value_gbp)</code></button>
+      <button class="qopt" type="button">C · <code>COUNT(*)</code> as an output column</button>
+      <button class="qopt" type="button">D · <code>GROUP BY event_date, platform</code></button>
+      <p class="qwhy">The create page lists "Non-deterministic functions such as <code>RAND()</code>, <code>CURRENT_DATE()</code>, <code>SESSION_USER()</code>, or <code>CURRENT_TIME()</code>" as unsupported. <code>SUM</code> and <code>COUNT</code> are on the supported list. Keep the date as a column and filter at read time.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="3">
+      <p class="qtext">3 · You want the table rebuilt every morning at 06:00 from your sandbox. What do the pages read say?</p>
+      <button class="qopt" type="button">A · Schedule it at exactly 06:00; scheduled queries are free in the sandbox</button>
+      <button class="qopt" type="button">B · Schedule it with Append to table so nothing is lost</button>
+      <button class="qopt" type="button">C · Schedule it every minute so it is always fresh</button>
+      <button class="qopt" type="button">D · It needs billing, by inference from the Data Transfer Service; with billing, choose an off-the-hour time such as 06:03</button>
+      <p class="qwhy">Scheduled queries "use features of BigQuery Data Transfer Service", which the sandbox lists as unsupported. Runs "exactly on the hour ... might trigger multiple times", and the minimum gap between runs is 5 minutes.</p>
+    </div>
+
+    <p class="quiz-score"></p>
+  </section>
+
+  <section class="section" id="official">
+    <div class="section-kicker">
+      <span class="klabel">Sources covered</span>
+      <h2>What this session teaches, and where it came from</h2>
+    </div>
+    <div class="covered">
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Logical view definition, runs on every query, billed by fields referenced directly or indirectly; view limitations</span><span class="note">Introduction to logical views, cloud.google.com/bigquery/docs/views-intro, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Materialized view definition, automated refresh, fresh data, smart tuning, three cost lines, editions table, max_staleness range, base table limits</span><span class="note">Introduction to materialized views, cloud.google.com/bigquery/docs/materialized-views-intro, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">CREATE MATERIALIZED VIEW syntax and OPTIONS, supported aggregation functions, unsupported SQL, CREATE VIEW shape</span><span class="note">Create materialized views, cloud.google.com/bigquery/docs/materialized-views-create, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Smart tuning conditions; querying does not trigger a refresh</span><span class="note">Use materialized views, cloud.google.com/bigquery/docs/materialized-views-best-practices, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Scheduled queries: Data Transfer Service, permissions, console steps, write preference, bq flags, on-the-hour warning, 5-minute minimum, pricing</span><span class="note">Scheduling queries, cloud.google.com/bigquery/docs/scheduling-queries, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Views expire after 60 days; Data Transfer Service unsupported; billingNotEnabled</span><span class="note">Try BigQuery using the sandbox, cloud.google.com/bigquery/docs/sandbox, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">10 MB minimum per table referenced</span><span class="note">BigQuery pricing, cloud.google.com/bigquery/pricing, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">Refresh reservation assignment name: BACKGROUND or AUTOMATIC_MATERIALIZED_VIEW_REFRESH</span><span class="note">Docs disagree: Create materialized views vs Introduction to materialized views, both read 12 December 2026; taught as a disagreement</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">Default materialized view refresh frequency and any cap; sandbox status of materialized views</span><span class="note">Not stated in the pages read; the bench's 60-minute refresh is modelled</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">Bytes per read at 18 months: 1.46 GiB, 10 MB, 37 MB, 253 MB; refreshes 0.021 TiB a month</span><span class="note">Computed by the bench from documented sizes and prices on constructed, scaled tables; not measured</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">The 89 rows and the three platform totals</span><span class="note">Constructed for Kettle &amp; Co with a fixed seed (20261212); run in DuckDB 1.5.3 on the same files</span></div>
+    </div>
+    <p class="mono" style="margin-top:14px">Every fact on this page, and its verification tier, is recorded in the course's source map.</p>
+  </section>
+
+  <section class="cheat" id="cheatsheet">
+    <h3>Builder session 5 cheat sheet <span>· pin this</span></h3>
+    <div class="grid-2">
+      <div class="cheat-item"><b>Logical view</b><span>Stores SQL. Runs on every read; bills the base table fields it references. Works in the sandbox, expires in 60 days.</span></div>
+      <div class="cheat-item"><b>Materialized view</b><span>Stores rows; refreshes in the background. Bills querying, refresh bytes and storage. Sandbox: not stated.</span></div>
+      <div class="cheat-item"><b>What an MV refuses</b><span>CURRENT_DATE() and other non-deterministic functions, window functions, UDFs, logical views as a source.</span></div>
+      <div class="cheat-item"><b>Scheduled query</b><span>Runs through the Data Transfer Service; priced like a manual query. Sandbox: needs billing, by inference.</span></div>
+      <div class="cheat-item"><b>Schedule safely</b><span>Off the hour (06:03, not 06:00). Overwrite table = WRITE_TRUNCATE. At least 5 minutes between runs.</span></div>
+      <div class="cheat-item"><b>The bench</b><span>Tile 10 MB on rung 4 and 5; ROAS 253 MB to 37 MB via a view; refreshes 0.021 TiB a month (computed).</span></div>
+    </div>
+  </section>
+
+  <div class="callout next">
+    <span class="nx-pill">Next session</span>
+    <p>Joining AppsFlyer and Firebase. One customer table from three sources, with the join checked before anyone trusts it: 594 rows in, 594 rows out, and the fan-out that turns GBP 4,443.73 of real orders into GBP 18,158.99 when you join to the wrong grain.</p>
+  </div>
+
+  <footer class="pagefoot">
+    <span>Builder session 5 of 8 · learn-bigquery-with-phoebe · by Phoebe Fu &nbsp;·&nbsp; 📚 <a href="https://phoebefu6.github.io/learn-with-phoebe/">Learn with Phoebe ↗</a></span>
+    <span><a href="b4-nested-and-repeated-data.html">← Previous: Nested and repeated data</a> &nbsp;·&nbsp; <a href="b6-joining-appsflyer-and-firebase.html">Next: Joining AppsFlyer and Firebase →</a></span>
+  </footer>
+
+</main>
+
+<script src="../assets/app.js?v=1"></script>
+</body>
+</html>

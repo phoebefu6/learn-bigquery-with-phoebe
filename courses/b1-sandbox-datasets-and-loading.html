@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- social:start -->
+<meta name="description" content="Builder session 1 of 8. A no-card BigQuery sandbox project, two datasets in the EU multi-region, and six constructed Tea Club files loaded and counted, with the same load really run in DuckDB.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Learn with Phoebe">
+<meta property="og:title" content="Sandbox, datasets and loading - learn bigquery with phoebe">
+<meta property="og:description" content="Builder session 1 of 8. Sandbox, datasets in the EU, and the first load: 9,779 nested events, 891 installs, 594 orders, counted before anything else.">
+<meta property="og:url" content="https://phoebefu6.github.io/learn-bigquery-with-phoebe/courses/b1-sandbox-datasets-and-loading.html">
+<meta property="og:image" content="https://phoebefu6.github.io/learn-bigquery-with-phoebe/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Sandbox, datasets and loading - learn bigquery with phoebe">
+<meta name="twitter:description" content="Builder session 1 of 8. A no-card sandbox, datasets in the EU, and six constructed files loaded and counted.">
+<meta name="twitter:image" content="https://phoebefu6.github.io/learn-bigquery-with-phoebe/assets/og-cover.png">
+<!-- social:end -->
+<title>Builder session 1 · Sandbox, datasets and loading - learn bigquery with phoebe</title>
+<link rel="stylesheet" href="../assets/style.css?v=1">
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="wrap">
+    <span class="crumb"><a href="../index.html">learn-bigquery-with-phoebe</a> / Builder session 1 of 8</span>
+    <button class="btn" id="toggle-all" type="button">Expand all</button>
+    <button class="btn primary" id="zoom-toggle" type="button">Projector zoom: off</button>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="eyebrow">Learn BigQuery with Phoebe · Builder track · Session 1 of 8</div>
+    <h1>Sandbox, datasets and <span class="accent">loading</span></h1>
+    <p class="sub">Every later session needs the same three things: a project you can use without a credit card, datasets in the right location, and the Tea Club files loaded and counted. Tonight you set up the BigQuery sandbox, create two datasets in the EU multi-region, and load six constructed files: one nested event export and five flat tables. The same load really runs in DuckDB on a laptop, so you have the row counts to check against before you trust anything BigQuery shows you.</p>
+    <div class="chip-row">
+      <span class="chip level">🟢 Foundations</span>
+      <span class="chip audience">Analysts and analytics engineers</span>
+      <span class="chip audience">A Google account; no card</span>
+      <span class="chip time">45 min</span>
+    </div>
+    <div class="agenda">
+      <span class="a1" style="flex:1">0-3 · Welcome</span>
+      <span class="a2" style="flex:4">3-18 · Sandbox, datasets, load jobs</span>
+      <span class="a3" style="flex:5">18-40 · Build-along: load and count</span>
+      <span class="a4" style="flex:1">40-45 · Q&amp;A</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="section" id="intro">
+    <div class="section-kicker">
+      <span class="klabel">Part 0</span>
+      <h2>Where we start</h2>
+    </div>
+    <p class="lede">Kettle &amp; Co, a constructed tea brand, runs its production warehouse in project <code>kettle-teaclub-prod</code>. You will not touch it. You get your own copy of September 2026 instead: the same constructed rows the AppsFlyer and Firebase courses use, as six files, and your own sandbox project to load them into. The data team of three analysts did exactly this before anyone was given access to production, and for the same reason: a row count you produced yourself is the first test every later number has to pass.</p>
+
+    <div class="legend">
+      <span class="pill">🎫 Clear all three quiz questions to stamp your passport</span>
+      <span class="pill">Live = presented in the 45 minutes</span>
+      <span class="pill">Self-study = the full depth, after class</span>
+      <span class="pill">★ Build-along = you load and count</span>
+    </div>
+
+    <div class="callout win">
+      <p><strong>★ What you walk out with tonight.</strong> A sandbox project with datasets <code>teaclub_raw</code> and <code>teaclub_mart</code> in the EU, six loaded tables, and a load sheet that says, for each table, the file it came from, its row count, and whether the count matched. Kettle's constructed counts: 9,779 events, 891 installs, 180 cost rows, 594 customers, 594 orders, 588 modelling customers.</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-1">
+    <div class="section-kicker">
+      <span class="klabel">Part 1 · covers the sandbox project</span>
+      <h2>A project with no card, and a 60-day clock</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">The sandbox "lets you experience BigQuery without providing a credit card or creating a billing account for your project". You sign in with a Google account in the console's BigQuery Studio, accept the terms, and create a project. That project then works under the sandbox's limits until you add billing, and the limits shape every builder session that follows.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A sandbox project drawn as a box with no card attached. Inside it two datasets in the EU multi-region, teaclub_raw holding five loaded tables and teaclub_mart holding the modelling table. Each table carries a 60-day expiry tag. Beside the project, the three limits: 1 TiB of queries a month, 10 GiB of storage for the project's lifetime that deletion does not refund, and a billingNotEnabled error for streaming, DML, scheduled queries and edition-only features.">
+        <defs>
+          <filter id="b1Sk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+        </defs>
+        <style>
+          .b1H { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b1L { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b1S { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .b1A { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #004A77; }
+          .b1R { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #991B1B; }
+          .b1W { font: 700 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #FFFFFF; }
+        </style>
+
+        <text class="b1H" x="30" y="26">YOUR SANDBOX PROJECT, AND THE FENCE AROUND IT</text>
+
+        <g filter="url(#b1Sk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="44" width="520" height="280" rx="14" fill="#F1F9FF"/>
+          <rect x="50" y="76" width="220" height="40" rx="8" fill="#00639B"/>
+          <rect x="50" y="128" width="230" height="176" rx="10" fill="#FFFFFF"/>
+          <rect x="300" y="128" width="230" height="96" rx="10" fill="#FFFFFF"/>
+          <rect x="590" y="44" width="260" height="140" rx="12" fill="#DFF3FF"/>
+          <rect x="590" y="200" width="260" height="124" rx="12" fill="#FEF2F2" stroke="#991B1B"/>
+        </g>
+
+        <text class="b1W" x="64" y="101">teaclub-sandbox-you</text>
+        <text class="b1S" x="290" y="101">no billing account</text>
+        <text class="b1A" x="64" y="150">TEACLUB_RAW · EU</text>
+        <text class="b1L" x="64" y="174">events (nested)</text>
+        <text class="b1L" x="64" y="196">installs</text>
+        <text class="b1L" x="64" y="218">cost</text>
+        <text class="b1L" x="64" y="240">customers</text>
+        <text class="b1L" x="64" y="262">orders</text>
+        <text class="b1S" x="64" y="288">each expires after 60 days</text>
+        <text class="b1A" x="314" y="150">TEACLUB_MART · EU</text>
+        <text class="b1L" x="314" y="174">customer</text>
+        <text class="b1S" x="314" y="196">later: views, a model</text>
+        <text class="b1S" x="314" y="212">each expires after 60 days</text>
+
+        <text class="b1A" x="606" y="70">WHAT THE SANDBOX GIVES</text>
+        <text class="b1L" x="606" y="96">Queries: 1 TiB a month</text>
+        <text class="b1L" x="606" y="120">Storage: 10 GiB, lifetime</text>
+        <text class="b1S" x="606" y="138">not refunded on deletion</text>
+        <text class="b1L" x="606" y="162">Load jobs: free</text>
+        <text class="b1R" x="606" y="226">RETURNS billingNotEnabled</text>
+        <text class="b1L" x="606" y="252">Streaming, DML,</text>
+        <text class="b1L" x="606" y="274">scheduled queries,</text>
+        <text class="b1L" x="606" y="296">edition-only features</text>
+
+        <text class="b1S" x="30" y="348">Six constructed files total about 7 MB on disk: well inside 10 GiB, so the storage limit never bites here.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the sandbox is a full BigQuery project with a fence; everything in tonight's build-along sits inside it</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Setting it up, as the sandbox page says<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>The sandbox page's steps, in order: in the Google Cloud console, go to <strong>BigQuery Studio</strong>; authenticate with your Google Account; on the welcome page choose your <strong>Country</strong>, tick the <strong>Terms of Service</strong> if you agree, and click <strong>Agree and continue</strong>; then click <strong>Create project</strong>, give it a <strong>Project name</strong>, choose an <strong>Organization</strong> or <strong>No organization</strong>, and click <strong>Create</strong>. Pages here call it <code>teaclub-sandbox-you</code>; use any name you like.</p>
+        <p>Accepting the terms is your decision, in your own account. Nothing on this page asks for a card, and nothing in the builder track needs one: where a step needs billing, the step says so and shows the documented output instead.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>The limits, word for word<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>"You are granted a lifetime limit of 10 GiB of storage. This quota is not refunded upon data deletion." Compute is "the same free compute limit as the BigQuery free tier of 1 TiB of processed query data each month". Datasets get a default expiration, and "all tables, views, and partitions automatically expire after 60 days". Unsupported features are listed "including but not limited to" streaming data, DML statements, continuous queries, the Data Transfer Service and edition-only features, and "Running unsupported features without a linked Cloud Billing account returns a <code>billingNotEnabled</code> error."</p>
+        <p>Two consequences for the builder track. Every table you make tonight disappears after 60 days, so keep the files, not the tables. And <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code> and <code>MERGE</code> are DML, so every builder session creates tables with <code>CREATE TABLE ... AS SELECT</code> instead.</p>
+      </div>
+    </details>
+
+    <div class="callout example">
+      <span class="ex-pill">Real world</span>
+      <p><strong>The table that vanished in week nine.</strong> A constructed but familiar scene: an analyst loads a reference table into a sandbox, builds three queries on it, and in week nine every query fails with "not found". Sixty days passed; the table expired, as the sandbox page says it would. Keep the load script and the files, and a reload is two minutes, not a lost afternoon.</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-2">
+    <div class="section-kicker">
+      <span class="klabel">Part 2 · covers datasets and their location</span>
+      <h2>A dataset's location is chosen once</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">A dataset is the container for tables and views, and it lives in one location. The dataset page lists the rule as a limitation: "The dataset location can only be set at creation time. After a dataset is created, its location cannot be changed." The next line explains why it matters: "All tables that are referenced in a query must be stored in datasets in the same location." Kettle's production datasets are in the EU multi-region, so yours are too.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Two location boxes. The EU multi-region box holds teaclub_raw and teaclub_mart; a query arrow joins tables inside it and succeeds. The US multi-region box holds a dataset created by mistake; a query arrow from the EU box to the US box is crossed out, because all tables referenced in a query must be in datasets in the same location. A note: location is set at creation and cannot be changed, so the fix is a new dataset in the right place.">
+        <defs>
+          <filter id="b1bSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="5" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="b1bAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#121317" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .b1bH { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b1bL { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b1bS { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .b1bA { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #004A77; }
+          .b1bR { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #991B1B; }
+        </style>
+
+        <text class="b1bH" x="30" y="26">ONE QUERY, ONE LOCATION</text>
+
+        <g filter="url(#b1bSk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="44" width="420" height="220" rx="14" fill="#DFF3FF"/>
+          <rect x="54" y="92" width="170" height="70" rx="10" fill="#FFFFFF"/>
+          <rect x="254" y="92" width="170" height="70" rx="10" fill="#FFFFFF"/>
+          <path d="M224 127 L248 127" marker-end="url(#b1bAr)"/>
+          <rect x="54" y="186" width="370" height="56" rx="10" fill="#00AF57"/>
+          <rect x="560" y="44" width="290" height="220" rx="14" fill="#FEF7E0"/>
+          <rect x="590" y="92" width="230" height="70" rx="10" fill="#FFFFFF"/>
+        </g>
+        <g fill="none" stroke="#991B1B" stroke-width="2.4" stroke-linecap="round">
+          <path d="M424 127 L584 127" stroke-dasharray="6 6"/>
+          <path d="M492 113 L516 141"/><path d="M516 113 L492 141"/>
+        </g>
+
+        <text class="b1bA" x="50" y="70">EU MULTI-REGION</text>
+        <text class="b1bL" x="68" y="120">teaclub_raw</text>
+        <text class="b1bS" x="68" y="140">installs, orders, ...</text>
+        <text class="b1bL" x="268" y="120">teaclub_mart</text>
+        <text class="b1bS" x="268" y="140">customer</text>
+        <text class="b1bL" x="70" y="210" style="fill:#121317">A join inside one location runs.</text>
+        <text class="b1bS" x="70" y="228" style="fill:#121317">Every table referenced is in the EU.</text>
+
+        <text class="b1bA" x="580" y="70">US MULTI-REGION</text>
+        <text class="b1bL" x="604" y="120">teaclub_raw_us</text>
+        <text class="b1bS" x="604" y="140">created with the default</text>
+        <text class="b1bR" x="470" y="152">cannot meet</text>
+        <text class="b1bS" x="580" y="196">Location cannot change after</text>
+        <text class="b1bS" x="580" y="212">creation. Fix: a new dataset</text>
+        <text class="b1bS" x="580" y="228">in the EU, then reload.</text>
+
+        <text class="b1bS" x="30" y="296">Rules from the dataset creation page, read 12 December 2026. The US dataset is a constructed mistake, not a Kettle dataset.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - choose the location when you create the dataset; a mistake is fixed by recreating, never by moving</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Two ways to create a dataset<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>In the console: in the left pane click <strong>Explorer</strong>, expand your project, click <strong>Datasets</strong>, then <strong>Create dataset</strong>; enter a <strong>Dataset ID</strong> and choose the <strong>Location type</strong> before you create it. In SQL, the dataset page documents the <code>CREATE SCHEMA</code> statement with an <code>OPTIONS</code> list that includes <code>location</code> and <code>default_table_expiration_days</code>. In the sandbox, the 60-day table expiration is applied for you.</p>
+        <div class="prompt-box good"><span class="label">Shown, from the BigQuery docs (CREATE SCHEMA with the options this step needs)</span>CREATE SCHEMA `teaclub-sandbox-you`.teaclub_raw
+OPTIONS (
+  location = 'EU',
+  description = 'Tea Club files, September 2026 (constructed)');
+
+CREATE SCHEMA `teaclub-sandbox-you`.teaclub_mart
+OPTIONS (
+  location = 'EU',
+  description = 'Tables the data team builds with SQL');</div>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Why EU, and what it does to prices<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Kettle's Firebase project linked its Analytics export to the EU, and the Google Analytics linking page says the location is chosen when the link is created. Every table Kettle wants to join with that export therefore lives in the EU as well. Prices on these pages are the pricing page's default view, Iowa (us-central1), as read on 12 December 2026; the EU list price sits behind the page's region selector, so check it for your own budget.</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="section" id="part-3">
+    <div class="section-kicker">
+      <span class="klabel">Part 3 · covers load jobs and schemas</span>
+      <h2>A load job, and the shape it reads</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">Loading a file creates a load job: "When you load data using the Google Cloud console or the bq command-line tool, a load job is automatically created." Batch loading is free on the pricing page, so the only costs are the storage afterwards and the queries that read it. Five of Kettle's files are flat CSV. The sixth, the Firebase export, is newline-delimited JSON with arrays of structs inside each row, and that shape is what builder session 4 is about.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Two file shapes entering load jobs. A CSV row is one flat line of values that becomes one row of scalar columns. A newline-delimited JSON line holds event_name, user_pseudo_id and an event_params array of key and value structs; it loads into one row whose event_params column is an ARRAY of STRUCT with key and a value struct of int_value, string_value and double_value. Both paths go through a free load job into teaclub_raw.">
+        <defs>
+          <filter id="b1cSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="9" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="b1cAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#121317" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .b1cH { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b1cL { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b1cS { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .b1cA { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #004A77; }
+          .b1cM { font: 500 11px "JetBrains Mono", ui-monospace, Menlo, monospace; fill: #121317; }
+        </style>
+
+        <text class="b1cH" x="30" y="26">TWO FILE SHAPES, ONE FREE LOAD JOB EACH</text>
+
+        <g filter="url(#b1cSk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="50" width="300" height="80" rx="10" fill="#FFFFFF"/>
+          <rect x="30" y="160" width="300" height="160" rx="10" fill="#FFFFFF"/>
+          <rect x="370" y="70" width="120" height="210" rx="12" fill="#FBBC04"/>
+          <rect x="530" y="50" width="320" height="80" rx="10" fill="#F1F9FF"/>
+          <rect x="530" y="160" width="320" height="160" rx="10" fill="#F1F9FF"/>
+          <path d="M330 90 L364 120" marker-end="url(#b1cAr)"/>
+          <path d="M330 240 L364 220" marker-end="url(#b1cAr)"/>
+          <path d="M490 120 L524 90" marker-end="url(#b1cAr)"/>
+          <path d="M490 220 L524 240" marker-end="url(#b1cAr)"/>
+        </g>
+
+        <text class="b1cA" x="44" y="72">CSV · kettle_orders.csv</text>
+        <text class="b1cM" x="44" y="96">order_id,customer_id,</text>
+        <text class="b1cM" x="44" y="114">created_at,value_gbp,...</text>
+        <text class="b1cA" x="44" y="182">NEWLINE-DELIMITED JSON · one event</text>
+        <text class="b1cM" x="44" y="206">{"event_name":"purchase",</text>
+        <text class="b1cM" x="44" y="224"> "user_pseudo_id":"...",</text>
+        <text class="b1cM" x="44" y="242"> "event_params":[</text>
+        <text class="b1cM" x="44" y="260">   {"key":"currency",</text>
+        <text class="b1cM" x="44" y="278">    "value":{"string_value":"GBP"}},</text>
+        <text class="b1cM" x="44" y="296">   ...]}</text>
+
+        <text class="b1cL" x="384" y="160" style="fill:#121317">Load job</text>
+        <text class="b1cS" x="384" y="178" style="fill:#121317">free on the</text>
+        <text class="b1cS" x="384" y="194" style="fill:#121317">pricing page</text>
+
+        <text class="b1cA" x="546" y="72">ONE ROW, SCALAR COLUMNS</text>
+        <text class="b1cS" x="546" y="96">order_id STRING, customer_id STRING,</text>
+        <text class="b1cS" x="546" y="112">created_at TIMESTAMP, value_gbp FLOAT64</text>
+        <text class="b1cA" x="546" y="182">ONE ROW, A REPEATED NESTED COLUMN</text>
+        <text class="b1cS" x="546" y="206">event_name STRING</text>
+        <text class="b1cS" x="546" y="222">user_pseudo_id STRING</text>
+        <text class="b1cL" x="546" y="246">event_params ARRAY&lt;STRUCT&lt;</text>
+        <text class="b1cL" x="546" y="264">  key STRING, value STRUCT&lt;int_value,</text>
+        <text class="b1cL" x="546" y="282">  string_value, double_value&gt;&gt;&gt;</text>
+        <text class="b1cS" x="546" y="304">one event, many params</text>
+
+        <text class="b1cS" x="30" y="346">Column names follow the Firebase export schema; the rows are constructed (seed 20261212).</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - a CSV becomes flat columns; the export's JSON keeps its arrays, so one event row carries all its parameters</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Console upload or bq load<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>The loading page lists four routes for a local file: the console, the <code>bq load</code> command, the API and the client libraries. In the console: in the <strong>Explorer</strong> pane select the dataset, click <strong>Create table</strong>, set <strong>Create table from</strong> to <strong>Upload</strong>, choose the file, and set <strong>File format</strong> to <strong>CSV</strong> or <strong>JSON (newline delimited)</strong>. One limit matters: "When using the Google Cloud console, files loaded from a local data source cannot exceed 100 MB." Kettle's largest file, the event export, is about 6.8 MB.</p>
+        <p>With <code>bq load</code>, the page's examples pass <code>--source_format</code>, the table, the file and a schema; <code>--autodetect</code> can replace the schema, and <code>--skip_leading_rows</code> skips a CSV header.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Autodetect, or a schema you wrote<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Autodetect reads a sample and guesses types. It is fine for a first look and risky for ids: a column of customer ids that all look numeric can be guessed as <code>INT64</code>, and leading zeros vanish. In the DuckDB stand-in below, the loader is told that <code>appsflyer_id</code> and <code>customer_id</code> are text for the same reason. For the production warehouse, write the schema once and keep it beside the load script.</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="section" id="demo-1">
+    <div class="section-kicker">
+      <span class="klabel">Build-along</span>
+      <h2>Load the Tea Club files, and count them</h2>
+      <span class="tag demo">★ 22 min · everyone builds</span>
+    </div>
+    <p class="lede">Six files, two datasets, one load sheet. You load into your sandbox in the console or with <code>bq load</code>; the same load runs in DuckDB on a laptop, and its printed counts are below, so every number you see in BigQuery has something to match. The files are in the course repository's <a href="https://github.com/phoebefu6/learn-bigquery-with-phoebe/tree/main/materials/data">data folder ↗</a>.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Six files on the left with their sizes, arrows into two datasets on the right with the row counts each table must show: events 9,779, installs 891, cost 180, customers 594, orders 594 into teaclub_raw, and customer 588 into teaclub_mart. A tick column marks each count to be checked against the DuckDB run.">
+        <defs>
+          <filter id="b1dSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="11" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="b1dAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#121317" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .b1dH { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b1dL { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b1dS { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .b1dA { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #004A77; }
+          .b1dN { font: 800 13px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+        </style>
+
+        <text class="b1dH" x="30" y="26">SIX FILES IN, SIX COUNTS OUT</text>
+
+        <g filter="url(#b1dSk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="44" width="300" height="230" rx="10" fill="#FFFFFF"/>
+          <rect x="430" y="44" width="420" height="160" rx="10" fill="#DFF3FF"/>
+          <rect x="430" y="218" width="420" height="56" rx="10" fill="#C2E7FF"/>
+          <path d="M330 130 L424 130" marker-end="url(#b1dAr)"/>
+          <path d="M330 248 L424 248" marker-end="url(#b1dAr)"/>
+        </g>
+
+        <text class="b1dA" x="44" y="66">FILES (CONSTRUCTED)</text>
+        <text class="b1dS" x="44" y="90">firebase_events_sept.jsonl · 6.8 MB</text>
+        <text class="b1dS" x="44" y="116">appsflyer_installs_sept.csv · 80 KB</text>
+        <text class="b1dS" x="44" y="142">appsflyer_cost_sept.csv · 10 KB</text>
+        <text class="b1dS" x="44" y="168">kettle_customers.csv · 38 KB</text>
+        <text class="b1dS" x="44" y="194">kettle_orders.csv · 47 KB</text>
+        <text class="b1dS" x="44" y="248">teaclub_customer.csv · 41 KB</text>
+
+        <text class="b1dA" x="446" y="66">TEACLUB_RAW</text>
+        <text class="b1dL" x="446" y="92">events</text>
+        <text class="b1dN" x="640" y="92">9,779</text>
+        <text class="b1dL" x="446" y="116">installs</text>
+        <text class="b1dN" x="640" y="116">891</text>
+        <text class="b1dL" x="446" y="140">cost</text>
+        <text class="b1dN" x="640" y="140">180</text>
+        <text class="b1dL" x="446" y="164">customers</text>
+        <text class="b1dN" x="640" y="164">594</text>
+        <text class="b1dL" x="446" y="188">orders</text>
+        <text class="b1dN" x="640" y="188">594</text>
+        <text class="b1dA" x="446" y="240">TEACLUB_MART</text>
+        <text class="b1dL" x="446" y="262" style="fill:#121317">customer</text>
+        <text class="b1dN" x="640" y="262" style="fill:#121317">588</text>
+        <text class="b1dS" x="720" y="92">match?</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - load first, count second, and write the counts down before any other query</figcaption>
+    </figure>
+
+    <div class="steps">
+      <div class="step">
+        <p><strong>Create the two datasets in the EU.</strong> Console or the <code>CREATE SCHEMA</code> statement in Part 2. Check each dataset's details: location <code>EU</code>, default table expiration 60 days.</p>
+      </div>
+      <div class="step">
+        <p><strong>Load the five CSV files into <code>teaclub_raw</code>.</strong> Console: <strong>Create table</strong>, <strong>Upload</strong>, <strong>CSV</strong>, header rows to skip 1. Or <code>bq load</code>, in the shape the loading page documents.</p>
+        <div class="prompt-box good"><span class="label">Shown, from the BigQuery docs (bq load shape; dataset and file names are Kettle's)</span>bq load \
+  --source_format=CSV \
+  --skip_leading_rows=1 \
+  --autodetect \
+  teaclub_raw.orders \
+  ./kettle_orders.csv</div>
+      </div>
+      <div class="step">
+        <p><strong>Load the event export as JSON.</strong> File format <strong>JSON (newline delimited)</strong>, table <code>teaclub_raw.events</code>, schema autodetected. Then load <code>teaclub_customer.csv</code> into <code>teaclub_mart.customer</code>.</p>
+        <div class="prompt-box good"><span class="label">Shown, from the BigQuery docs (bq load shape for newline-delimited JSON)</span>bq load \
+  --source_format=NEWLINE_DELIMITED_JSON \
+  --autodetect \
+  teaclub_raw.events \
+  ./firebase_events_sept.jsonl</div>
+      </div>
+      <div class="step">
+        <p><strong>Count every table.</strong> One query, six counts. <code>COUNT(*)</code> names no columns, so it reads very little; note the bytes figure the console reports, because builder session 2 explains what it is billed as.</p>
+        <div class="prompt-box good"><span class="label">★ The count query (BigQuery SQL; your project name)</span>SELECT 'events' AS t, COUNT(*) AS n FROM `teaclub-sandbox-you.teaclub_raw.events`
+UNION ALL SELECT 'installs',  COUNT(*) FROM `teaclub-sandbox-you.teaclub_raw.installs`
+UNION ALL SELECT 'cost',      COUNT(*) FROM `teaclub-sandbox-you.teaclub_raw.cost`
+UNION ALL SELECT 'customers', COUNT(*) FROM `teaclub-sandbox-you.teaclub_raw.customers`
+UNION ALL SELECT 'orders',    COUNT(*) FROM `teaclub-sandbox-you.teaclub_raw.orders`
+UNION ALL SELECT 'customer',  COUNT(*) FROM `teaclub-sandbox-you.teaclub_mart.customer`</div>
+      </div>
+      <div class="step">
+        <p><strong>Match against the laptop run.</strong> The same six files, loaded in DuckDB. DuckDB reads the JSON with <code>read_json</code>; BigQuery loads it with a load job. The counts must agree.</p>
+        <div class="prompt-box good"><span class="label">★ Run locally in DuckDB 1.5.3 on the same files (Python 3.11.11, 12 December 2026); trimmed to the load and count</span>CREATE TABLE events AS SELECT * FROM read_json('firebase_events_sept.jsonl', format='newline_delimited');
+CREATE TABLE customers AS SELECT * FROM read_csv('kettle_customers.csv', header=true,
+                                                types={'appsflyer_id': 'VARCHAR'});
+-- and the same for installs, cost, orders, customer
+
+events        9779 rows    6838520 bytes on disk  (firebase_events_sept.jsonl)
+installs       891 rows      79788 bytes on disk  (appsflyer_installs_sept.csv)
+cost           180 rows      10192 bytes on disk  (appsflyer_cost_sept.csv)
+customers      594 rows      37867 bytes on disk  (kettle_customers.csv)
+orders         594 rows      47152 bytes on disk  (kettle_orders.csv)
+customer       588 rows      41287 bytes on disk  (teaclub_customer.csv)
+
+events.event_params type: STRUCT("key" VARCHAR, "value" STRUCT(int_value BIGINT, string_value VARCHAR, double_value DOUBLE))[]</div>
+      </div>
+      <div class="step">
+        <p><strong>Read the type of <code>event_params</code>.</strong> DuckDB prints a list of structs, <code>STRUCT(...)[]</code>; in BigQuery's schema tab the same column is a <code>RECORD</code> in <code>REPEATED</code> mode, the console's way of showing <code>ARRAY&lt;STRUCT&lt;...&gt;&gt;</code>. Same shape, two spellings. Write the six counts and a tick beside each on your load sheet.</p>
+      </div>
+    </div>
+
+    <div class="prompt-box bad"><span class="label">✗ The load that hides a problem</span>Load the files, skip the count, start on the dashboard query.
+(a header row loaded as data, or a customer id read as a number, shows up three sessions later as a join that "loses" customers)</div>
+
+    <div class="callout tip">
+      <p><strong>Count before you query.</strong> A row count written down on day one is the cheapest test in the warehouse. Every later session in the builder track starts from these six numbers.</p>
+    </div>
+  </section>
+
+  <section class="section" id="exercise">
+    <div class="section-kicker">
+      <span class="klabel">Homework</span>
+      <h2>Before session 2</h2>
+      <span class="tag exercise">30 min</span>
+    </div>
+    <ol>
+      <li><strong>Finish the load sheet.</strong> Six rows: file, table, count in BigQuery, count from DuckDB, match.</li>
+      <li><strong>Open the schema tab of <code>events</code>.</strong> List every <code>RECORD</code> column and whether it is <code>REPEATED</code>.</li>
+      <li><strong>Find the expiry.</strong> Open one table's details and write down its expiration date. Put a reminder in your calendar a week before.</li>
+      <li><strong>Check one autodetected type.</strong> Is <code>customer_id</code> a string or an integer in your <code>customers</code> table? If integer, reload with a schema.</li>
+    </ol>
+  </section>
+
+  <section class="section" id="quiz">
+    <div class="section-kicker">
+      <span class="klabel">Check yourself</span>
+      <h2>Three questions</h2>
+    </div>
+    <p>Clear all three and builder session 1 gets stamped in your passport.</p>
+
+    <div class="quiz-q" data-answer="1">
+      <p class="qtext">1 · You created <code>teaclub_raw</code> in the US by mistake. What does the dataset page allow?</p>
+      <button class="qopt" type="button">A · Edit the dataset's location to EU in its details</button>
+      <button class="qopt" type="button">B · Nothing: the location is set at creation; create a new dataset in the EU and reload</button>
+      <button class="qopt" type="button">C · Join it to EU tables anyway; BigQuery moves the data for you</button>
+      <button class="qopt" type="button">D · Change the project's location instead</button>
+      <p class="qwhy">"The dataset location can only be set at creation time. After a dataset is created, its location cannot be changed." And "All tables that are referenced in a query must be stored in datasets in the same location."</p>
+    </div>
+
+    <div class="quiz-q" data-answer="2">
+      <p class="qtext">2 · Which of these works in the sandbox, with no billing account?</p>
+      <button class="qopt" type="button">A · <code>INSERT INTO teaclub_raw.orders ...</code> to add a late order</button>
+      <button class="qopt" type="button">B · A scheduled query that reloads the files every night</button>
+      <button class="qopt" type="button">C · Loading the six files as batch load jobs and querying them</button>
+      <button class="qopt" type="button">D · Streaming new events into <code>teaclub_raw.events</code></button>
+      <p class="qwhy">Batch loading and querying work. DML and streaming are on the sandbox's unsupported list, and scheduled queries use the Data Transfer Service, which is too; each returns <code>billingNotEnabled</code>.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="0">
+      <p class="qtext">3 · In BigQuery's schema tab, <code>event_params</code> shows as a <code>RECORD</code> in <code>REPEATED</code> mode. What is it?</p>
+      <button class="qopt" type="button">A · An array of structs: each event row carries a list of key and value pairs</button>
+      <button class="qopt" type="button">B · A separate table joined to events by key</button>
+      <button class="qopt" type="button">C · A string column holding JSON text</button>
+      <button class="qopt" type="button">D · A column repeated once per day partition</button>
+      <p class="qwhy">The export keeps every parameter inside the event row as <code>ARRAY&lt;STRUCT&lt;key, value&gt;&gt;</code>. DuckDB prints the same shape as <code>STRUCT(...)[]</code>. Builder session 4 unnests it.</p>
+    </div>
+
+    <p class="quiz-score"></p>
+  </section>
+
+  <section class="section" id="official">
+    <div class="section-kicker">
+      <span class="klabel">Sources covered</span>
+      <h2>What this session teaches, and where it came from</h2>
+    </div>
+    <div class="covered">
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Sandbox setup steps, storage and compute limits, 60-day expiry, unsupported features, billingNotEnabled</span><span class="note">Try BigQuery using the sandbox, cloud.google.com/bigquery/docs/sandbox, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Dataset location set at creation; same-location rule; CREATE SCHEMA options</span><span class="note">Create datasets, cloud.google.com/bigquery/docs/datasets, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Load from local files: console, bq load, 100 MB console limit, autodetect</span><span class="note">Batch loading data, cloud.google.com/bigquery/docs/batch-loading-data, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Batch loading is free</span><span class="note">BigQuery pricing, cloud.google.com/bigquery/pricing, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Scheduled queries use the Data Transfer Service</span><span class="note">Scheduling queries, cloud.google.com/bigquery/docs/scheduling-queries, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name"><code>event_params</code> and the export's column names</span><span class="note">BigQuery Export schema, support.google.com/analytics/answer/7029846, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">The six files and every row in them</span><span class="note">Constructed for Kettle &amp; Co with a fixed seed (20261212); the same rows as the AppsFlyer and Firebase courses; counted in DuckDB 1.5.3</span></div>
+    </div>
+    <p class="mono" style="margin-top:14px">Every fact on this page, and its verification tier, is recorded in the course's source map.</p>
+  </section>
+
+  <section class="cheat" id="cheatsheet">
+    <h3>Builder session 1 cheat sheet <span>· pin this</span></h3>
+    <div class="grid-2">
+      <div class="cheat-item"><b>Sandbox</b><span>No card. 1 TiB of queries a month, 10 GiB storage for life, every table expires after 60 days.</span></div>
+      <div class="cheat-item"><b>Not in the sandbox</b><span>DML, streaming, scheduled queries, edition-only features: billingNotEnabled.</span></div>
+      <div class="cheat-item"><b>Location</b><span>Set at creation, never changed. Every table in a query must share it.</span></div>
+      <div class="cheat-item"><b>Load jobs</b><span>Free. Console upload up to 100 MB per local file; bq load for scripts.</span></div>
+      <div class="cheat-item"><b>Nested JSON</b><span>event_params loads as ARRAY&lt;STRUCT&gt;: RECORD, REPEATED in the console.</span></div>
+      <div class="cheat-item"><b>The counts</b><span>9,779 · 891 · 180 · 594 · 594 · 588 (constructed). Count before you query.</span></div>
+    </div>
+  </section>
+
+  <div class="callout next">
+    <span class="nx-pill">Next session</span>
+    <p>Reading what a query costs. The dry run, bytes processed against bytes billed, the 10 MB minimum, the job's execution details and <code>INFORMATION_SCHEMA.JOBS</code>, with the byte cost of Kettle's own queries computed from the documented type sizes.</p>
+  </div>
+
+  <footer class="pagefoot">
+    <span>Builder session 1 of 8 · learn-bigquery-with-phoebe · by Phoebe Fu &nbsp;·&nbsp; 📚 <a href="https://phoebefu6.github.io/learn-with-phoebe/">Learn with Phoebe ↗</a></span>
+    <span><a href="../index.html">← Course home</a> &nbsp;·&nbsp; <a href="b2-reading-what-a-query-costs.html">Next: Reading what a query costs →</a></span>
+  </footer>
+
+</main>
+
+<script src="../assets/app.js?v=1"></script>
+</body>
+</html>

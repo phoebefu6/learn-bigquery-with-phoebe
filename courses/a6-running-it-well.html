@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- social:start -->
+<meta name="description" content="Leader session 6 of 6, the Leader capstone. Maximum bytes billed, custom query quotas, the INFORMATION_SCHEMA.JOBS log as a weekly receipt, what each cost habit is worth, and the Tea Club warehouse scorecard.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Learn with Phoebe">
+<meta property="og:title" content="Running it well - learn bigquery with phoebe">
+<meta property="og:description" content="Leader session 6 of 6. Three fences, one job log, one ledger of habits, and a six-row scorecard for the whole warehouse.">
+<meta property="og:url" content="https://phoebefu6.github.io/learn-bigquery-with-phoebe/courses/a6-running-it-well.html">
+<meta property="og:image" content="https://phoebefu6.github.io/learn-bigquery-with-phoebe/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Running it well - learn bigquery with phoebe">
+<meta name="twitter:description" content="Leader session 6 of 6. Cost guardrails, the job log and the Tea Club warehouse scorecard.">
+<meta name="twitter:image" content="https://phoebefu6.github.io/learn-bigquery-with-phoebe/assets/og-cover.png">
+<!-- social:end -->
+<title>Leader session 6 · Running it well - learn bigquery with phoebe</title>
+<link rel="stylesheet" href="../assets/style.css?v=1">
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="wrap">
+    <span class="crumb"><a href="../index.html">learn-bigquery-with-phoebe</a> / Leader session 6 of 6</span>
+    <button class="btn" id="toggle-all" type="button">Expand all</button>
+    <button class="btn primary" id="zoom-toggle" type="button">Projector zoom: off</button>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="eyebrow">Learn BigQuery with Phoebe · Leader track · Session 6 of 6</div>
+    <h1>Running it <span class="accent">well</span></h1>
+    <p class="sub">Five sessions built the picture: the meters, the drivers, the sources, the access rules, the AI questions. Tonight is about keeping it that way when nobody is watching. Three fences stop a runaway query before it is billed, one system view keeps a receipt for every job, and one ledger says what each habit is worth in dollars. Then we pull all six sessions into a single scorecard for Kettle &amp; Co's constructed warehouse, and one for yours.</p>
+    <div class="chip-row">
+      <span class="chip level">🔴 Capstone</span>
+      <span class="chip audience">Data, analytics and finance leaders</span>
+      <span class="chip audience">No code, no account</span>
+      <span class="chip time">45 min</span>
+    </div>
+    <div class="agenda">
+      <span class="a1" style="flex:1">0-3 · Welcome</span>
+      <span class="a2" style="flex:4">3-18 · Fences, the job log, the ledger</span>
+      <span class="a3" style="flex:5">18-40 · Build-along: the warehouse scorecard</span>
+      <span class="a4" style="flex:1">40-45 · Q&amp;A</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="section" id="intro">
+    <div class="section-kicker">
+      <span class="klabel">Part 0</span>
+      <h2>Where we start</h2>
+    </div>
+    <p class="lede">Kettle &amp; Co, the constructed tea brand behind the Tea Club app, now has a working warehouse in <code>kettle-teaclub-prod</code>: four datasets, one owner each, two dashboards, a weekly reorder model and a handful of AI questions on file. The finance partner's month-six question is different from the month-two one. It is no longer "what are we paying for?" but "what stops this from going wrong on a Saturday night, and how would we even know?" Tonight a leader gets a three-part answer: fences, a receipt, and a ledger.</p>
+
+    <div class="legend">
+      <span class="pill">🎫 Clear all three quiz questions to stamp your passport</span>
+      <span class="pill">Live = presented in the 45 minutes</span>
+      <span class="pill">Self-study = the full depth, after class</span>
+      <span class="pill">★ Build-along = you make the artifact</span>
+    </div>
+
+    <div class="callout win">
+      <p><strong>★ What you walk out with tonight.</strong> The Tea Club warehouse scorecard: six rows, one per Leader session, each with its artifact, a green, amber or red status, and the one gap to close next. The sixth row is new tonight: a per-query cap on dashboard queries, a per-user daily quota, and a weekly report from the job log with an owner. Kettle's constructed scorecard is the worked example; your own is the homework.</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-1">
+    <div class="section-kicker">
+      <span class="klabel">Part 1 · covers maximum bytes billed and custom quotas</span>
+      <h2>Three fences, at three heights</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">On demand, the bill follows the bytes, so the fences are set in bytes too. The cost guide's advice is direct: "Use the maximum bytes billed setting to limit query costs when using the on-demand pricing model." That fence stands in front of one query. Two more stand further back, set as custom quotas: one for each user per day, one for the whole project per day. A query has to clear all three.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 350" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Three fences in a row. Queries from a dashboard service account, an analyst and a nightly job first meet fence one, maximum bytes billed, checked against the estimate before the query runs; over it the query fails with no charge, and the smallest accepted value is 10485760 bytes. Next is fence two, QueryUsagePerUserPerDay, the daily total for each user and service account, unlimited by default. Last is fence three, QueryUsagePerDay, all users in the project together, 200 TiB a day by default. Over either quota the error is quotaExceeded. Quotas apply only to on-demand pricing and reset at midnight Pacific Time.">
+        <defs>
+          <filter id="a6Sk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="a6Ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#121317" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .a6H { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .a6L { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .a6S { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .a6A { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #004A77; }
+          .a6N { font: 400 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+        </style>
+
+        <text class="a6H" x="30" y="26">THREE FENCES EVERY ON-DEMAND QUERY PASSES</text>
+
+        <g filter="url(#a6Sk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="56" width="170" height="56" rx="10" fill="#FFFFFF"/>
+          <rect x="30" y="134" width="170" height="56" rx="10" fill="#FFFFFF"/>
+          <rect x="30" y="212" width="170" height="56" rx="10" fill="#FFFFFF"/>
+          <rect x="230" y="44" width="190" height="236" rx="12" fill="#C2E7FF"/>
+          <rect x="450" y="44" width="190" height="236" rx="12" fill="#7FCFFF"/>
+          <rect x="670" y="44" width="190" height="236" rx="12" fill="#FBBC04"/>
+          <path d="M200 84 L226 140" marker-end="url(#a6Ar)"/>
+          <path d="M200 162 L226 162" marker-end="url(#a6Ar)"/>
+          <path d="M200 240 L226 184" marker-end="url(#a6Ar)"/>
+          <path d="M420 162 L446 162" marker-end="url(#a6Ar)"/>
+          <path d="M640 162 L666 162" marker-end="url(#a6Ar)"/>
+        </g>
+
+        <text class="a6L" x="44" y="80">Dashboard tile</text>
+        <text class="a6S" x="44" y="98">service account</text>
+        <text class="a6L" x="44" y="158">Analyst</text>
+        <text class="a6S" x="44" y="176">ad hoc query</text>
+        <text class="a6L" x="44" y="236">Nightly job</text>
+        <text class="a6S" x="44" y="254">service account</text>
+
+        <text class="a6A" x="244" y="68">1 · PER QUERY</text>
+        <text class="a6L" x="244" y="92">Maximum bytes billed</text>
+        <text class="a6S" x="244" y="114" style="fill:#121317">checked against the</text>
+        <text class="a6S" x="244" y="130" style="fill:#121317">estimate, before it runs</text>
+        <text class="a6S" x="244" y="152" style="fill:#121317">over it: the query fails,</text>
+        <text class="a6S" x="244" y="168" style="fill:#121317">no charge</text>
+        <text class="a6S" x="244" y="190" style="fill:#121317">smallest accepted value:</text>
+        <text class="a6S" x="244" y="206" style="fill:#121317">10485760 bytes</text>
+        <text class="a6L" x="244" y="242">Set in: Query settings</text>
+        <text class="a6S" x="244" y="260" style="fill:#121317">or per tool, per job</text>
+
+        <text class="a6A" x="464" y="68">2 · PER USER, PER DAY</text>
+        <text class="a6L" x="464" y="92">QueryUsagePerUserPerDay</text>
+        <text class="a6S" x="464" y="114" style="fill:#121317">each user and service</text>
+        <text class="a6S" x="464" y="130" style="fill:#121317">account, summed daily</text>
+        <text class="a6S" x="464" y="152" style="fill:#121317">default: unlimited</text>
+        <text class="a6S" x="464" y="174" style="fill:#121317">over it: quotaExceeded</text>
+        <text class="a6L" x="464" y="242">Set in: Quotas &amp;</text>
+        <text class="a6S" x="464" y="260" style="fill:#121317">System Limits, in TiB</text>
+
+        <text class="a6A" x="684" y="68">3 · PER PROJECT, PER DAY</text>
+        <text class="a6L" x="684" y="92">QueryUsagePerDay</text>
+        <text class="a6S" x="684" y="114" style="fill:#121317">all users in the project,</text>
+        <text class="a6S" x="684" y="130" style="fill:#121317">together</text>
+        <text class="a6S" x="684" y="152" style="fill:#121317">default: 200 TiB a day</text>
+        <text class="a6S" x="684" y="174" style="fill:#121317">over it: quotaExceeded</text>
+        <text class="a6L" x="684" y="242">Set in: Quotas &amp;</text>
+        <text class="a6S" x="684" y="260" style="fill:#121317">System Limits, in TiB</text>
+
+        <text class="a6N" x="30" y="304">Fences 2 and 3 apply only to on-demand pricing, reset at midnight Pacific Time, and are approximate.</text>
+        <text class="a6N" x="30" y="324">As read on 12 December 2026 (cost guide and custom quotas page); re-verify before you set them.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the per-query fence stops one bad query for free; the two quotas cap a day, for one user or for everyone</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Fence one: maximum bytes billed<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>The cost guide explains the mechanism: "When you set maximum bytes billed, the number of bytes that the query reads is estimated before the query execution. If the number of estimated bytes is beyond the limit, then the query fails without incurring a charge." In the console it sits under <strong>Edit</strong> &gt; <strong>Query settings</strong> &gt; <strong>Advanced options</strong>, in the <strong>Maximum bytes billed</strong> field; the <code>bq</code> tool takes <code>--maximum_bytes_billed</code>, and the API takes <code>maximumBytesBilled</code>.</p>
+        <p>Two details a leader should know before asking for one. First, the estimate is an upper bound on clustered tables, so "a query on a clustered table can fail, even though the actual bytes billed wouldn't exceed the maximum bytes billed setting". Set the cap with headroom, not at the exact size of today's query. Second, there is a floor. The page's own example error reads <code>Error: Query exceeded limit for bytes billed: 1000000. 10485760 or higher required.</code> That is 10 MiB, the same minimum every query is billed anyway. The pricing page writes that minimum as "10 MB"; the cost guide writes "10 MiB". The error message settles the number of bytes, not the wording.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode live">Live</span>Fences two and three: custom quotas<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>The custom quotas page names two quotas. <code>QueryUsagePerDay</code> limits "the aggregate usage of all users in that project"; <code>QueryUsagePerUserPerDay</code> "is separately applied to all users and service accounts within a project". The defaults: "The default limit for the <code>QueryUsagePerDay</code> quota is 200 Tebibytes (TiB) of data processed per project per day. The default limit for the <code>QueryUsagePerUserPerDay</code> is unlimited." So out of the box, one person or one dashboard service account can spend up to the project's whole day.</p>
+        <ul>
+          <li>"Query usage quotas apply only to the on-demand query pricing model."</li>
+          <li>"Daily quotas are reset at midnight Pacific Time."</li>
+          <li>"You can't assign a custom quota to an individual user or service account." The per-user number is the same for everyone.</li>
+          <li>Changing it needs the Quota Administrator (<code>role/servicemanagement.quotaAdmin</code>) role, in <strong>IAM &amp; Admin</strong> &gt; <strong>Quotas &amp; System Limits</strong>, where the two rows are <strong>Query usage per day</strong> and <strong>Query usage per day per user</strong>, entered in TiB.</li>
+        </ul>
+        <p>The same page says two things that pull in different directions, and both are worth reading aloud. "Custom quota is proactive, so you can't run an 11 TB query if you have a 10 TB quota." And: "Custom quotas are approximate." The feature "is not designed to strictly limit bytes processed", and "BigQuery might occasionally run a query that exceeds a quota." Treat quotas as a strong fence with the odd gap, not a guarantee. IAM basics for granting the role belong to <a href="https://phoebefu6.github.io/learn-gcp-with-phoebe/">learn-gcp-with-phoebe</a>.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Alerts are not brakes<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>The cost guide also recommends billing budgets: "Use Cloud Billing budgets to monitor your BigQuery charges in one place." It describes them as tracking: "Cloud Billing budgets let you track your actual costs against your planned costs", with "budget alert threshold rules that are used to trigger email notifications". The page read does not describe a budget stopping a query. An alert tells someone after the money moves; the three fences above act before it does. A team wants both, and should not confuse one for the other.</p>
+      </div>
+    </details>
+
+    <div class="callout example">
+      <span class="ex-pill">Real world</span>
+      <p><strong>The tile that failed instead of billing.</strong> A constructed but familiar scene: a new dashboard tile at Kettle is built on <code>SELECT *</code> and set to refresh every 5 minutes. At 18 months of growth, dashboards built that way compute to $531.92 a month on demand. But the dashboard service account runs with a 1 GiB maximum bytes billed (a constructed choice), and the tile reads 5.07 GiB a run, so every refresh fails without a charge. The marketing lead sees an error the same afternoon, not a bill at the end of the month. A loud failure was the cheapest outcome on offer.</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-2">
+    <div class="section-kicker">
+      <span class="klabel">Part 2 · covers watching with INFORMATION_SCHEMA.JOBS</span>
+      <h2>The job log is the receipt</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">Fences stop the worst. They do not tell you which queries are quietly expensive inside the fence. For that, BigQuery keeps a receipt for every job in a system view, <code>INFORMATION_SCHEMA.JOBS</code>: who ran it, what kind of statement it was, whether it came from cache, how many bytes were billed. A leader does not need to write the query. A leader needs someone to run it every week and bring back the top ten.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 350" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Jobs flow into a log and out as a weekly report. On the left, three kinds of job: a dashboard refresh, a nightly rebuild and a weekly CREATE MODEL. In the middle, the view region-REGION.INFORMATION_SCHEMA.JOBS with six columns: total_bytes_billed, total_slot_ms, cache_hit, statement_type, creation_time which is the partition column, and user_email; history is kept 180 days and a region qualifier is required. On the right, a weekly top ten: last 7 days, sorted by total_bytes_billed, SCRIPT rows left out, an owner and one action per row. Below it a warning: do not use the view to match an autoscaling bill, because scaled slots are billed, not slots used.">
+        <defs>
+          <filter id="a6bSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="5" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="a6bAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#121317" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .a6bH { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .a6bL { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .a6bS { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .a6bA { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #004A77; }
+          .a6bN { font: 400 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .a6bR { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #991B1B; }
+        </style>
+
+        <text class="a6bH" x="30" y="26">EVERY JOB LEAVES A ROW; ONE WEEKLY QUERY TURNS THE ROWS INTO A PAGE</text>
+
+        <g filter="url(#a6bSk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="56" width="190" height="56" rx="10" fill="#DFF3FF"/>
+          <rect x="30" y="132" width="190" height="56" rx="10" fill="#DFF3FF"/>
+          <rect x="30" y="208" width="190" height="56" rx="10" fill="#DFF3FF"/>
+          <rect x="256" y="44" width="340" height="242" rx="12" fill="#F1F9FF"/>
+          <rect x="632" y="44" width="218" height="140" rx="12" fill="#FFFFFF"/>
+          <rect x="632" y="200" width="218" height="86" rx="12" fill="#FEF2F2" stroke="#991B1B"/>
+          <path d="M220 84 L252 140" marker-end="url(#a6bAr)"/>
+          <path d="M220 160 L252 160" marker-end="url(#a6bAr)"/>
+          <path d="M220 236 L252 180" marker-end="url(#a6bAr)"/>
+          <path d="M596 114 L628 114" marker-end="url(#a6bAr)"/>
+        </g>
+        <g fill="none" stroke="#C4C7C5" stroke-width="1">
+          <path d="M272 82 L580 82"/>
+        </g>
+
+        <text class="a6bL" x="44" y="80">Dashboard refresh</text>
+        <text class="a6bS" x="44" y="98">query job, every run</text>
+        <text class="a6bL" x="44" y="156">Nightly rebuild</text>
+        <text class="a6bS" x="44" y="174">query job, once a day</text>
+        <text class="a6bL" x="44" y="232">CREATE MODEL</text>
+        <text class="a6bS" x="44" y="250">query job, weekly</text>
+
+        <text class="a6bA" x="272" y="70">`region-REGION`.INFORMATION_SCHEMA.JOBS</text>
+        <text class="a6bL" x="272" y="104">total_bytes_billed</text>
+        <text class="a6bS" x="430" y="104">bytes billed, on demand</text>
+        <text class="a6bL" x="272" y="128">total_slot_ms</text>
+        <text class="a6bS" x="430" y="128">slot ms, last execution</text>
+        <text class="a6bL" x="272" y="152">cache_hit</text>
+        <text class="a6bS" x="430" y="152">served from cache?</text>
+        <text class="a6bL" x="272" y="176">statement_type</text>
+        <text class="a6bS" x="430" y="176">SELECT, INSERT, SCRIPT</text>
+        <text class="a6bL" x="272" y="200">creation_time</text>
+        <text class="a6bS" x="430" y="200">partition column</text>
+        <text class="a6bL" x="272" y="224">user_email</text>
+        <text class="a6bS" x="430" y="224">who ran it</text>
+        <text class="a6bS" x="272" y="256">history: the past 180 days</text>
+        <text class="a6bS" x="272" y="272">a region qualifier is required</text>
+
+        <text class="a6bA" x="648" y="70">WEEKLY TOP TEN</text>
+        <text class="a6bL" x="648" y="96">last 7 days only</text>
+        <text class="a6bL" x="648" y="118">by total_bytes_billed</text>
+        <text class="a6bL" x="648" y="140">SCRIPT rows left out</text>
+        <text class="a6bL" x="648" y="162">an owner and one action</text>
+
+        <text class="a6bR" x="648" y="224">NOT A BILL RECONCILER</text>
+        <text class="a6bS" x="648" y="246">autoscaling bills scaled</text>
+        <text class="a6bS" x="648" y="262">slots, not slots used</text>
+
+        <text class="a6bN" x="30" y="312">Shown, from the BigQuery docs: column names and rules as read on 12 December 2026.</text>
+        <text class="a6bN" x="30" y="332">No values are drawn on purpose. Your numbers will differ, and the report is where you read them.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the view already holds the receipt for every job; a weekly top ten turns it into decisions</figcaption>
+    </figure>
+
+    <details class="card">
+      <summary><span class="mode live">Live</span>Reading the view<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Three rules from the JOBS page decide whether the weekly report is cheap and right. "Queries against this view must include a region qualifier", written as <code>[PROJECT_ID.]`region-REGION`.INFORMATION_SCHEMA.JOBS[_BY_PROJECT]</code>, and "The location of the query execution must match the region of the <code>INFORMATION_SCHEMA</code> view." The view "displays running jobs along with job history for the past 180 days." And the view is itself partitioned, so "filter on the <code>creation_time</code> column whenever possible. This allows BigQuery to prune partitions, which improves query performance and reduces costs." The receipt obeys the same pruning rules as every other table.</p>
+        <p>The columns a leader asks about, in the page's words: <code>total_bytes_billed</code> on on-demand pricing "contains the total bytes billed for the job" (on flat-rate "this field is informational only"); <code>total_slot_ms</code> is "Slot milliseconds for the last execution of the job, excluding prior retries, if any"; <code>cache_hit</code> is "Whether the query results of this job were from a cache"; <code>statement_type</code> is, "For example, <code>DELETE</code>, <code>INSERT</code>, <code>SCRIPT</code>, <code>SELECT</code>, or <code>UPDATE</code>". When summing, "you should exclude the <code>SCRIPT</code> statement type. Otherwise, some values such as <code>total_slot_ms</code> might be counted twice."</p>
+        <div class="prompt-box good"><span class="label">★ Shown, from the BigQuery docs (date filter and LIMIT set for a weekly top ten)</span>SELECT
+ job_id,
+ query,
+ user_email,
+ total_bytes_billed
+FROM `kettle-teaclub-prod`.`region-REGION_NAME`.INFORMATION_SCHEMA.JOBS
+WHERE creation_time &gt;= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 7 DAY)
+  AND statement_type != 'SCRIPT'
+ORDER BY total_bytes_billed DESC
+LIMIT 10</div>
+        <p>Read-only, and it reads only the job log. <code>REGION_NAME</code> is the region of the datasets; Kettle's live in the <code>EU</code> multi-region. No output is shown here: nothing was run against a real project, and your numbers will differ.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Do not reconcile slots from JOBS<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>On an autoscaling reservation the job log and the bill measure different things. The autoscaling page: "You are charged for the number of scaled slots, not the number of slots used. This charge applies even if the job that causes BigQuery to scale up fails. For this reason, don't use the jobs information schema to match the billing." <code>total_slot_ms</code> shows the work a job did, not the block of slots the reservation was billed for. Use JOBS to rank jobs; use the bill to pay it.</p>
+        <p>Two smaller gaps sit on the on-demand side too. The custom quotas page notes that "Query usage is an accumulation of billed bytes" normalised to the regular on-demand price, so a job charged at a higher rate, such as creating a model, can show far more quota usage than its JOBS bytes. And both bytes columns are empty "for queries that read from tables with row-level access policies", which matters the moment leader session 4's row rules go live.</p>
+      </div>
+    </details>
+
+    <div class="callout example">
+      <span class="ex-pill">Real world</span>
+      <p><strong>The first top ten.</strong> A constructed scene: the data team runs the weekly report at Kettle for the first time. The top row is not an analyst's experiment, as everyone assumed. It is the cohort tile, run by the dashboard service account, every refresh, all week. Nobody had looked because nobody had to: no fence was crossed. The report turns "the warehouse feels expensive" into one row, one owner and one fix.</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-3">
+    <div class="section-kicker">
+      <span class="klabel">Part 3 · covers the cost levers, as a ledger</span>
+      <h2>What each habit is worth</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">Sessions 1 and 2 gave the levers. Tonight they go in a ledger, priced. Start from Kettle's constructed warehouse at 18 months with every lever on: named columns, date filters, cluster filters and a materialized view, $0.46 a month on demand. Then break one habit at a time and read what it costs. The Builder bench computes every line from documented sizes and prices.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 430" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A ledger for Kettle's constructed warehouse at 18 months, on demand, a month. Every lever on: 0.46 dollars. Drop the partition filter: 38.93 dollars. Wrap the partition column in a function: 37.96 dollars. Keep the levers but refresh the dashboards every 5 minutes: 7.62 dollars; once a day: 0.46 dollars. SELECT star refreshed every 5 minutes: 531.92 dollars. Rebuild nightly instead of a materialized view: 0.49 dollars. Bars show each line against the 531.92 dollar worst case. Standard edition: 97.29 dollars on every rung at the default schedule, 289.29 dollars at a 5-minute refresh.">
+        <defs>
+          <filter id="a6cSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="9" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+        </defs>
+        <style>
+          .a6cH { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .a6cL { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .a6cS { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .a6cN { font: 400 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .a6cW { font: 700 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #FFFFFF; }
+        </style>
+
+        <text class="a6cH" x="30" y="26">THE HABIT LEDGER: KETTLE AT 18 MONTHS, ON DEMAND, A MONTH (COMPUTED)</text>
+
+        <g filter="url(#a6cSk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="44" width="380" height="36" rx="8" fill="#00639B"/>
+          <rect x="420" y="44" width="140" height="36" rx="8" fill="#00639B"/>
+          <rect x="570" y="44" width="280" height="36" rx="8" fill="#00639B"/>
+          <rect x="30" y="92" width="380" height="40" rx="8" fill="#FFFFFF"/>
+          <rect x="30" y="140" width="380" height="40" rx="8" fill="#FFFFFF"/>
+          <rect x="30" y="188" width="380" height="40" rx="8" fill="#FFFFFF"/>
+          <rect x="30" y="236" width="380" height="40" rx="8" fill="#FFFFFF"/>
+          <rect x="30" y="284" width="380" height="40" rx="8" fill="#FFFFFF"/>
+          <rect x="30" y="332" width="380" height="40" rx="8" fill="#FFFFFF"/>
+          <rect x="420" y="92" width="140" height="40" rx="8" fill="#00AF57"/>
+          <rect x="420" y="140" width="140" height="40" rx="8" fill="#FBBC04"/>
+          <rect x="420" y="188" width="140" height="40" rx="8" fill="#FBBC04"/>
+          <rect x="420" y="236" width="140" height="40" rx="8" fill="#FBBC04"/>
+          <rect x="420" y="284" width="140" height="40" rx="8" fill="#FCA5A5"/>
+          <rect x="420" y="332" width="140" height="40" rx="8" fill="#00AF57"/>
+          <rect x="580" y="106" width="3" height="12" fill="#00AF57"/>
+          <rect x="580" y="154" width="20" height="12" fill="#FBBC04"/>
+          <rect x="580" y="202" width="19" height="12" fill="#FBBC04"/>
+          <rect x="580" y="250" width="4" height="12" fill="#FBBC04"/>
+          <rect x="580" y="298" width="260" height="12" fill="#FCA5A5"/>
+          <rect x="580" y="346" width="3" height="12" fill="#00AF57"/>
+        </g>
+
+        <text class="a6cW" x="44" y="67">The habit (each alone, on rung 5)</text>
+        <text class="a6cW" x="434" y="67">A month</text>
+        <text class="a6cW" x="584" y="67">Against the worst case</text>
+
+        <text class="a6cL" x="44" y="109">Every lever on (rung 5)</text>
+        <text class="a6cS" x="44" y="125">columns, date filter, cluster, materialized view</text>
+        <text class="a6cL" x="434" y="117">$0.46</text>
+
+        <text class="a6cL" x="44" y="157">Drop the partition filter</text>
+        <text class="a6cS" x="44" y="173">cohort tile: 247 MB to 2.04 GiB a run</text>
+        <text class="a6cL" x="434" y="165">$38.93</text>
+
+        <text class="a6cL" x="44" y="205">Wrap the partition column in a function</text>
+        <text class="a6cS" x="44" y="221">the filter is there, but no longer prunes</text>
+        <text class="a6cL" x="434" y="213">$37.96</text>
+
+        <text class="a6cL" x="44" y="253">Refresh the dashboards every 5 minutes</text>
+        <text class="a6cS" x="44" y="269">levers on; once a day instead: $0.46</text>
+        <text class="a6cL" x="434" y="261">$7.62</text>
+
+        <text class="a6cL" x="44" y="301">SELECT * refreshed every 5 minutes</text>
+        <text class="a6cS" x="44" y="317">every column, no filters, same dashboards</text>
+        <text class="a6cL" x="434" y="309">$531.92</text>
+
+        <text class="a6cL" x="44" y="349">Rebuild nightly instead of a view</text>
+        <text class="a6cS" x="44" y="365">a full rebuild where the materialized view was</text>
+        <text class="a6cL" x="434" y="357">$0.49</text>
+
+        <text class="a6cS" x="608" y="164">$38.93</text>
+        <text class="a6cS" x="608" y="212">$37.96</text>
+
+        <text class="a6cN" x="30" y="396">Computed by the Builder bench from constructed tables and the pricing page as read on 12 December 2026.</text>
+        <text class="a6cN" x="30" y="416">Standard edition, for comparison: $97.29 a month at the default schedule, $289.29 at a 5-minute refresh.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - one forgotten filter costs more than every other lever saves; the worst line is a habit, not a feature</figcaption>
+    </figure>
+
+    <details class="card">
+      <summary><span class="mode live">Live</span>Fix order<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>The ledger reads as an order of work, the same one leader session 1 ended on. Fix the queries first, then choose the compute model.</p>
+        <ol>
+          <li><strong>Columns.</strong> Name them. On Kettle's revenue tile, every column is 5.07 GiB a run; named columns, 1.46 GiB.</li>
+          <li><strong>Date filters.</strong> Filter on the partition column, and leave the column bare. Dropping the filter takes the month from $0.46 to $38.93; wrapping the column in a function, to $37.96.</li>
+          <li><strong>Clusters.</strong> Filter on the clustered column too: the same tile falls from 18 MB to the 10 MB minimum a run.</li>
+          <li><strong>Views.</strong> Pre-compute what dashboards read again and again; a nightly full rebuild instead costs $0.49 against $0.46.</li>
+          <li><strong>Then the compute model.</strong> Only once the queries are fixed does the on-demand against capacity comparison mean anything (leader session 1).</li>
+        </ol>
+        <p>And the schedule sits across all five: the same well-built queries cost $7.62 a month at a 5-minute refresh and $0.46 at once a day. Ask the dashboard's owner how fresh the tile needs to be before anyone touches SQL.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>When capacity wins<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Put the bench's ladder side by side and the answer depends on the rung. Standard edition is $97.29 a month on every rung in our slot model. On demand it is $175.76 with every column, $65.25 with named columns, $2.12 with date filters, and $0.46 with cluster filters and views. So capacity only wins on the very first rung, the one a well-run team should never stand on. At a 5-minute refresh the gap widens the same way: on demand $531.92 with <code>SELECT *</code> against Standard's $289.29, but $7.62 with every lever on.</p>
+        <p>Standard has a second cost that is not in dollars. "BigQuery ML isn't available in the Standard edition", and the materialized views page lists Standard as "Not supported" for creating and refreshing them. Kettle's reorder model and its rung-5 view would both go. The slot time behind every capacity figure is our model, not a documented formula; the console's execution details give the real one.</p>
+      </div>
+    </details>
+
+    <div class="callout example">
+      <span class="ex-pill">Real world</span>
+      <p><strong>The tidy-up that cost a month of savings.</strong> A constructed but familiar scene: an analyst rewrites the cohort tile's date filter inside a function, to make it read more cleanly. The dashboard shows exactly the same numbers. The filter is still there, but it no longer prunes, and the computed month goes from $0.46 to $37.96. Nothing failed, so no alert fired and no quota tripped. The weekly top ten from Part 2 is the only place it shows, with the cohort tile back near the top.</p>
+    </div>
+  </section>
+
+  <section class="section" id="demo-1">
+    <div class="section-kicker">
+      <span class="klabel">Build-along</span>
+      <h2>The Tea Club warehouse scorecard</h2>
+      <span class="tag demo">★ 22 min · everyone builds</span>
+    </div>
+    <p class="lede">One page, six rows, one per Leader session. Each row names its artifact, gets a status, and carries the one gap to close next. Green means written and owned; amber means written with a gap; red means missing. You fill it for Kettle &amp; Co with the constructed statuses below, then for your own team. No login needed: every row is a written artifact you already have, or a guardrail you will ask for.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 410" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The scorecard as a six-row grid with columns session, artifact, Kettle status and the one gap. Session 1, bill sheet, green, review the compute model at 6 months. Session 2, bill drivers, amber, one tile still reads every column. Session 3, landing register, green, every dataset has one owner. Session 4, access matrix, amber, column rules still to apply. Session 5, AI questions, amber, who pays for retraining. Session 6, guardrails, red, no cap, no quota, no weekly report yet. All statuses are constructed.">
+        <defs>
+          <filter id="a6dSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="11" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+        </defs>
+        <style>
+          .a6dH { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .a6dL { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .a6dS { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .a6dN { font: 400 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .a6dW { font: 700 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #FFFFFF; }
+        </style>
+
+        <text class="a6dH" x="30" y="26">THE TEA CLUB WAREHOUSE SCORECARD (KETTLE &amp; CO, CONSTRUCTED STATUS)</text>
+
+        <g filter="url(#a6dSk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="44" width="190" height="36" rx="8" fill="#00639B"/>
+          <rect x="230" y="44" width="200" height="36" rx="8" fill="#00639B"/>
+          <rect x="440" y="44" width="130" height="36" rx="8" fill="#00639B"/>
+          <rect x="580" y="44" width="270" height="36" rx="8" fill="#00639B"/>
+          <rect x="30" y="90" width="190" height="40" rx="8" fill="#F1F9FF"/>
+          <rect x="30" y="138" width="190" height="40" rx="8" fill="#F1F9FF"/>
+          <rect x="30" y="186" width="190" height="40" rx="8" fill="#F1F9FF"/>
+          <rect x="30" y="234" width="190" height="40" rx="8" fill="#F1F9FF"/>
+          <rect x="30" y="282" width="190" height="40" rx="8" fill="#F1F9FF"/>
+          <rect x="30" y="330" width="190" height="40" rx="8" fill="#F1F9FF"/>
+          <rect x="440" y="90" width="130" height="40" rx="8" fill="#00AF57"/>
+          <rect x="440" y="138" width="130" height="40" rx="8" fill="#FBBC04"/>
+          <rect x="440" y="186" width="130" height="40" rx="8" fill="#00AF57"/>
+          <rect x="440" y="234" width="130" height="40" rx="8" fill="#FBBC04"/>
+          <rect x="440" y="282" width="130" height="40" rx="8" fill="#FBBC04"/>
+          <rect x="440" y="330" width="130" height="40" rx="8" fill="#FCA5A5"/>
+        </g>
+        <g fill="none" stroke="#E6EAF0" stroke-width="1">
+          <path d="M230 134 L850 134"/>
+          <path d="M230 182 L850 182"/>
+          <path d="M230 230 L850 230"/>
+          <path d="M230 278 L850 278"/>
+          <path d="M230 326 L850 326"/>
+        </g>
+
+        <text class="a6dW" x="44" y="67">Leader session</text>
+        <text class="a6dW" x="244" y="67">The artifact</text>
+        <text class="a6dW" x="454" y="67">Kettle status</text>
+        <text class="a6dW" x="594" y="67">The one gap to close next</text>
+
+        <text class="a6dL" x="44" y="115">1 · What you pay for</text>
+        <text class="a6dL" x="244" y="115">Bill sheet</text>
+        <text class="a6dL" x="454" y="115">Green</text>
+        <text class="a6dS" x="594" y="115">review the compute model at 6 months</text>
+
+        <text class="a6dL" x="44" y="163">2 · Where the bill</text>
+        <text class="a6dL" x="244" y="163">Bill drivers</text>
+        <text class="a6dL" x="454" y="163">Amber</text>
+        <text class="a6dS" x="594" y="163">one tile still reads every column</text>
+
+        <text class="a6dL" x="44" y="211">3 · Three sources</text>
+        <text class="a6dL" x="244" y="211">Landing register</text>
+        <text class="a6dL" x="454" y="211">Green</text>
+        <text class="a6dS" x="594" y="211">none open: every dataset has one owner</text>
+
+        <text class="a6dL" x="44" y="259">4 · Who can see what</text>
+        <text class="a6dL" x="244" y="259">Access matrix</text>
+        <text class="a6dL" x="454" y="259">Amber</text>
+        <text class="a6dS" x="594" y="259">column rules agreed, still to apply</text>
+
+        <text class="a6dL" x="44" y="307">5 · AI in the warehouse</text>
+        <text class="a6dL" x="244" y="307">AI question list</text>
+        <text class="a6dL" x="454" y="307">Amber</text>
+        <text class="a6dS" x="594" y="307">who owns retraining, and its bill</text>
+
+        <text class="a6dL" x="44" y="355">6 · Running it well</text>
+        <text class="a6dL" x="244" y="355">Guardrails</text>
+        <text class="a6dL" x="454" y="355">Red</text>
+        <text class="a6dS" x="594" y="355">no cap, no quota, no weekly report</text>
+
+        <text class="a6dN" x="30" y="392">Statuses are constructed. Green: written and owned. Amber: written, with a gap. Red: missing.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - six sessions, six artifacts, one status each; the red row is tonight's work</figcaption>
+    </figure>
+
+    <div class="steps">
+      <div class="step">
+        <p><strong>Row 1, the bill sheet (leader session 1).</strong> Bring it, or rebuild it in two minutes: the meters, the compute model, the lever and the owner for each line.</p>
+        <div class="prompt-box good"><span class="label">★ Row 1 · Kettle &amp; Co (constructed)</span>Artifact  bill sheet: storage, on-demand queries, ML training
+Status    green: every line has a lever and an owner
+Gap       review on-demand against capacity at 6 months (finance partner)</div>
+      </div>
+      <div class="step">
+        <p><strong>Row 2, the bill drivers (leader session 2).</strong> Which queries name their columns and filter on the partition column, and which do not.</p>
+        <div class="prompt-box good"><span class="label">★ Row 2 · bill drivers (constructed)</span>Artifact  list of dashboard tiles and daily jobs, with filters noted
+Status    amber
+Gap       one tile still reads every column; owner: the data team
+          (at 18 months: 5.07 GiB a run with every column, 1.46 GiB named)</div>
+      </div>
+      <div class="step">
+        <p><strong>Row 3, the landing register (leader session 3).</strong> Every dataset, what lands in it, how, and its one owner.</p>
+        <div class="prompt-box good"><span class="label">★ Row 3 · landing register (constructed)</span>analytics_412000042  Firebase export, daily     the mobile developer
+appsflyer_raw        AppsFlyer Data Locker      the marketing lead
+kettle_ops           nightly batch load         the backend developer
+teaclub_mart         made by SQL from the rest  the data team
+Status    green</div>
+      </div>
+      <div class="step">
+        <p><strong>Row 4, the access matrix (leader session 4).</strong> Who reads which dataset, which rows and which columns.</p>
+        <div class="prompt-box good"><span class="label">★ Row 4 · access matrix (constructed)</span>Artifact  roles x datasets, with the row and column rules agreed
+Status    amber
+Gap       column rules agreed on paper, not yet applied
+Note      JOBS bytes columns are empty for tables with row-level policies</div>
+      </div>
+      <div class="step">
+        <p><strong>Row 5, the AI questions (leader session 5).</strong> The questions a leader asks before anyone trains a model or calls a model from SQL.</p>
+        <div class="prompt-box good"><span class="label">★ Row 5 · AI question list (constructed)</span>Artifact  question list for the reorder model and any AI function use
+Status    amber
+Gap       who owns the weekly retrain, and who reads its bill</div>
+      </div>
+      <div class="step">
+        <p><strong>Row 6, the guardrails (tonight).</strong> Three lines, each with a number and an owner. The values below are Kettle's constructed choices, not recommendations: pick yours from your own weekly report.</p>
+        <div class="prompt-box good"><span class="label">★ Row 6 · guardrails (constructed choices)</span>Fence 1  maximum bytes billed on dashboard queries: 1 GiB (1073741824 bytes)
+         catches SELECT * on the revenue tile (5.07 GiB a run) and
+         a dropped date filter on the cohort tile (2.04 GiB a run);
+         misses the revenue tile without its filter (456 MB a run)
+Fence 2  Query usage per day per user: set, in TiB (Quota Administrator)
+Fence 3  Query usage per day: lowered from the 200 TiB default
+Watch    weekly top ten from INFORMATION_SCHEMA.JOBS, Monday, the data team
+Status   red tonight; green once all four lines are live</div>
+      </div>
+    </div>
+
+    <div class="prompt-box bad"><span class="label">✗ The scorecard that helps nobody</span>Cost: fine.  Access: mostly done.  AI: exploring.
+Guardrails: we have a budget alert.
+(no artifact, no status rule, no gap, no owner; an alert is not a fence)</div>
+
+    <div class="callout tip">
+      <p><strong>Write the gap, not the score.</strong> A green row needs no meeting. The value of the scorecard is the third column: one gap per row, small enough to close in a week, with a name against it. Re-score monthly; a row that stays amber for three months is a decision nobody has made.</p>
+    </div>
+  </section>
+
+  <section class="section" id="exercise">
+    <div class="section-kicker">
+      <span class="klabel">Homework</span>
+      <h2>After the last session</h2>
+      <span class="tag exercise">30 min</span>
+    </div>
+    <ol>
+      <li><strong>Fill the scorecard for your own team.</strong> Six rows; mark a row red if the artifact does not exist yet, and write who will make it.</li>
+      <li><strong>Ask for the three fences.</strong> Is a maximum bytes billed set on dashboard queries? What are <code>QueryUsagePerDay</code> and <code>QueryUsagePerUserPerDay</code> set to? If the answer is "the defaults", write down 200 TiB and unlimited.</li>
+      <li><strong>Ask for the first weekly top ten.</strong> From <code>INFORMATION_SCHEMA.JOBS</code>, last 7 days, by <code>total_bytes_billed</code>. For each of the top three rows, write the owner and one action.</li>
+      <li><strong>Price one habit.</strong> Pick one row of the ledger that your team is most likely to break, and put the matching Kettle figure in front of the person who owns that query.</li>
+    </ol>
+  </section>
+
+  <section class="section" id="quiz">
+    <div class="section-kicker">
+      <span class="klabel">Check yourself</span>
+      <h2>Three questions</h2>
+    </div>
+    <p>Clear all three and leader session 6 gets stamped in your passport.</p>
+
+    <div class="quiz-q" data-answer="1">
+      <p class="qtext">1 · A dashboard query's estimate is above its maximum bytes billed. What happens?</p>
+      <button class="qopt" type="button">A · It runs, and is billed only up to the limit</button>
+      <button class="qopt" type="button">B · It fails before running, and nothing is charged</button>
+      <button class="qopt" type="button">C · It runs, and an alert email goes to the billing owner</button>
+      <button class="qopt" type="button">D · It runs on cached results instead</button>
+      <p class="qwhy">"If the number of estimated bytes is beyond the limit, then the query fails without incurring a charge." The check uses the estimate, which on clustered tables is an upper bound, so set the cap with headroom.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="3">
+      <p class="qtext">2 · Nobody has changed the project's custom quotas. What is the default <code>QueryUsagePerDay</code>?</p>
+      <button class="qopt" type="button">A · 1 TiB, the same as the free tier</button>
+      <button class="qopt" type="button">B · Unlimited, like the per-user quota</button>
+      <button class="qopt" type="button">C · 10 GiB, the same as the sandbox's storage</button>
+      <button class="qopt" type="button">D · 200 TiB of data processed per project per day</button>
+      <p class="qwhy">"The default limit for the <code>QueryUsagePerDay</code> quota is 200 Tebibytes (TiB) of data processed per project per day." The per-user default is unlimited, and both quotas "apply only to the on-demand query pricing model".</p>
+    </div>
+
+    <div class="quiz-q" data-answer="0">
+      <p class="qtext">3 · Kettle at 18 months, on demand. Which costs more a month: <code>SELECT *</code> refreshed every 5 minutes, or the fully pruned queries refreshed every 5 minutes?</p>
+      <button class="qopt" type="button">A · SELECT *, by far: $531.92 against $7.62</button>
+      <button class="qopt" type="button">B · About the same: the refresh rate drives the bill, not the query</button>
+      <button class="qopt" type="button">C · The pruned queries, because more filters mean more work</button>
+      <button class="qopt" type="button">D · Neither: at 5 minutes both fall inside the free tier</button>
+      <p class="qwhy">Computed by the bench on the constructed tables: $531.92 a month for <code>SELECT *</code> at a 5-minute refresh, $7.62 with every lever on at the same refresh, and $0.46 once a day. The refresh rate matters; the query matters far more.</p>
+    </div>
+
+    <p class="quiz-score"></p>
+  </section>
+
+  <section class="section" id="official">
+    <div class="section-kicker">
+      <span class="klabel">Sources covered</span>
+      <h2>What this session teaches, and where it came from</h2>
+    </div>
+    <div class="covered">
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Maximum bytes billed: estimate checked first, fails without a charge, clustered upper-bound caveat, the 10485760 error, console path; billing budgets and alerts</span><span class="note">Estimate and control costs, cloud.google.com/bigquery/docs/best-practices-costs, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">QueryUsagePerDay and QueryUsagePerUserPerDay, defaults, on-demand only, midnight Pacific reset, approximate, Quota Administrator role</span><span class="note">Create custom query quotas, cloud.google.com/bigquery/docs/custom-quotas, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Query usage per day default 200 TiB, per user unlimited</span><span class="note">Quotas and limits, cloud.google.com/bigquery/quotas, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">INFORMATION_SCHEMA.JOBS: region qualifier, 180 days, creation_time partitioning, column meanings, excluding SCRIPT, the example query</span><span class="note">JOBS view, cloud.google.com/bigquery/docs/information-schema-jobs, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Scaled slots are billed, not slots used; do not match the bill from JOBS</span><span class="note">Understand slots and slot autoscaling, cloud.google.com/bigquery/docs/slots-autoscaling-intro, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">On-demand per TiB, the 10 MB minimum, editions per slot-hour; BigQuery ML and materialized views not in Standard</span><span class="note">BigQuery pricing, cloud.google.com/bigquery/pricing (default region Iowa, us-central1); Introduction to ML in BigQuery, cloud.google.com/bigquery/docs/bqml-introduction; Introduction to materialized views, cloud.google.com/bigquery/docs/materialized-views-intro, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">Kettle &amp; Co's warehouse, every dollar and byte figure in the ledger, the guardrail values and the scorecard statuses</span><span class="note">Constructed tables and choices; figures computed by the bench in builder session 8 from the documented sizes and prices; the slot time is our model</span></div>
+    </div>
+    <p class="mono" style="margin-top:14px">Every fact on this page, and its verification tier, is recorded in the course's source map.</p>
+  </section>
+
+  <section class="cheat" id="cheatsheet">
+    <h3>Leader session 6 cheat sheet <span>· pin this</span></h3>
+    <div class="grid-2">
+      <div class="cheat-item"><b>Fence 1, per query</b><span>Maximum bytes billed: over the estimate, the query fails without a charge. Smallest value 10485760 bytes.</span></div>
+      <div class="cheat-item"><b>Fences 2 and 3, per day</b><span>QueryUsagePerUserPerDay (default unlimited) and QueryUsagePerDay (default 200 TiB). On-demand only; reset at midnight Pacific.</span></div>
+      <div class="cheat-item"><b>Alerts are not brakes</b><span>Billing budgets track and email. The fences act before the money moves.</span></div>
+      <div class="cheat-item"><b>The receipt</b><span>`region-REGION`.INFORMATION_SCHEMA.JOBS: 180 days; filter on creation_time; leave SCRIPT out; not for matching an autoscaling bill.</span></div>
+      <div class="cheat-item"><b>The ledger (constructed, 18 months)</b><span>All levers $0.46. No date filter $38.93. Wrapped column $37.96. 5-minute refresh $7.62. SELECT * at 5 minutes $531.92.</span></div>
+      <div class="cheat-item"><b>The scorecard</b><span>Six rows, one per session: artifact, green, amber or red, and one gap with an owner. Re-score monthly.</span></div>
+    </div>
+  </section>
+
+  <div class="callout next">
+    <span class="nx-pill">Next session</span>
+    <p>That is the Leader track. To see every number on these six pages being made, the Builder track starts with <a href="b1-sandbox-datasets-and-loading.html">Sandbox, datasets and loading</a> in a free, no-card sandbox, and ends at the cost and pruning bench. Or go back to the <a href="../index.html">course home</a> and pick the next path.</p>
+  </div>
+
+  <footer class="pagefoot">
+    <span>Leader session 6 of 6 · learn-bigquery-with-phoebe · by Phoebe Fu &nbsp;·&nbsp; 📚 <a href="https://phoebefu6.github.io/learn-with-phoebe/">Learn with Phoebe ↗</a></span>
+    <span><a href="a5-ai-in-the-warehouse.html">← Previous: AI in the warehouse</a> &nbsp;·&nbsp; <a href="../index.html">Course home →</a></span>
+  </footer>
+
+</main>
+
+<script src="../assets/app.js?v=1"></script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+# b5_views
+# tool: Python 3.11.11, DuckDB 1.5.3
+# run: 2026-12-12, from a scratch directory, on materials/data (constructed)
+
+view rows: 89; pre-aggregated table rows: 89 (one per day and platform with a purchase)
+September revenue by platform, GBP (duplicates still in, debug removed, iOS 1.2.0 purchases carry no value):
+  ANDROID     3045.42
+  IOS         2151.55
+  WEB         1094.63

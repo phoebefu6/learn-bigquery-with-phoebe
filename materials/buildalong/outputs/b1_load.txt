@@ -1,0 +1,13 @@
+# b1_load
+# tool: Python 3.11.11, DuckDB 1.5.3
+# run: 2026-12-12, from a scratch directory, on materials/data (constructed)
+
+events        9779 rows    6838520 bytes on disk  (firebase_events_sept.jsonl)
+installs       891 rows      79788 bytes on disk  (appsflyer_installs_sept.csv)
+cost           180 rows      10192 bytes on disk  (appsflyer_cost_sept.csv)
+customers      594 rows      37867 bytes on disk  (kettle_customers.csv)
+orders         594 rows      47152 bytes on disk  (kettle_orders.csv)
+customer       588 rows      41287 bytes on disk  (teaclub_customer.csv)
+
+events: top-level columns as DuckDB reads the NDJSON: event_date, event_timestamp, event_name, event_params, event_bundle_sequence_id, user_id, user_pseudo_id, privacy_info, user_properties, device, geo, app_info, traffic_source, platform, stream_id
+events.event_params type: STRUCT("key" VARCHAR, "value" STRUCT(int_value BIGINT, string_value VARCHAR, double_value DOUBLE))[]

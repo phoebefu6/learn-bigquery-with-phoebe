@@ -1,0 +1,20 @@
+# b6_join
+# tool: Python 3.11.11, DuckDB 1.5.3
+# run: 2026-12-12, from a scratch directory, on materials/data (constructed)
+
+kettle_ops.customers rows: 594 (distinct customer_id 594)
+customers with an appsflyer_id: 481; matched in appsflyer installs: 481
+customers LEFT JOIN installs: 594 rows (fan-out check: must equal customers)
+orders: 594 (test 118, no customer 174); real orders with a customer: 302
+revenue from real orders with a customer: GBP 4443.73
+same SUM after joining orders to every session_start of the customer (the fan-out): GBP 18158.99 (x4.09)
+
+revenue by media_source (customers -> installs -> orders, real orders only):
+  Facebook Ads             customers   57  orders   74  GBP   1108.97
+  web or no install row    customers   51  orders   61  GBP    913.34
+  organic                  customers   32  orders   43  GBP    623.32
+  brewreach_int            customers   28  orders   38  GBP    573.10
+  steepmedia_int           customers   29  orders   33  GBP    448.50
+  Apple Search Ads         customers   17  orders   19  GBP    288.00
+  Email                    customers   14  orders   17  GBP    253.00
+  teabox_qr                customers   11  orders   17  GBP    235.50

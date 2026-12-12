@@ -1,0 +1,20 @@
+# b3_partitions
+# tool: Python 3.11.11, DuckDB 1.5.3
+# run: 2026-12-12, from a scratch directory, on materials/data (constructed)
+
+delivered daily rows: 9779 in 30 day partitions (smallest 159 rows, largest 452 rows)
+one day (2026-09-15) by event_name, the clustered order:
+  add_to_cart            39
+  begin_checkout         29
+  brew_timer_started     36
+  first_open             31
+  first_visit             5
+  purchase               20
+  reorder_tapped          7
+  session_start         144
+  sign_up                17
+  trial_start             2
+
+revenue tile at 18 months, rung cols  processed   1,564,881,594 B  billed   1493 MB
+revenue tile at 18 months, rung part  processed      18,812,118 B  billed     18 MB
+revenue tile at 18 months, rung clus  processed       3,093,420 B  billed     10 MB

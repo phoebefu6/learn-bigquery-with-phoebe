@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- social:start -->
+<meta name="description" content="Builder session 8 of 8. Six Tea Club queries on a constructed warehouse grown to 18 months, a five-rung ladder from SELECT * to materialized views, three break buttons, an anti-lever and four levers, priced on demand and on editions.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Learn with Phoebe">
+<meta property="og:title" content="The cost and pruning bench - learn bigquery with phoebe">
+<meta property="og:description" content="Builder session 8 of 8. SELECT * costs $175.76 a month on demand; the same six queries, pruned, cost $0.46. Click the rungs to see which fix moved it, then break it on purpose.">
+<meta property="og:url" content="https://phoebefu6.github.io/learn-bigquery-with-phoebe/courses/b8-the-cost-and-pruning-bench.html">
+<meta property="og:image" content="https://phoebefu6.github.io/learn-bigquery-with-phoebe/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="The cost and pruning bench - learn bigquery with phoebe">
+<meta name="twitter:description" content="Builder session 8 of 8. Climb a five-rung cost ladder on a constructed warehouse, then break it on purpose.">
+<meta name="twitter:image" content="https://phoebefu6.github.io/learn-bigquery-with-phoebe/assets/og-cover.png">
+<!-- social:end -->
+<title>Builder session 8 · The cost and pruning bench - learn bigquery with phoebe</title>
+<link rel="stylesheet" href="../assets/style.css?v=1">
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="wrap">
+    <span class="crumb"><a href="../index.html">learn-bigquery-with-phoebe</a> / Builder session 8 of 8</span>
+    <button class="btn" id="toggle-all" type="button">Expand all</button>
+    <button class="btn primary" id="zoom-toggle" type="button">Projector zoom: off</button>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="eyebrow">Learn BigQuery with Phoebe · Builder track · Session 8 of 8</div>
+    <h1>The cost and <span class="accent">pruning bench</span></h1>
+    <p class="sub">The capstone. Six real Tea Club queries, two dashboard tiles, three daily jobs and a weekly model, on Kettle &amp; Co's constructed warehouse grown to 18 months of history. A five-rung ladder from <code>SELECT *</code> to materialized views, priced on demand and on two editions. Then three break buttons, the anti-lever everyone believes, and four levers for history, refresh rate, pricing and storage. Every number on this page is computed by the bench below.</p>
+    <div class="chip-row">
+      <span class="chip level">🔴 Capstone</span>
+      <span class="chip audience">Analysts and analytics engineers</span>
+      <span class="chip audience">A browser; no account</span>
+      <span class="chip time">45 min</span>
+    </div>
+    <div class="agenda">
+      <span class="a1" style="flex:1">0-3 · Welcome</span>
+      <span class="a2" style="flex:2">3-11 · What each rung skips</span>
+      <span class="a3" style="flex:6">11-39 · The bench</span>
+      <span class="a4" style="flex:1">39-45 · Q&amp;A</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="section" id="intro">
+    <div class="section-kicker">
+      <span class="klabel">Part 0</span>
+      <h2>Where we start</h2>
+    </div>
+    <p class="lede">It is eighteen months on at Kettle &amp; Co, a constructed tea brand. The Tea Club app grew, and the warehouse grew faster: the event mart that held 9,122 rows in September 2026 now holds about 50.6 million. The finance partner forwards the month's BigQuery invoice with one line: "Is this going to keep doubling?" The data team of three analysts owns six scheduled queries. Builder sessions 2 to 7 taught each fix one at a time. Tonight they stack, in order, on the same six queries, and the bill is recomputed on every rung.</p>
+
+    <div class="legend">
+      <span class="pill">🎫 Clear all three quiz questions to stamp your passport</span>
+      <span class="pill">Live = presented in the 45 minutes</span>
+      <span class="pill">Self-study = the full depth, after class</span>
+      <span class="pill">★ Build-along = you click every lever</span>
+    </div>
+
+    <div class="callout win">
+      <p><strong>★ What you walk out with tonight.</strong> A cost ladder you can copy onto any warehouse: five named rungs, each one a single fix, each with the bytes it removed. And two sentences for the finance partner: "With every column read, the six queries cost $175.76 a month on demand. With named columns, date filters, clustering and two materialized views they cost $0.46, and the risk is a dashboard tool that wraps the date column in a function, which takes it back to $37.96."</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-1">
+    <div class="section-kicker">
+      <span class="klabel">Part 1 · covers the order of cost fixes</span>
+      <h2>Each rung skips one more kind of data</h2>
+      <span class="tag concept">8 min live</span>
+    </div>
+    <p class="lede">On demand, BigQuery bills the bytes in the columns a query reads, from the partitions and blocks it cannot skip. So every rung is a way to skip something: columns first, because nothing else helps a query that reads all of them; then whole days, through the partition filter; then blocks inside a day, through the cluster filter; then the base table itself, when a materialized view already holds the answer. The order matters because each rung only works on what the one above left.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 380" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A ladder of five rungs for the revenue tile query on 18 months of constructed history. Rung 1 SELECT star reads every column of every day: 5.07 GiB a run. Rung 2 names four columns: 1.46 GiB. Rung 3 adds a partition filter on event_date, so one day of about 550 is read: 18 MB. Rung 4 adds a cluster filter on event_name, so only purchase blocks are read: the 10 MB minimum. Rung 5 reads a materialized view: the 10 MB minimum. Monthly totals for all six queries on demand: 175.76, 65.25, 2.12, 0.46 and 0.46 dollars.">
+        <defs>
+          <filter id="b8Sk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="b8Ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#121317" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .b8H { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b8L { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b8S { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .b8A { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #004A77; }
+          .b8N { font: 800 13px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+        </style>
+
+        <text class="b8H" x="30" y="26">FIVE RUNGS, ONE FIX EACH: THE REVENUE TILE, BILLED PER RUN AT 18 MONTHS</text>
+
+        <g filter="url(#b8Sk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M60 46 L60 330"/>
+          <path d="M100 46 L100 330"/>
+          <rect x="120" y="50" width="440" height="42" rx="8" fill="#FBBC04"/>
+          <rect x="120" y="106" width="440" height="42" rx="8" fill="#DFF3FF"/>
+          <rect x="120" y="162" width="440" height="42" rx="8" fill="#DFF3FF"/>
+          <rect x="120" y="218" width="440" height="42" rx="8" fill="#DFF3FF"/>
+          <rect x="120" y="274" width="440" height="42" rx="8" fill="#00AF57"/>
+          <rect x="620" y="60" width="230" height="250" rx="12" fill="#F1F9FF"/>
+          <path d="M560 71 L614 100" marker-end="url(#b8Ar)"/>
+        </g>
+        <g stroke="#121317" stroke-width="2" stroke-linecap="round">
+          <path d="M60 71 L100 71"/><path d="M60 127 L100 127"/><path d="M60 183 L100 183"/>
+          <path d="M60 239 L100 239"/><path d="M60 295 L100 295"/>
+        </g>
+
+        <text class="b8L" x="134" y="76">1 · SELECT *</text>
+        <text class="b8S" x="250" y="76" style="fill:#121317">all 16 columns, every day</text>
+        <text class="b8N" x="470" y="76">5.07 GiB</text>
+        <text class="b8L" x="134" y="132">2 · Selected columns</text>
+        <text class="b8S" x="290" y="132">4 columns</text>
+        <text class="b8N" x="470" y="132">1.46 GiB</text>
+        <text class="b8L" x="134" y="188">3 · + partition filter</text>
+        <text class="b8S" x="300" y="188">1 day partition</text>
+        <text class="b8N" x="470" y="188">18 MB</text>
+        <text class="b8L" x="134" y="244">4 · + clustered filter</text>
+        <text class="b8S" x="300" y="244">purchase blocks</text>
+        <text class="b8N" x="470" y="244">10 MB</text>
+        <text class="b8L" x="134" y="300">5 · + materialized view</text>
+        <text class="b8S" x="314" y="300" style="fill:#121317">reads the view</text>
+        <text class="b8N" x="470" y="300">10 MB</text>
+
+        <text class="b8A" x="636" y="86">ALL SIX QUERIES, A MONTH</text>
+        <text class="b8A" x="636" y="104">ON DEMAND</text>
+        <text class="b8L" x="636" y="132">1 · $175.76</text>
+        <text class="b8L" x="636" y="160">2 · $65.25</text>
+        <text class="b8L" x="636" y="188">3 · $2.12</text>
+        <text class="b8L" x="636" y="216">4 · $0.46</text>
+        <text class="b8L" x="636" y="244">5 · $0.46</text>
+        <text class="b8S" x="636" y="272">10 MB is the minimum</text>
+        <text class="b8S" x="636" y="288">billed per table referenced</text>
+
+        <text class="b8S" x="30" y="356">Constructed warehouse, 18 months, tile refreshed every 15 minutes. Byte sizes from BigQuery's data type sizes; computed, not measured.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the ladder on constructed tables; every figure is printed by the bench below</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Why each rung is grounded in the docs<span class="mini">5 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p><strong>Columns.</strong> The pricing page bills on demand by bytes processed, and BigQuery reads only the columns a query names. <code>SELECT *</code> names every one. The pricing page adds that you are charged "even if you set an explicit LIMIT on the results", which is the anti-lever below.</p>
+        <p><strong>Partitions.</strong> A filter on the partitioning column lets BigQuery skip whole days. The partitioned-tables query page is direct about the filter's shape: its example <code>WHERE FORMAT_DATE('%Y-%m-%d %H', ts) = '2025-03-28 20'</code> is one of the predicates that "don't prune partitions because they manipulate the partitioning column with unsupported functions".</p>
+        <p><strong>Clusters.</strong> Rows inside a partition are sorted by the clustering columns, so a filter on <code>event_name</code> skips blocks that hold no purchases. The clustered-tables page warns that a dry run cannot see this saving in advance: with clustering "you don't receive an accurate cost estimate before execution".</p>
+        <p><strong>Materialized views.</strong> A view that keeps the daily revenue sum already holds the tile's answer, so the dashboard reads a few rows instead of the event mart. The view's own refreshes are billed too, and the bench adds them to every rung 5 total.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>What the bench is, and what it is not<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>The bench runs in this page on statistics of Kettle &amp; Co's constructed September tables (seed 20261212), scaled up by a fixed growth factor: each month is the one before x 1.5638, so month 18 holds 2,000 x September. Logical bytes follow the documented size of each data type; prices are those on the pricing page as read on 12 December 2026, in its default region, Iowa (us-central1). A Python twin recomputes every figure and the two agree on all 2,156 compared values.</p>
+        <p>It is not BigQuery. Block-level cluster pruning is modelled with 50,000-row blocks, because BigQuery does not publish its block size, and the slot time for editions is our planning model: every scheduled batch holds a 50-slot autoscale block for the 1-minute minimum. The console's dry run and the job's execution details give the real numbers for real tables.</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="section" id="bench">
+    <div class="section-kicker">
+      <span class="klabel">Build-along · the main event</span>
+      <h2>Climb the ladder, pull the levers, then break it</h2>
+      <span class="tag demo">★ 28 min · everyone clicks</span>
+    </div>
+    <p class="lede">The bench opens on rung 5, the fully pruned state. Click rung 1 first to see the bill the finance partner forwarded, then walk down one rung at a time and read the per-query table after each click. The ladder table prints every rung at once, so the rung you select only changes the detail beneath it.</p>
+
+    <div id="bq-bench"></div>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Inside the event mart. Eighteen months of day partitions drawn as a long strip; a partition filter keeps one day and skips the rest. Inside the kept day, rows sorted by event_name into blocks: app_remove, first_open, purchase, screen_view, session_start. A cluster filter on purchase reads only the purchase block. Beside it, the 10 MB minimum that each referenced table bills even when the read is smaller.">
+        <defs>
+          <filter id="b8bSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="6" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="b8bAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#121317" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .b8bH { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b8bL { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b8bS { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .b8bA { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #004A77; }
+          .b8bW { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #FFFFFF; }
+        </style>
+
+        <text class="b8bH" x="30" y="26">WHAT THE PARTITION FILTER AND THE CLUSTER FILTER SKIP</text>
+        <text class="b8bA" x="30" y="56">TEACLUB_MART.EVENTS_FLAT, PARTITIONED BY EVENT_DATE (ABOUT 550 DAYS AT 18 MONTHS)</text>
+
+        <g filter="url(#b8bSk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="70" width="560" height="44" rx="6" fill="#E6EAF0"/>
+          <rect x="520" y="70" width="34" height="44" rx="4" fill="#00639B"/>
+          <path d="M537 118 L470 166" marker-end="url(#b8bAr)"/>
+          <rect x="30" y="170" width="560" height="140" rx="10" fill="#F1F9FF"/>
+          <rect x="50" y="200" width="96" height="90" rx="6" fill="#E6EAF0"/>
+          <rect x="156" y="200" width="96" height="90" rx="6" fill="#E6EAF0"/>
+          <rect x="262" y="200" width="96" height="90" rx="6" fill="#7FCFFF"/>
+          <rect x="368" y="200" width="96" height="90" rx="6" fill="#E6EAF0"/>
+          <rect x="474" y="200" width="96" height="90" rx="6" fill="#E6EAF0"/>
+          <rect x="630" y="70" width="220" height="240" rx="12" fill="#FEF7E0"/>
+        </g>
+        <g stroke="#C4C7C5" stroke-width="1.5">
+          <path d="M70 76 L70 108"/><path d="M110 76 L110 108"/><path d="M150 76 L150 108"/><path d="M190 76 L190 108"/>
+          <path d="M230 76 L230 108"/><path d="M270 76 L270 108"/><path d="M310 76 L310 108"/><path d="M350 76 L350 108"/>
+          <path d="M390 76 L390 108"/><path d="M430 76 L430 108"/><path d="M470 76 L470 108"/>
+        </g>
+
+        <text class="b8bS" x="44" y="132">skipped: every other day</text>
+        <text class="b8bW" x="524" y="96">1 day</text>
+        <text class="b8bA" x="50" y="190">INSIDE THE KEPT DAY: ROWS SORTED BY EVENT_NAME INTO BLOCKS (MODELLED)</text>
+        <text class="b8bS" x="58" y="222">app_remove</text>
+        <text class="b8bS" x="164" y="222">first_open</text>
+        <text class="b8bL" x="270" y="222">purchase</text>
+        <text class="b8bS" x="270" y="240" style="fill:#121317">read</text>
+        <text class="b8bS" x="376" y="222">screen_view</text>
+        <text class="b8bS" x="482" y="222">session_start</text>
+        <text class="b8bS" x="58" y="240">skipped</text>
+        <text class="b8bS" x="164" y="240">skipped</text>
+        <text class="b8bS" x="376" y="240">skipped</text>
+        <text class="b8bS" x="482" y="240">skipped</text>
+
+        <text class="b8bA" x="646" y="96">WHAT GETS BILLED</text>
+        <text class="b8bL" x="646" y="122">Rung 2: 1.46 GiB</text>
+        <text class="b8bS" x="646" y="138">4 columns, every day</text>
+        <text class="b8bL" x="646" y="166">Rung 3: 18 MB</text>
+        <text class="b8bS" x="646" y="182">4 columns, one day</text>
+        <text class="b8bL" x="646" y="210">Rung 4: 10 MB</text>
+        <text class="b8bS" x="646" y="226">read is smaller, but each</text>
+        <text class="b8bS" x="646" y="242">referenced table bills</text>
+        <text class="b8bS" x="646" y="258">at least 10 MB</text>
+        <text class="b8bS" x="646" y="290">Block size is our model.</text>
+
+        <text class="b8bS" x="30" y="340">Partition pruning is documented; block-level pruning inside a partition is modelled with 50,000-row blocks.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the partition filter skips days; the cluster filter skips blocks inside the day; the 10 MB minimum sets the floor</figcaption>
+    </figure>
+
+    <div class="steps">
+      <div class="step">
+        <p><strong>Click rung 1, SELECT *.</strong> The ladder's first row reads 29.034 TiB a month and $175.76 on demand. The per-query table shows why: the revenue tile reads 5.07 GiB on every one of its 2,880 runs, and the nested event flatten reads 12.20 GiB a day because it pulls every leaf of every row.</p>
+        <div class="prompt-box good"><span class="label">★ Ladder for all six queries, a month (computed on constructed tables)</span>Rung                      Query TiB    On-demand   Standard   Enterprise
+1. SELECT *                29.034 TiB    $175.76     $97.29     $145.86
+2. Selected columns        11.367 TiB     $65.25     $97.29     $145.86
+3. + partition filter       1.265 TiB      $2.12     $97.29     $145.86
+4. + clustered filter       0.923 TiB      $0.46     $97.29     $145.86
+5. + materialized view      0.735 TiB      $0.46     $97.29     $145.86</div>
+      </div>
+      <div class="step">
+        <p><strong>Click rung 2, selected columns.</strong> The tile falls to 1.46 GiB a run and the month to $65.25. Nothing else changed: same rows, same days, four columns instead of sixteen.</p>
+      </div>
+      <div class="step">
+        <p><strong>Click rung 3 and watch the dashboards.</strong> The tile reads 18 MB, one day of four columns. The weekly cohort falls from 2.51 GiB to 433 MB, because it needs 14 days, not 550. The month drops to $2.12. This is the largest single step on the ladder.</p>
+        <div class="prompt-box good"><span class="label">★ The tile at rung 3 (the shape; the bench prints the bytes)</span>SELECT platform, SUM(value_gbp) AS revenue_gbp
+FROM `kettle-teaclub-prod.teaclub_mart.events_flat`
+WHERE event_date = DATE_SUB(CURRENT_DATE('Europe/London'), INTERVAL 1 DAY)
+  AND event_name = 'purchase'
+GROUP BY platform</div>
+      </div>
+      <div class="step">
+        <p><strong>Click rung 4.</strong> The cluster filter on <code>event_name</code> takes the tile to the 10 MB minimum and the customer join from 616 MB to 189 MB. The month is $0.46, and most of it is no longer queries at all: storage is $0.16 and the weekly model's training bytes $0.30.</p>
+      </div>
+      <div class="step">
+        <p><strong>Click rung 5.</strong> On-demand stays at $0.46, but query bytes fall again, from 0.923 to 0.735 TiB a month, refreshes included: the cohort reads 247 MB and campaign ROAS 37 MB from their views. Inside the free 1 TiB, fewer bytes do not change the bill yet; they are headroom for next year's growth.</p>
+      </div>
+      <div class="step">
+        <p><strong>Switch Pricing to Standard edition.</strong> Every rung reads $97.29. Capacity follows the clock, not the bytes: each scheduled batch holds a 50-slot block for at least a minute, however little it reads. Then set Dashboard refresh to every 5 minutes: Standard becomes $289.29, because the clock ran three times as often.</p>
+      </div>
+      <div class="step">
+        <p><strong>Back to on-demand, pull the levers one at a time.</strong> Each lever below is read on rung 1 and on rung 5, so the cost of a habit and the cost of the same habit on a pruned warehouse sit side by side.</p>
+        <div class="prompt-box good"><span class="label">★ What each lever does, on demand (computed)</span>Dashboard every 5 minutes      SELECT * $531.92    rung 5 $7.62
+Dashboard every hour           SELECT *  $42.20    rung 5 $0.46
+Dashboard once a day           SELECT *   $0.55    rung 5 $0.46
+12 months of history           SELECT *   $6.17    rung 5 $0.03
+Full rebuild every night                           rung 5 $0.49</div>
+      </div>
+      <div class="step">
+        <p><strong>Press each break button on rung 5, one at a time.</strong> Each one undoes a single rule, and the note under the buttons counts how many results it changes.</p>
+        <div class="prompt-box good"><span class="label">★ What each break does on rung 5</span>Drop the partition filter                 $0.46 becomes $38.93   (17 results change)
+Wrap the partition column in a function   $0.46 becomes $37.96   (8 results change)
+SELECT * on the nested events table       $0.46 stays $0.46      (4 results change; flatten 60 MB becomes 151 MB a run)</div>
+      </div>
+      <div class="step">
+        <p><strong>Press the anti-lever last: "LIMIT 10 makes it cheap".</strong> The tile shows 10 rows and still bills 1.46 GiB a run, $0.0089, the same as rung 2 without the LIMIT. LIMIT cuts what you see, not what BigQuery reads.</p>
+      </div>
+    </div>
+
+    <div class="prompt-box bad"><span class="label">✗ The query behind the forwarded invoice</span>SELECT *
+FROM `kettle-teaclub-prod.teaclub_mart.events_flat`
+WHERE FORMAT_DATE('%Y-%m-%d', event_date) = '2028-02-14'   -- the function hides the partition column
+LIMIT 10;                                                  -- 10 rows on screen, every column of every day billed</div>
+
+    <div class="callout tip">
+      <p><strong>Write the rung beside the bill.</strong> "$0.46 a month: named columns, date and cluster filters, two materialized views, refreshed every 15 minutes, 18 months of history" is a number someone can defend. "$0.46 a month" is a number the next dashboard tool can quietly undo.</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-2">
+    <div class="section-kicker">
+      <span class="klabel">Part 2 · covers the breaks and what the bench cannot see</span>
+      <h2>Reading the bench honestly</h2>
+      <span class="tag concept">self-study</span>
+    </div>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Three ways back up the ladder. Dropping the partition filter reads every day again: 0.46 dollars becomes 38.93 dollars a month. Wrapping the partition column in FORMAT_DATE hides it from partition pruning, but the cluster filter still skips blocks: 37.96 dollars. SELECT star on the nested events table reads every nested leaf: the flatten job goes from 60 MB to 151 MB a run, still inside the free tebibyte, so the bill stays 0.46 dollars.">
+        <defs>
+          <filter id="b8cSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="8" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="b8cAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#991B1B" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .b8cH { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b8cL { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b8cS { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .b8cR { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #991B1B; }
+          .b8cN { font: 800 13px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+        </style>
+
+        <text class="b8cH" x="30" y="26">THREE WAYS BACK UP THE LADDER, EACH FROM RUNG 5 ($0.46 A MONTH)</text>
+
+        <g filter="url(#b8cSk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="50" width="260" height="220" rx="12" fill="#FEF2F2" stroke="#991B1B"/>
+          <rect x="310" y="50" width="260" height="220" rx="12" fill="#FEF2F2" stroke="#991B1B"/>
+          <rect x="590" y="50" width="260" height="220" rx="12" fill="#FEF7E0"/>
+        </g>
+        <g fill="none" stroke="#991B1B" stroke-width="2" stroke-linecap="round">
+          <path d="M160 196 L160 150" marker-end="url(#b8cAr)"/>
+          <path d="M440 196 L440 150" marker-end="url(#b8cAr)"/>
+        </g>
+
+        <text class="b8cR" x="46" y="76">DROP THE PARTITION FILTER</text>
+        <text class="b8cS" x="46" y="98">every day of history is read</text>
+        <text class="b8cS" x="46" y="114">again, by every query</text>
+        <text class="b8cN" x="46" y="140">$38.93 a month</text>
+        <text class="b8cS" x="46" y="222">17 results change</text>
+        <text class="b8cS" x="46" y="238">7.156 TiB of queries a month</text>
+
+        <text class="b8cR" x="326" y="76">WRAP THE PARTITION COLUMN</text>
+        <text class="b8cS" x="326" y="98">FORMAT_DATE(...) = '2028-02-14'</text>
+        <text class="b8cS" x="326" y="114">does not prune partitions</text>
+        <text class="b8cN" x="326" y="140">$37.96 a month</text>
+        <text class="b8cS" x="326" y="222">clusters still skip blocks</text>
+        <text class="b8cS" x="326" y="238">8 results change</text>
+
+        <text class="b8cR" x="606" y="76">SELECT * ON NESTED EVENTS</text>
+        <text class="b8cS" x="606" y="98">flatten reads every leaf</text>
+        <text class="b8cL" x="606" y="124">60 MB to 151 MB a run</text>
+        <text class="b8cN" x="606" y="150">still $0.46</text>
+        <text class="b8cS" x="606" y="222">inside the free 1 TiB</text>
+        <text class="b8cS" x="606" y="238">until the warehouse grows</text>
+
+        <text class="b8cS" x="30" y="304">Computed by the bench on constructed tables; a break that does not move the bill today still moves the bytes.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the costly breaks are the ones that touch the partition column; the cheap one is a bill waiting to happen</figcaption>
+    </figure>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Why the wrapped date costs almost as much as no date<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>The partitioned-tables query page shows a <code>FORMAT_DATE</code> filter among the predicates that "don't prune partitions because they manipulate the partitioning column with unsupported functions". Dashboard tools often write their own date filter this way, so the analyst's query looks filtered and is not. On the bench the wrapped filter costs $37.96 against $38.93 for no filter at all: the small difference is the cluster filter, which still skips blocks inside each day. Check the SQL the tool really sends, in the job history, before you trust its filter.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>The dry run, the bench and the invoice<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Three numbers answer three questions. The console's dry run estimates bytes before a query runs; on a clustered table it is an upper bound, because the clustered-tables page says "you don't receive an accurate cost estimate before execution". The job's own record, in <code>INFORMATION_SCHEMA.JOBS</code>, gives <code>total_bytes_billed</code> after it ran. The invoice adds the free tier and storage. The bench imitates all three on constructed tables; on your warehouse, trust the job record.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>When capacity pricing is the right call<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>On the bench, Standard edition costs more than on-demand from rung 2 down, because six small scheduled jobs inside the free tebibyte are cheap per byte and expensive per minute. The balance flips when the bytes are large and steady: a warehouse many times Kettle's, or a team that cannot prune. Two constraints come with the edition: the BigQuery ML page says it "isn't available in the Standard edition", and the materialized views page lists Standard as not supported. On the bench, Standard is priced as if those queries ran anyway; in reality rung 5 and the weekly model need Enterprise.</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="section" id="demo-1">
+    <div class="section-kicker">
+      <span class="klabel">Build-along</span>
+      <h2>The cost runbook</h2>
+      <span class="tag demo">★ after the bench</span>
+    </div>
+    <p class="lede">Turn tonight's clicks into a one-page runbook for the six queries: the rung each one sits on, the one rule that keeps it there, and the check that catches a break.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The cost runbook as a grid. Rows: revenue tile, weekly cohort, campaign ROAS, nested flatten, customer join, reorder model. Columns: rung today, the rule that keeps it there, the check that catches a break. The tile and cohort sit on rung 5 through materialized views; the flatten, join and model on rung 4 or 3; the check for every row is a weekly look at total_bytes_billed in the job log.">
+        <defs>
+          <filter id="b8dSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="12" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+        </defs>
+        <style>
+          .b8dH { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b8dL { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b8dS { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .b8dW { font: 700 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #FFFFFF; }
+        </style>
+
+        <text class="b8dH" x="30" y="26">ONE ROW PER QUERY: WHERE IT SITS, WHAT KEEPS IT THERE, WHAT CATCHES A BREAK</text>
+
+        <g filter="url(#b8dSk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="44" width="200" height="34" rx="8" fill="#00639B"/>
+          <rect x="240" y="44" width="150" height="34" rx="8" fill="#00639B"/>
+          <rect x="400" y="44" width="230" height="34" rx="8" fill="#00639B"/>
+          <rect x="640" y="44" width="210" height="34" rx="8" fill="#00639B"/>
+          <rect x="30" y="88" width="820" height="194" rx="8" fill="#F1F9FF"/>
+        </g>
+
+        <text class="b8dW" x="44" y="66">Query</text>
+        <text class="b8dW" x="254" y="66">Rung today</text>
+        <text class="b8dW" x="414" y="66">The rule</text>
+        <text class="b8dW" x="654" y="66">The check</text>
+
+        <text class="b8dL" x="44" y="114">Revenue tile</text>
+        <text class="b8dS" x="254" y="114">5 · view</text>
+        <text class="b8dS" x="414" y="114">read mv_daily_revenue</text>
+        <text class="b8dS" x="654" y="114">bytes per run under 20 MB</text>
+        <text class="b8dL" x="44" y="144">Weekly cohort</text>
+        <text class="b8dS" x="254" y="144">5 · view</text>
+        <text class="b8dS" x="414" y="144">read mv_user_day</text>
+        <text class="b8dS" x="654" y="144">no FORMAT_DATE on dates</text>
+        <text class="b8dL" x="44" y="174">Campaign ROAS</text>
+        <text class="b8dS" x="254" y="174">5 · view</text>
+        <text class="b8dS" x="414" y="174">read mv_campaign_daily</text>
+        <text class="b8dS" x="654" y="174">weekly job log review</text>
+        <text class="b8dL" x="44" y="204">Nested flatten</text>
+        <text class="b8dS" x="254" y="204">3 · one day</text>
+        <text class="b8dS" x="414" y="204">name the four params</text>
+        <text class="b8dS" x="654" y="204">no SELECT * on events_*</text>
+        <text class="b8dL" x="44" y="234">Customer join</text>
+        <text class="b8dS" x="254" y="234">4 · clustered</text>
+        <text class="b8dS" x="414" y="234">30 days, event_name filter</text>
+        <text class="b8dS" x="654" y="234">maximum bytes billed set</text>
+        <text class="b8dL" x="44" y="264">Reorder model</text>
+        <text class="b8dS" x="254" y="264">2 · columns</text>
+        <text class="b8dS" x="414" y="264">weekly, eleven columns</text>
+        <text class="b8dS" x="654" y="264">training bytes in the log</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - a rung is only kept if someone writes down the rule and checks it weekly</figcaption>
+    </figure>
+
+    <div class="steps">
+      <div class="step">
+        <p><strong>List your scheduled queries.</strong> Name, schedule, and the tables each reads. Kettle's six are in the bench's per-query table.</p>
+      </div>
+      <div class="step">
+        <p><strong>Place each query on a rung.</strong> Does it name columns? Filter the partition column with a constant? Filter a clustering column? Could a materialized view hold the answer?</p>
+      </div>
+      <div class="step">
+        <p><strong>Write one rule and one check per query.</strong> The check reads the job log, not the dashboard.</p>
+        <div class="prompt-box good"><span class="label">Shown, from the BigQuery docs (the shape of a weekly job-log check; region and dates are yours)</span>SELECT user_email, query, total_bytes_billed
+FROM `region-eu`.INFORMATION_SCHEMA.JOBS
+WHERE creation_time >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 7 DAY)
+  AND job_type = 'QUERY'
+ORDER BY total_bytes_billed DESC
+LIMIT 10</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="exercise">
+    <div class="section-kicker">
+      <span class="klabel">Homework</span>
+      <h2>After the last session</h2>
+      <span class="tag exercise">45 min</span>
+    </div>
+    <ol>
+      <li><strong>Write your own ladder.</strong> Five rungs for your most frequent query, with the SQL change that makes each step.</li>
+      <li><strong>Find one wrapped date.</strong> Search your job history for <code>FORMAT_DATE</code>, <code>CAST</code> or <code>EXTRACT</code> applied to a partition column in a <code>WHERE</code> clause.</li>
+      <li><strong>Price one habit.</strong> Pick the dashboard with the shortest refresh. Halve its frequency on the bench at your closest rung, and write the difference beside the tile.</li>
+      <li><strong>Fill the runbook.</strong> One row per scheduled query; one owner per row.</li>
+    </ol>
+  </section>
+
+  <section class="section" id="quiz">
+    <div class="section-kicker">
+      <span class="klabel">Check yourself</span>
+      <h2>Three questions</h2>
+    </div>
+    <p>Clear all three and builder session 8 gets stamped in your passport.</p>
+
+    <div class="quiz-q" data-answer="1">
+      <p class="qtext">1 · On the bench, which single rung takes the six queries from $65.25 to $2.12 a month on demand?</p>
+      <button class="qopt" type="button">A · Selected columns</button>
+      <button class="qopt" type="button">B · + partition filter</button>
+      <button class="qopt" type="button">C · + clustered filter</button>
+      <button class="qopt" type="button">D · + materialized view</button>
+      <p class="qwhy">The date filter lets BigQuery skip every day partition the query does not need: the tile reads one day of about 550, so 1.46 GiB a run becomes 18 MB.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="3">
+      <p class="qtext">2 · An analyst adds <code>LIMIT 10</code> to the revenue tile at rung 2. What does the bench bill per run?</p>
+      <button class="qopt" type="button">A · About 1/10 of a page of data, close to zero</button>
+      <button class="qopt" type="button">B · The 10 MB minimum</button>
+      <button class="qopt" type="button">C · Nothing, because preview rows are free</button>
+      <button class="qopt" type="button">D · 1.46 GiB, the same as without LIMIT</button>
+      <p class="qwhy">The pricing page says you are charged "even if you set an explicit LIMIT on the results". LIMIT trims the rows returned after the columns are read.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="0">
+      <p class="qtext">3 · On rung 5, the dashboard tool rewrites the date filter as <code>FORMAT_DATE('%Y-%m-%d', event_date) = '2028-02-14'</code>. Why does the bill rise from $0.46 to $37.96 and not to $38.93?</p>
+      <button class="qopt" type="button">A · The partition filter is lost, but the cluster filter still skips blocks inside each day</button>
+      <button class="qopt" type="button">B · FORMAT_DATE is cheaper to compute than no filter</button>
+      <button class="qopt" type="button">C · The materialized views still answer every query</button>
+      <button class="qopt" type="button">D · The free tier absorbs the difference</button>
+      <p class="qwhy"><code>FORMAT_DATE</code> on the partition column means the filter does not prune partitions, so every day is read again. The <code>event_name</code> cluster filter still prunes blocks, which is the gap between the two breaks.</p>
+    </div>
+
+    <p class="quiz-score"></p>
+  </section>
+
+  <section class="section" id="official">
+    <div class="section-kicker">
+      <span class="klabel">Sources covered</span>
+      <h2>What this session teaches, and where it came from</h2>
+    </div>
+    <div class="covered">
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">On-demand per TiB, free TiB, 10 MB minimum, LIMIT, editions per slot-hour, storage prices, CREATE MODEL price</span><span class="note">BigQuery pricing, cloud.google.com/bigquery/pricing, read 12 December 2026 (default region Iowa, us-central1)</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Logical size of each data type</span><span class="note">Data types, cloud.google.com/bigquery/docs/reference/standard-sql/data-types, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Partition filters and the functions that force a full scan</span><span class="note">Query partitioned tables, cloud.google.com/bigquery/docs/querying-partitioned-tables, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Cluster pruning and the dry-run estimate</span><span class="note">Introduction to clustered tables, cloud.google.com/bigquery/docs/clustered-tables, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Materialized views and their refresh; not in Standard edition</span><span class="note">Introduction to materialized views, cloud.google.com/bigquery/docs/materialized-views-intro, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Autoscaling in multiples of 50 slots; 1-minute minimum</span><span class="note">Understand slots and slot autoscaling, cloud.google.com/bigquery/docs/slots-autoscaling-intro; BigQuery pricing, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name"><code>INFORMATION_SCHEMA.JOBS</code> and <code>total_bytes_billed</code></span><span class="note">JOBS view, cloud.google.com/bigquery/docs/information-schema-jobs, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">Block-level cluster pruning (50,000-row blocks) and slot time for editions</span><span class="note">Our models, stated under the bench; BigQuery does not publish its block size or a slot formula</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">Every table, row and dollar on the bench</span><span class="note">Constructed for Kettle &amp; Co with a fixed seed; recomputed by a Python twin that agrees on all 2,156 compared values</span></div>
+    </div>
+    <p class="mono" style="margin-top:14px">Every fact on this page, and its verification tier, is recorded in the course's source map.</p>
+  </section>
+
+  <section class="cheat" id="cheatsheet">
+    <h3>Builder session 8 cheat sheet <span>· pin this</span></h3>
+    <div class="grid-2">
+      <div class="cheat-item"><b>The order</b><span>Columns, partition filter, cluster filter, materialized view. Each rung keeps the fixes above it.</span></div>
+      <div class="cheat-item"><b>Biggest step</b><span>The partition filter: $65.25 to $2.12 a month on the bench (constructed).</span></div>
+      <div class="cheat-item"><b>LIMIT</b><span>Cuts rows shown, not bytes billed. 10 rows, 1.46 GiB.</span></div>
+      <div class="cheat-item"><b>Wrapped dates</b><span>FORMAT_DATE on the partition column stops pruning. $0.46 becomes $37.96.</span></div>
+      <div class="cheat-item"><b>Capacity</b><span>Follows the clock: $97.29 on every rung; $289.29 at a 5-minute refresh.</span></div>
+      <div class="cheat-item"><b>The floor</b><span>At least 10 MB per table referenced and per query.</span></div>
+    </div>
+  </section>
+
+  <div class="callout next">
+    <span class="nx-pill">Where next</span>
+    <p>That is the Builder track. The Leader track turns the same numbers into decisions: leader session 6, running it well, sets the fences (maximum bytes billed, custom quotas, the weekly job log) that keep a warehouse on the rung you climbed tonight.</p>
+  </div>
+
+  <footer class="pagefoot">
+    <span>Builder session 8 of 8 · learn-bigquery-with-phoebe · by Phoebe Fu &nbsp;·&nbsp; 📚 <a href="https://phoebefu6.github.io/learn-with-phoebe/">Learn with Phoebe ↗</a></span>
+    <span><a href="b7-bigquery-ml.html">← Previous: BigQuery ML</a> &nbsp;·&nbsp; <a href="../index.html">Course home →</a></span>
+  </footer>
+
+</main>
+
+<script src="../assets/bigquery-bench-data.js?v=3"></script>
+<script src="../assets/bigquery-bench.js?v=4"></script>
+<script src="../assets/app.js?v=1"></script>
+</body>
+</html>

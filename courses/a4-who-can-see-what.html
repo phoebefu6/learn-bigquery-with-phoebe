@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- social:start -->
+<meta name="description" content="Leader session 4 of 6. Who can see what in BigQuery: IAM grants on projects, datasets, tables and views, authorized views, row access policies and policy tags, drawn as one access matrix.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Learn with Phoebe">
+<meta property="og:title" content="Who can see what - learn bigquery with phoebe">
+<meta property="og:description" content="Leader session 4 of 6. Two grants to read a table, a view that shares the answer and not the table, and one table cut into different slices for different readers.">
+<meta property="og:url" content="https://phoebefu6.github.io/learn-bigquery-with-phoebe/courses/a4-who-can-see-what.html">
+<meta property="og:image" content="https://phoebefu6.github.io/learn-bigquery-with-phoebe/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Who can see what - learn bigquery with phoebe">
+<meta name="twitter:description" content="Leader session 4 of 6. IAM, authorized views, row-level and column-level security, as one access matrix.">
+<meta name="twitter:image" content="https://phoebefu6.github.io/learn-bigquery-with-phoebe/assets/og-cover.png">
+<!-- social:end -->
+<title>Leader session 4 · Who can see what - learn bigquery with phoebe</title>
+<link rel="stylesheet" href="../assets/style.css?v=1">
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="wrap">
+    <span class="crumb"><a href="../index.html">learn-bigquery-with-phoebe</a> / Leader session 4 of 6</span>
+    <button class="btn" id="toggle-all" type="button">Expand all</button>
+    <button class="btn primary" id="zoom-toggle" type="button">Projector zoom: off</button>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="eyebrow">Learn BigQuery with Phoebe · Leader track · Session 4 of 6</div>
+    <h1>Who can <span class="accent">see</span> what</h1>
+    <p class="sub">Three sources now land in one BigQuery project, and six kinds of people want to read them. Access in BigQuery is granted on a box and inherited by everything inside it; a view can share an answer without sharing the table behind it; and one table can show different rows and different columns to different readers. Tonight we draw all three, then fill Kettle &amp; Co's constructed access matrix, one cell at a time.</p>
+    <div class="chip-row">
+      <span class="chip level">🟡 Intermediate</span>
+      <span class="chip audience">Data, analytics and security leaders</span>
+      <span class="chip audience">No code, no account</span>
+      <span class="chip time">45 min</span>
+    </div>
+    <div class="agenda">
+      <span class="a1" style="flex:1">0-3 · Welcome</span>
+      <span class="a2" style="flex:4">3-18 · Grants, views, rows and columns</span>
+      <span class="a3" style="flex:5">18-40 · Build-along: the access matrix</span>
+      <span class="a4" style="flex:1">40-45 · Q&amp;A</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="section" id="intro">
+    <div class="section-kicker">
+      <span class="klabel">Part 0</span>
+      <h2>Where we start</h2>
+    </div>
+    <p class="lede">Kettle &amp; Co, the constructed tea brand behind the Tea Club app, keeps four datasets in the project <code>kettle-teaclub-prod</code>: the Firebase export in <code>analytics_412000042</code>, AppsFlyer data in <code>appsflyer_raw</code>, orders and customers in <code>kettle_ops</code>, and the data team's tables in <code>teaclub_mart</code>. Now the readers queue up: the data team of three analysts, the marketing lead, the finance partner, the mobile developer, the backend developer, and a new one, the Japan launch agency (constructed), which may see Japanese orders and nothing else. "Can you just give them access?" is the question. Tonight a leader learns to answer "access to what, exactly?"</p>
+
+    <div class="legend">
+      <span class="pill">🎫 Clear all three quiz questions to stamp your passport</span>
+      <span class="pill">Live = presented in the 45 minutes</span>
+      <span class="pill">Self-study = the full depth, after class</span>
+      <span class="pill">★ Build-along = you make the artifact</span>
+    </div>
+
+    <div class="callout win">
+      <p><strong>★ What you walk out with tonight.</strong> The Tea Club access matrix: six principals down the side, four datasets across the top, and in every cell a role, a view, a policy or the word "none". Two narrowings are drawn in: an authorized view for the marketing lead, and a row policy plus a policy tag for the Japan launch agency. It carries a review date and one owner. Plus one sentence for anyone who asks for "access": reading a table takes two grants, and anything wider than that has to be argued for.</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-1">
+    <div class="section-kicker">
+      <span class="klabel">Part 1 · covers IAM on datasets, tables and views</span>
+      <h2>Access is granted on the box, and inherited inside it</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">BigQuery uses Google Cloud's Identity and Access Management (IAM); the basics of principals, roles and the resource hierarchy are taught in <a href="https://phoebefu6.github.io/learn-gcp-with-phoebe/">learn-gcp-with-phoebe ↗</a>. Our side is what BigQuery adds. On its resources "you can view, grant, and revoke access controls for datasets, tables, views, and routines", and grants flow downwards: "The table or view also inherits access controls specified at the dataset level and higher." So the size of the box you grant on decides how much someone can read.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 372" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The project kettle-teaclub-prod contains four datasets: analytics_412000042 owned by the mobile developer, appsflyer_raw owned by the marketing lead, kettle_ops owned by the backend developer, and teaclub_mart owned by the data team. On the project sits roles/bigquery.jobUser, which lets a principal run query jobs. On kettle_ops sits roles/bigquery.dataViewer for the data team, and an arrow shows the customers and orders tables inheriting it. Reading a table takes both grants.">
+        <defs>
+          <filter id="a4Sk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="a4Ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#121317" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .a4H { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .a4L { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .a4S { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .a4A { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #004A77; }
+          .a4N { font: 400 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .a4W { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #FFFFFF; }
+        </style>
+
+        <text class="a4H" x="30" y="26">ACCESS IS GRANTED ON THE BOX AND INHERITED INSIDE IT</text>
+
+        <g filter="url(#a4Sk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="44" width="820" height="266" rx="16" fill="#F1F9FF"/>
+          <rect x="560" y="54" width="270" height="28" rx="8" fill="#FBBC04"/>
+          <rect x="50" y="96" width="185" height="200" rx="12" fill="#FFFFFF"/>
+          <rect x="248" y="96" width="185" height="200" rx="12" fill="#FFFFFF"/>
+          <rect x="446" y="96" width="185" height="200" rx="12" fill="#DFF3FF"/>
+          <rect x="644" y="96" width="185" height="200" rx="12" fill="#FFFFFF"/>
+          <rect x="60" y="132" width="165" height="26" rx="6" fill="#C2E7FF"/>
+          <rect x="258" y="132" width="165" height="26" rx="6" fill="#C2E7FF"/>
+          <rect x="456" y="132" width="165" height="26" rx="6" fill="#C2E7FF"/>
+          <rect x="654" y="132" width="165" height="26" rx="6" fill="#C2E7FF"/>
+          <rect x="456" y="164" width="165" height="26" rx="6" fill="#00639B"/>
+          <rect x="62" y="214" width="161" height="30" rx="6" fill="#F1F9FF"/>
+          <rect x="62" y="254" width="161" height="30" rx="6" fill="#F1F9FF"/>
+          <rect x="260" y="214" width="161" height="30" rx="6" fill="#F1F9FF"/>
+          <rect x="260" y="254" width="161" height="30" rx="6" fill="#F1F9FF"/>
+          <rect x="458" y="214" width="161" height="30" rx="6" fill="#FFFFFF"/>
+          <rect x="458" y="254" width="161" height="30" rx="6" fill="#FFFFFF"/>
+          <rect x="656" y="214" width="161" height="30" rx="6" fill="#F1F9FF"/>
+          <rect x="656" y="254" width="161" height="30" rx="6" fill="#F1F9FF"/>
+          <path d="M538 192 L538 210" marker-end="url(#a4Ar)"/>
+        </g>
+
+        <text class="a4A" x="50" y="72">PROJECT kettle-teaclub-prod (constructed)</text>
+        <text class="a4S" x="572" y="73" style="fill:#121317">jobUser on the project: may run jobs</text>
+
+        <text class="a4L" x="62" y="120">analytics_412000042</text>
+        <text class="a4S" x="70" y="150" style="fill:#121317">dataOwner: mobile dev</text>
+        <text class="a4L" x="74" y="234">events_20260901</text>
+        <text class="a4S" x="74" y="274">+ 29 more days</text>
+
+        <text class="a4L" x="260" y="120">appsflyer_raw</text>
+        <text class="a4S" x="268" y="150" style="fill:#121317">dataOwner: marketing</text>
+        <text class="a4L" x="272" y="234">installs</text>
+        <text class="a4L" x="272" y="274">cost</text>
+
+        <text class="a4L" x="458" y="120">kettle_ops</text>
+        <text class="a4S" x="466" y="150" style="fill:#121317">dataOwner: backend dev</text>
+        <text class="a4W" x="466" y="182">dataViewer: data team</text>
+        <text class="a4S" x="546" y="206">inherited</text>
+        <text class="a4L" x="470" y="234">customers</text>
+        <text class="a4L" x="470" y="274">orders</text>
+
+        <text class="a4L" x="656" y="120">teaclub_mart</text>
+        <text class="a4S" x="664" y="150" style="fill:#121317">dataOwner: data team</text>
+        <text class="a4L" x="668" y="234">events_flat</text>
+        <text class="a4L" x="668" y="274">customer + views</text>
+
+        <text class="a4N" x="30" y="334">Reading one table takes two grants: jobUser on the project (run the job), dataViewer on the dataset (read).</text>
+        <text class="a4N" x="30" y="354">Tables and views inherit the dataset's grants. Models cannot be granted one by one.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the box you grant on is the box someone can read; everything inside it comes along</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Two grants to read one table<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>The authorized views page spells out the pair a reader needs. First, "<code>roles/bigquery.jobUser</code> (or <code>roles/bigquery.user</code>)" on the project where the query job runs. The roles page describes BigQuery Job User as: "Provides permissions to run jobs, including queries, within the project." and adds "This role can only be granted on Resource Manager resources (projects, folders, and organizations)." Second, <code>roles/bigquery.dataViewer</code> on the dataset, which lets the reader "Get (query), replicate, and export table data and create snapshots." One without the other gets nobody anywhere: permission to run a job with nothing to read, or data with no way to query it.</p>
+        <p>The wider roles, one line each, as the roles page words them:</p>
+        <ul>
+          <li><strong>BigQuery Data Editor</strong> (<code>roles/bigquery.dataEditor</code>): "Create, update, get, list, and delete the dataset's tables and views."</li>
+          <li><strong>BigQuery Data Owner</strong> (<code>roles/bigquery.dataOwner</code>): "All permissions for the dataset and for all of the resources within the dataset".</li>
+          <li><strong>BigQuery Admin</strong> (<code>roles/bigquery.admin</code>): "Provides permissions to manage all resources within the project." The page notes "BigQuery Admin is typically granted at the project level."</li>
+        </ul>
+        <p>A leader's rule of thumb follows from the inheritance line: grant reading on the smallest box that answers the question, and keep the owner roles for the one role that owns each dataset.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>What cannot be granted, and what a grant looks like<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Not everything in a dataset has its own lock. The IAM page says: "Although models are also dataset-level resources, you can't grant access to individual models using Identity and Access Management (IAM) roles." So Kettle's <code>reorder_model</code> in <code>teaclub_mart</code> is readable by whoever can read <code>teaclub_mart</code>; if a model needs a tighter audience, it needs its own dataset.</p>
+        <p>Grants can be made in the console, with the command line, or in SQL. The SQL form reads like a sentence, which is why it is worth one look even on a no-code track. This is the documentation's own example, unchanged:</p>
+        <div class="prompt-box good"><span class="label">★ Shown, from the BigQuery docs (read-only illustration)</span>GRANT `roles/bigquery.dataViewer` ON SCHEMA `myProject`.myDataset
+TO "user:user@example.com", "user:user2@example.com"</div>
+        <p>For a single table or view the same page lists <code>TABLE</code>, <code>VIEW</code>, <code>MATERIALIZED VIEW</code> and <code>EXTERNAL TABLE</code> as the resource types a grant can name. The older dataset basic roles still exist underneath: <code>READER</code> "Can read, query, copy or export tables in the dataset."</p>
+        <p>Whether IAM grants on datasets and tables work in the no-card sandbox: the documentation read does not say.</p>
+      </div>
+    </details>
+
+    <div class="callout example">
+      <span class="ex-pill">Real world</span>
+      <p><strong>The finance partner who could read every event.</strong> A constructed scene at Kettle: in a hurry before a board pack, someone granted the finance partner <code>roles/bigquery.dataViewer</code> on the project instead of on <code>teaclub_mart</code>. Inheritance did the rest. Every dataset in the project, including raw app events with pseudonymous ids and the order table with customer ids, became readable. Nobody meant it, and nothing on the screen looked wrong. The fix was one grant moved one level down, and a matrix so the next grant is made on purpose.</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-2">
+    <div class="section-kicker">
+      <span class="klabel">Part 2 · covers authorized views</span>
+      <h2>Share the answer, not the table</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">The marketing lead needs daily revenue by platform. That number lives in <code>kettle_ops.orders</code>, next to customer ids the marketing lead has no reason to see. An authorized view solves it: it lets you share "a subset of data from a dataset with specific users and groups", and the documentation is precise about the boundary: "Principals can view the shared data and run queries on it, but they can't access the source dataset directly."</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The marketing lead holds jobUser on the project and dataViewer on teaclub_mart. Inside teaclub_mart is the view orders_daily, with day, platform, orders and GBP revenue, authorized on kettle_ops. The view reads kettle_ops.orders. A direct path from the marketing lead to kettle_ops.orders is crossed out: the lead has no grant on kettle_ops, so cannot read it directly.">
+        <defs>
+          <filter id="a4bSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="5" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="a4bAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#121317" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .a4bH { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .a4bL { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .a4bS { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .a4bA { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #004A77; }
+          .a4bN { font: 400 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .a4bR { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #991B1B; }
+        </style>
+
+        <text class="a4bH" x="30" y="26">SHARE THE ANSWER, NOT THE TABLE: AN AUTHORIZED VIEW</text>
+
+        <g filter="url(#a4bSk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="96" width="190" height="64" rx="10" fill="#7FCFFF"/>
+          <rect x="280" y="60" width="240" height="150" rx="14" fill="#F1F9FF"/>
+          <rect x="300" y="100" width="200" height="80" rx="10" fill="#FFFFFF"/>
+          <rect x="600" y="60" width="250" height="150" rx="14" fill="#DFF3FF"/>
+          <rect x="620" y="100" width="210" height="80" rx="10" fill="#FFFFFF"/>
+          <path d="M220 128 L294 138" marker-end="url(#a4bAr)"/>
+          <path d="M500 140 L614 140" marker-end="url(#a4bAr)"/>
+          <path d="M125 160 Q420 300 725 212" stroke="#991B1B" stroke-dasharray="7 6"/>
+          <path d="M410 223 L434 247" stroke="#991B1B"/>
+          <path d="M434 223 L410 247" stroke="#991B1B"/>
+        </g>
+
+        <text class="a4bL" x="42" y="118">The marketing lead</text>
+        <text class="a4bS" x="42" y="136" style="fill:#121317">jobUser on the project</text>
+        <text class="a4bS" x="42" y="150" style="fill:#121317">dataViewer on teaclub_mart</text>
+
+        <text class="a4bA" x="296" y="84">teaclub_mart (shared)</text>
+        <text class="a4bL" x="312" y="122">orders_daily (view)</text>
+        <text class="a4bS" x="312" y="140">day, platform, orders, GBP</text>
+        <text class="a4bA" x="312" y="160">authorized on kettle_ops</text>
+
+        <text class="a4bA" x="616" y="84">kettle_ops (source)</text>
+        <text class="a4bL" x="632" y="122">orders</text>
+        <text class="a4bS" x="632" y="140">customer_id, value, currency</text>
+        <text class="a4bS" x="632" y="198">no grant here for the lead</text>
+
+        <text class="a4bR" x="300" y="268">direct query on kettle_ops.orders: no grant, no read</text>
+
+        <text class="a4bN" x="30" y="296">The lead's grants stop at teaclub_mart. The view reads orders because kettle_ops has authorized it.</text>
+        <text class="a4bN" x="30" y="314">Only a data owner can change the view's SQL. It runs each time it is queried, and costs what it reads.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the reader gets the view's answer; the source dataset never appears in the reader's grants</figcaption>
+    </figure>
+
+    <details class="card">
+      <summary><span class="mode live">Live</span>How an authorized view works<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Three moves, all made by the people who own the data, not by the reader:</p>
+        <ul>
+          <li><strong>The view lives in a different dataset from its source.</strong> The documentation's own walkthrough has you "Create a dataset to contain your authorized view." At Kettle that is <code>teaclub_mart</code>, the curated layer the data team owns.</li>
+          <li><strong>The source dataset authorizes the view.</strong> The owner of <code>kettle_ops</code> adds <code>orders_daily</code> to the views that dataset trusts. From then on, the view can read <code>orders</code> on the reader's behalf.</li>
+          <li><strong>The reader gets the usual two grants, on the view's side only.</strong> <code>roles/bigquery.jobUser</code> on the project, and <code>roles/bigquery.dataViewer</code> "to the dataset that contains the authorized view". Nothing on <code>kettle_ops</code>.</li>
+        </ul>
+        <p>One line protects the whole arrangement: "You can't change the SQL query of an authorized view unless you're a data owner." The marketing lead can query the view all day, but cannot edit it to add <code>customer_id</code>.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>What it costs, and what the sandbox says<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>A logical view stores no data: "the query that defines a logical view runs each time the view is queried". The bill follows the source, not the view's size: "Queries are billed according to the total amount of data in all table fields referenced directly or indirectly by the top-level query." So <code>orders_daily</code> costs whatever its query reads from <code>orders</code>, every time the marketing lead opens it. Leader session 2 covers how to keep that small; a materialized view that pre-computes the answer is Builder session 5's topic.</p>
+        <p>Sandbox status: the authorized views page never mentions the sandbox, so the honest verdict is "not stated". A Builder can try it in a sandbox and will learn quickly; a leader should not plan on it.</p>
+      </div>
+    </details>
+
+    <div class="callout example">
+      <span class="ex-pill">Real world</span>
+      <p><strong>"Just give me read access to orders."</strong> A constructed scene: the marketing lead asks for <code>kettle_ops</code> because the revenue number is in there. The backend developer, who owns <code>kettle_ops</code>, says no, and the data team writes <code>orders_daily</code> instead: day, platform, order count, revenue in GBP. The marketing lead gets the number in a day, the customer ids never leave <code>kettle_ops</code>, and the request becomes a row in the matrix instead of a favour nobody remembers granting.</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-3">
+    <div class="section-kicker">
+      <span class="klabel">Part 3 · covers row-level and column-level security</span>
+      <h2>Same table, different slices</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">The Japan launch agency (constructed) needs Kettle's Japanese orders to plan the next campaign, from the same <code>kettle_ops.orders</code> table everyone else reads. A view would work, but BigQuery also cuts a table in place. Row-level security decides which rows a reader gets; column-level access control, with policy tags, decides which columns. Both sit on the table, so every query through every tool sees the same cut.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 418" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Five sample rows of kettle_ops.orders, constructed: T000001 JPY guest 13.68, T000002 GBP KC-170019 9.5, T000006 JPY KC-160014 13.68, T000007 JPY KC-160014 13.68, T000008 GBP KC-170027 10.5. The customer_id column carries a policy tag. A row access policy for the agency filters currency equal to JPY. The data team, with a TRUE filter and Fine-Grained Reader, sees all five rows and every column. The Japan launch agency sees three JPY rows; naming customer_id errors, SELECT star EXCEPT customer_id works, and a masked reader would see substituted values. Anyone in no grant sees zero rows.">
+        <defs>
+          <filter id="a4cSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="9" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="a4cAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#121317" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .a4cH { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .a4cL { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .a4cS { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .a4cA { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #004A77; }
+          .a4cN { font: 400 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .a4cW { font: 700 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #FFFFFF; }
+          .a4cR { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #991B1B; }
+        </style>
+
+        <text class="a4cH" x="30" y="26">ONE TABLE, THREE READERS, THREE DIFFERENT RESULTS</text>
+        <text class="a4cA" x="30" y="52">kettle_ops.orders, five sample rows (constructed)</text>
+
+        <g filter="url(#a4cSk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="66" width="110" height="30" rx="4" fill="#00639B"/>
+          <rect x="140" y="66" width="90" height="30" rx="4" fill="#00639B"/>
+          <rect x="230" y="66" width="140" height="30" rx="4" fill="#FBBC04"/>
+          <rect x="370" y="66" width="100" height="30" rx="4" fill="#00639B"/>
+          <rect x="30" y="96" width="440" height="28" rx="2" fill="#DFF3FF"/>
+          <rect x="30" y="124" width="440" height="28" rx="2" fill="#FFFFFF"/>
+          <rect x="30" y="152" width="440" height="28" rx="2" fill="#DFF3FF"/>
+          <rect x="30" y="180" width="440" height="28" rx="2" fill="#DFF3FF"/>
+          <rect x="30" y="208" width="440" height="28" rx="2" fill="#FFFFFF"/>
+          <path d="M140 96 L140 236"/>
+          <path d="M230 96 L230 236"/>
+          <path d="M370 96 L370 236"/>
+          <rect x="510" y="60" width="340" height="104" rx="12" fill="#F1F9FF"/>
+          <rect x="510" y="180" width="340" height="140" rx="12" fill="#FEF7E0"/>
+          <rect x="510" y="334" width="340" height="44" rx="12" fill="#FEF2F2" stroke="#991B1B"/>
+          <path d="M474 166 L504 220" marker-end="url(#a4cAr)"/>
+        </g>
+
+        <text class="a4cW" x="40" y="86">order_id</text>
+        <text class="a4cW" x="150" y="86">currency</text>
+        <text class="a4cL" x="240" y="86">customer_id (tag)</text>
+        <text class="a4cW" x="380" y="86">value_gbp</text>
+
+        <text class="a4cL" x="40" y="115">T000001</text>
+        <text class="a4cL" x="150" y="115">JPY</text>
+        <text class="a4cS" x="240" y="115">(guest)</text>
+        <text class="a4cL" x="380" y="115">13.68</text>
+        <text class="a4cL" x="40" y="143">T000002</text>
+        <text class="a4cL" x="150" y="143">GBP</text>
+        <text class="a4cL" x="240" y="143">KC-170019</text>
+        <text class="a4cL" x="380" y="143">9.5</text>
+        <text class="a4cL" x="40" y="171">T000006</text>
+        <text class="a4cL" x="150" y="171">JPY</text>
+        <text class="a4cL" x="240" y="171">KC-160014</text>
+        <text class="a4cL" x="380" y="171">13.68</text>
+        <text class="a4cL" x="40" y="199">T000007</text>
+        <text class="a4cL" x="150" y="199">JPY</text>
+        <text class="a4cL" x="240" y="199">KC-160014</text>
+        <text class="a4cL" x="380" y="199">13.68</text>
+        <text class="a4cL" x="40" y="227">T000008</text>
+        <text class="a4cL" x="150" y="227">GBP</text>
+        <text class="a4cL" x="240" y="227">KC-170027</text>
+        <text class="a4cL" x="380" y="227">10.5</text>
+
+        <text class="a4cS" x="30" y="258">customer_id carries a policy tag (a column can have only one)</text>
+        <text class="a4cS" x="30" y="276">row access policy for the agency: currency = "JPY"</text>
+
+        <text class="a4cL" x="528" y="84">The data team</text>
+        <text class="a4cS" x="528" y="104">TRUE filter in a row policy: every row</text>
+        <text class="a4cS" x="528" y="120">Fine-Grained Reader on the tag</text>
+        <text class="a4cL" x="528" y="146">Sees 5 of 5 rows, every column</text>
+
+        <text class="a4cL" x="528" y="204">The Japan launch agency (constructed)</text>
+        <text class="a4cS" x="528" y="224" style="fill:#121317">row policy: currency = "JPY"</text>
+        <text class="a4cL" x="528" y="244">Sees 3 rows: T000001, T000006, T000007</text>
+        <text class="a4cS" x="528" y="264" style="fill:#121317">no Fine-Grained Reader: naming customer_id</text>
+        <text class="a4cS" x="528" y="280" style="fill:#121317">errors; SELECT * EXCEPT (customer_id) works</text>
+        <text class="a4cS" x="528" y="300" style="fill:#121317">masked reader instead: substituted values</text>
+
+        <text class="a4cR" x="528" y="361">Anyone in no grant at all: zero rows</text>
+
+        <text class="a4cN" x="30" y="402">Row policies cost nothing extra but do not prune partitions. Policy tags need Data Catalog.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - rows are cut by a filter, columns by a tag; a reader nobody named sees nothing</figcaption>
+    </figure>
+
+    <details class="card">
+      <summary><span class="mode live">Live</span>Row access policies<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>A row access policy names who it grants and which rows they get. The documentation's example reads <code>CREATE ROW ACCESS POLICY apac_filter ON dataset1.table1 GRANT TO ("group:sales-apac@example.com") FILTER USING (region="APAC" );</code>: members of that group see only rows where <code>region</code> is <code>APAC</code>. For Kettle the same shape becomes a policy on <code>kettle_ops.orders</code> that grants the agency the rows where <code>currency</code> is <code>JPY</code>.</p>
+        <p>Two consequences leaders miss:</p>
+        <ul>
+          <li><strong>Deny by default.</strong> "Any users or groups not specifically included in the allowed list are denied access." The moment the first policy lands on <code>orders</code>, everyone not named in some policy sees no rows at all.</li>
+          <li><strong>The TRUE-filter trap.</strong> "users that previously had full access must be added to a <code>TRUE</code> filter to maintain their access." Kettle's data team and the backend developer's nightly load checks would go blank on the morning after the agency's policy, unless someone adds them first.</li>
+        </ul>
+        <p>Limits worth one line each: "Row-level security is included with BigQuery at no additional cost.", but "Row-level access policy filters don't participate in query pruning on partitioned and clustered tables." "Wildcard table queries are not supported over tables with row access policies." Previewing or browsing a table, and table sampling, do not work with row-level security, and policies cannot be applied to JSON columns or temporary tables. The system-managed role behind it all is BigQuery Filtered Data Viewer (<code>roles/bigquery.filteredDataViewer</code>): "Access to view filtered table data defined by a row access policy."</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode live">Live</span>Policy tags on columns<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Column-level access control uses "either <em>policy tags</em> (based on Data Catalog) or <em>data governance tags</em> (based on Resource Manager tags)". With policy tags the workflow has four steps, in the documentation's words: "Define a taxonomy and policy tags", "Assign policy tags to your BigQuery columns", "Enforce access control on the taxonomy", "Manage access on the policy tags". A taxonomy is the family of tags (for example a "personal data" tag); the tag is what sits on a column. "A column can have only one policy tag."</p>
+        <p>Reading a tagged column takes two separate yeses: "A user needs both dataset permission and policy tag permission". The tag permission comes from the Data Catalog role <strong>Fine-Grained Reader</strong> (<code>datacatalog.categoryFineGrainedReader</code>), which "Applies at the policy tag level." Without it, a <code>SELECT *</code> returns "an error which lists the columns that the user cannot access", and the documented way round is to exclude the column with <code>SELECT * EXCEPT</code>.</p>
+        <p>The softer option is masking: "Data masking lets you mask sensitive data by substituting null, default, or hashed content in place of the column's actual value." A principal with Masked Reader (<code>roles/bigquerydatapolicy.maskedReader</code>) gets "Masked read access to sub-resources tagged by the policy tag associated with a data policy". For the agency that means a choice: no <code>customer_id</code> at all, or a substituted one that still lets them count repeat buyers without knowing who they are.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Edition and sandbox: where these features exist<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Both feature pages carry the same note: "This feature may not be available when using reservations that are created with certain BigQuery editions." The editions page is the one that names the edition: in its fine-grained security controls row, the Standard edition reads "No access to fine-grained security controls", while Enterprise, Enterprise Plus and on-demand list column-level access control, row-level security, dynamic data masking and custom data masking. Kettle is on demand (leader session 1), so both are available; a move to Standard edition to save money would take them away.</p>
+        <p>Column-level access control also "requires the use of both BigQuery and Data Catalog." In the no-card sandbox, neither row-level nor column-level security is mentioned on any page read: the documentation read does not say whether they work there.</p>
+      </div>
+    </details>
+
+    <div class="callout example">
+      <span class="ex-pill">Real world</span>
+      <p><strong>Onboarding the Japan launch agency.</strong> A constructed scene: the agency's contract says Japanese orders, no personal data. The data team proposes a copy of the table, refreshed nightly. The backend developer points out that a copy is a second table to secure, to refresh and to forget to delete. Instead: one row policy on <code>orders</code> (JPY rows), one policy tag on <code>customer_id</code> with no Fine-Grained Reader for the agency, and the data team added to a <code>TRUE</code> filter the same afternoon. When the contract ends, deleting one policy ends the access.</p>
+    </div>
+  </section>
+
+  <section class="section" id="demo-1">
+    <div class="section-kicker">
+      <span class="klabel">Build-along</span>
+      <h2>The Tea Club access matrix</h2>
+      <span class="tag demo">★ 22 min · everyone builds</span>
+    </div>
+    <p class="lede">One grid, principals down the side and datasets across the top. Every cell holds a role, a narrowing (a view, a row policy or a policy tag), or the word "none". You fill it once for Kettle &amp; Co, then once for your own warehouse, writing "ask" wherever you do not know. Nobody needs a Google Cloud login.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 422" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The Tea Club access matrix, constructed. Six principals by four datasets. Data team: dataViewer on analytics_412000042, appsflyer_raw and kettle_ops with a TRUE filter and Fine-Grained Reader, dataOwner on teaclub_mart. Marketing lead: none, dataOwner on appsflyer_raw, kettle_ops via the orders_daily view, dataViewer on teaclub_mart. Finance partner: none, none, via the orders_daily view, dataViewer on teaclub_mart. Mobile developer: dataOwner on analytics_412000042 for the link, none elsewhere. Backend developer: dataOwner on kettle_ops, none elsewhere. Japan agency: kettle_ops orders with JPY rows only and customer_id blocked, none elsewhere.">
+        <defs>
+          <filter id="a4dSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="11" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+        </defs>
+        <style>
+          .a4dH { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .a4dL { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .a4dS { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .a4dC { font: 600 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .a4dN { font: 400 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .a4dW { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #FFFFFF; }
+        </style>
+
+        <text class="a4dH" x="30" y="26">THE MATRIX: SIX PRINCIPALS, FOUR DATASETS, ONE ANSWER PER CELL</text>
+
+        <g filter="url(#a4dSk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="44" width="160" height="40" rx="8" fill="#00639B"/>
+          <rect x="198" y="44" width="158" height="40" rx="8" fill="#00639B"/>
+          <rect x="362" y="44" width="158" height="40" rx="8" fill="#00639B"/>
+          <rect x="526" y="44" width="158" height="40" rx="8" fill="#00639B"/>
+          <rect x="690" y="44" width="158" height="40" rx="8" fill="#00639B"/>
+
+          <rect x="30" y="94" width="160" height="40" rx="8" fill="#7FCFFF"/>
+          <rect x="30" y="140" width="160" height="40" rx="8" fill="#7FCFFF"/>
+          <rect x="30" y="186" width="160" height="40" rx="8" fill="#7FCFFF"/>
+          <rect x="30" y="232" width="160" height="40" rx="8" fill="#7FCFFF"/>
+          <rect x="30" y="278" width="160" height="40" rx="8" fill="#7FCFFF"/>
+          <rect x="30" y="324" width="160" height="40" rx="8" fill="#7FCFFF"/>
+
+          <rect x="198" y="94" width="158" height="40" rx="8" fill="#F1F9FF"/>
+          <rect x="362" y="94" width="158" height="40" rx="8" fill="#F1F9FF"/>
+          <rect x="526" y="94" width="158" height="40" rx="8" fill="#FEF7E0"/>
+          <rect x="690" y="94" width="158" height="40" rx="8" fill="#F1F9FF"/>
+
+          <rect x="198" y="140" width="158" height="40" rx="8" fill="#FFFFFF"/>
+          <rect x="362" y="140" width="158" height="40" rx="8" fill="#F1F9FF"/>
+          <rect x="526" y="140" width="158" height="40" rx="8" fill="#FEF7E0"/>
+          <rect x="690" y="140" width="158" height="40" rx="8" fill="#F1F9FF"/>
+
+          <rect x="198" y="186" width="158" height="40" rx="8" fill="#FFFFFF"/>
+          <rect x="362" y="186" width="158" height="40" rx="8" fill="#FFFFFF"/>
+          <rect x="526" y="186" width="158" height="40" rx="8" fill="#FEF7E0"/>
+          <rect x="690" y="186" width="158" height="40" rx="8" fill="#F1F9FF"/>
+
+          <rect x="198" y="232" width="158" height="40" rx="8" fill="#F1F9FF"/>
+          <rect x="362" y="232" width="158" height="40" rx="8" fill="#FFFFFF"/>
+          <rect x="526" y="232" width="158" height="40" rx="8" fill="#FFFFFF"/>
+          <rect x="690" y="232" width="158" height="40" rx="8" fill="#FFFFFF"/>
+
+          <rect x="198" y="278" width="158" height="40" rx="8" fill="#FFFFFF"/>
+          <rect x="362" y="278" width="158" height="40" rx="8" fill="#FFFFFF"/>
+          <rect x="526" y="278" width="158" height="40" rx="8" fill="#F1F9FF"/>
+          <rect x="690" y="278" width="158" height="40" rx="8" fill="#FFFFFF"/>
+
+          <rect x="198" y="324" width="158" height="40" rx="8" fill="#FFFFFF"/>
+          <rect x="362" y="324" width="158" height="40" rx="8" fill="#FFFFFF"/>
+          <rect x="526" y="324" width="158" height="40" rx="8" fill="#FEF7E0"/>
+          <rect x="690" y="324" width="158" height="40" rx="8" fill="#FFFFFF"/>
+        </g>
+
+        <text class="a4dW" x="44" y="69">Principal</text>
+        <text class="a4dW" x="208" y="69">analytics_412000042</text>
+        <text class="a4dW" x="372" y="69">appsflyer_raw</text>
+        <text class="a4dW" x="536" y="69">kettle_ops</text>
+        <text class="a4dW" x="700" y="69">teaclub_mart</text>
+
+        <text class="a4dL" x="44" y="119">Data team</text>
+        <text class="a4dL" x="44" y="165">Marketing lead</text>
+        <text class="a4dL" x="44" y="211">Finance partner</text>
+        <text class="a4dL" x="44" y="257">Mobile developer</text>
+        <text class="a4dL" x="44" y="303">Backend developer</text>
+        <text class="a4dL" x="44" y="349">Japan agency</text>
+
+        <text class="a4dC" x="208" y="119">dataViewer</text>
+        <text class="a4dC" x="372" y="119">dataViewer</text>
+        <text class="a4dC" x="536" y="111">dataViewer</text>
+        <text class="a4dS" x="536" y="125" style="fill:#121317">TRUE filter + reader</text>
+        <text class="a4dC" x="700" y="119">dataOwner</text>
+
+        <text class="a4dS" x="208" y="165">none</text>
+        <text class="a4dC" x="372" y="165">dataOwner</text>
+        <text class="a4dC" x="536" y="165">via orders_daily view</text>
+        <text class="a4dC" x="700" y="165">dataViewer</text>
+
+        <text class="a4dS" x="208" y="211">none</text>
+        <text class="a4dS" x="372" y="211">none</text>
+        <text class="a4dC" x="536" y="211">via orders_daily view</text>
+        <text class="a4dC" x="700" y="211">dataViewer</text>
+
+        <text class="a4dC" x="208" y="257">dataOwner (link)</text>
+        <text class="a4dS" x="372" y="257">none</text>
+        <text class="a4dS" x="536" y="257">none</text>
+        <text class="a4dS" x="700" y="257">none</text>
+
+        <text class="a4dS" x="208" y="303">none</text>
+        <text class="a4dS" x="372" y="303">none</text>
+        <text class="a4dC" x="536" y="303">dataOwner</text>
+        <text class="a4dS" x="700" y="303">none</text>
+
+        <text class="a4dS" x="208" y="349">none</text>
+        <text class="a4dS" x="372" y="349">none</text>
+        <text class="a4dC" x="536" y="341">orders: JPY rows only</text>
+        <text class="a4dS" x="536" y="355" style="fill:#121317">customer_id blocked</text>
+        <text class="a4dS" x="700" y="349">none</text>
+
+        <text class="a4dN" x="30" y="386">Every principal with a grant also holds roles/bigquery.jobUser on kettle-teaclub-prod (constructed).</text>
+        <text class="a4dN" x="30" y="404">Warm cells narrow a grant: an authorized view, a row policy or a policy tag.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - read across for what one person can see, read down for who can see one dataset</figcaption>
+    </figure>
+
+    <div class="steps">
+      <div class="step">
+        <p><strong>List the principals, as roles.</strong> People change jobs; roles stay. Write each reader once, including the outside party, and say what each needs to do, in one verb.</p>
+        <div class="prompt-box good"><span class="label">★ Principals at Kettle &amp; Co (constructed)</span>The data team         builds the mart, answers every question
+The marketing lead     reads revenue by day and platform
+The finance partner    reads revenue and spend for the board pack
+The mobile developer   owns the Firebase link
+The backend developer  owns the order system and its nightly load
+The Japan launch agency  plans Japan campaigns from Japanese orders</div>
+      </div>
+      <div class="step">
+        <p><strong>List the datasets, with one owner each.</strong> Copy them from the landing register of leader session 3; an owner is a role, not a team name nobody answers to.</p>
+        <div class="prompt-box good"><span class="label">★ Datasets in kettle-teaclub-prod (constructed)</span>analytics_412000042  Firebase export          the mobile developer (link)
+appsflyer_raw        AppsFlyer Data Locker    the marketing lead
+kettle_ops           customers, orders        the backend developer
+teaclub_mart         events_flat, customer,   the data team
+                     views, reorder_model</div>
+      </div>
+      <div class="step">
+        <p><strong>Fill the dataset roles.</strong> Owners get <code>dataOwner</code> on their own dataset. Readers get <code>dataViewer</code> on the smallest dataset that answers their question. Everyone with a grant gets <code>jobUser</code> on the project. Write "none" on purpose; an empty cell means nobody decided.</p>
+        <div class="prompt-box good"><span class="label">★ Dataset roles (constructed)</span>Project       jobUser for every principal below
+Data team     dataViewer: analytics, appsflyer_raw, kettle_ops
+              dataOwner: teaclub_mart
+Marketing     dataOwner: appsflyer_raw    dataViewer: teaclub_mart
+Finance       dataViewer: teaclub_mart
+Mobile dev    dataOwner: analytics_412000042
+Backend dev   dataOwner: kettle_ops
+Agency        none at dataset level (see step 4)</div>
+      </div>
+      <div class="step">
+        <p><strong>Add the two narrowings.</strong> Each one says what is shared, with whom, and what stays hidden. Then add the people who would go blank when the row policy lands: the TRUE-filter list.</p>
+        <div class="prompt-box good"><span class="label">★ Narrowings (constructed)</span>Authorized view  teaclub_mart.orders_daily, authorized on kettle_ops
+                 readers: marketing lead, finance partner
+                 hidden: customer_id, item-level rows
+Row policy       kettle_ops.orders, currency = "JPY"
+                 reader: Japan launch agency (dataViewer on the orders table)
+                 TRUE filter: data team, backend developer
+Policy tag       kettle_ops.orders.customer_id, personal data tag
+                 Fine-Grained Reader: data team only</div>
+      </div>
+      <div class="step">
+        <p><strong>Write the review date and one owner.</strong> A matrix nobody re-reads becomes the next finance-partner story. Put the date in the calendar now.</p>
+        <div class="prompt-box good"><span class="label">★ Review line (constructed)</span>Matrix owner   the data team
+Review         every quarter, first review 2027-03-01
+Also review    whenever a contract with an outside party starts or ends</div>
+      </div>
+    </div>
+
+    <div class="prompt-box bad"><span class="label">✗ The matrix that is not a matrix</span>Everyone gets BigQuery Admin to save time.
+(roles/bigquery.admin "Provides permissions to manage all resources within the project.":
+ every dataset, every column, every row, and every grant, for everyone)</div>
+
+    <div class="callout tip">
+      <p><strong>Read the matrix down as well as across.</strong> Across a row tells you what one person can see. Down a column tells you who can see one dataset, and that is the question an auditor, a regulator or a worried customer will actually ask. If a column has more "dataOwner" cells than owners, fix that first.</p>
+    </div>
+  </section>
+
+  <section class="section" id="exercise">
+    <div class="section-kicker">
+      <span class="klabel">Homework</span>
+      <h2>Before session 5</h2>
+      <span class="tag exercise">30 min</span>
+    </div>
+    <ol>
+      <li><strong>Fill the matrix for your own warehouse.</strong> Principals as roles, datasets across, "none" where nothing is granted and "ask" where you do not know.</li>
+      <li><strong>Find every project-level read grant.</strong> Ask whoever administers IAM for the principals holding <code>dataViewer</code>, <code>dataEditor</code>, <code>dataOwner</code> or <code>admin</code> on the project itself. Each one reads every dataset inside.</li>
+      <li><strong>Name one table that should be sliced.</strong> A table some readers should see only part of, by row or by column. Write which narrowing you would use: an authorized view, a row policy or a policy tag.</li>
+      <li><strong>Check your edition.</strong> If any part of your account runs on Standard edition, list which of your planned narrowings it would rule out.</li>
+    </ol>
+  </section>
+
+  <section class="section" id="quiz">
+    <div class="section-kicker">
+      <span class="klabel">Check yourself</span>
+      <h2>Three questions</h2>
+    </div>
+    <p>Clear all three and leader session 4 gets stamped in your passport.</p>
+
+    <div class="quiz-q" data-answer="1">
+      <p class="qtext">1 · The finance partner needs to query the tables in <code>teaclub_mart</code> and nothing else. What is the smallest set of grants?</p>
+      <button class="qopt" type="button">A · <code>roles/bigquery.admin</code> on the project</button>
+      <button class="qopt" type="button">B · <code>roles/bigquery.jobUser</code> on the project and <code>roles/bigquery.dataViewer</code> on <code>teaclub_mart</code></button>
+      <button class="qopt" type="button">C · <code>roles/bigquery.dataViewer</code> on the project</button>
+      <button class="qopt" type="button">D · <code>roles/bigquery.dataViewer</code> on <code>teaclub_mart</code> only</button>
+      <p class="qwhy">Job User "Provides permissions to run jobs, including queries, within the project", and Data Viewer on the dataset lets the reader query its tables. Without Job User there is no query job; Data Viewer on the project would be inherited by every dataset inside it.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="3">
+      <p class="qtext">2 · A row access policy is created on <code>kettle_ops.orders</code> for the Japan launch agency. An analyst who is not named in any row access policy on that table queries it the next morning. What does the analyst see?</p>
+      <button class="qopt" type="button">A · Every row, because the analyst already had <code>dataViewer</code> on the dataset</button>
+      <button class="qopt" type="button">B · Only the JPY rows, the same as the agency</button>
+      <button class="qopt" type="button">C · An error naming the policy</button>
+      <button class="qopt" type="button">D · No rows, until the analyst is added to a policy, for example a <code>TRUE</code> filter</button>
+      <p class="qwhy">"Any users or groups not specifically included in the allowed list are denied access." The documentation's note adds that "users that previously had full access must be added to a <code>TRUE</code> filter to maintain their access."</p>
+    </div>
+
+    <div class="quiz-q" data-answer="0">
+      <p class="qtext">3 · <code>customer_id</code> carries a policy tag. Which role lets a principal who can already read the dataset also read the real values in that column?</p>
+      <button class="qopt" type="button">A · Data Catalog Fine-Grained Reader (<code>datacatalog.categoryFineGrainedReader</code>) on the policy tag</button>
+      <button class="qopt" type="button">B · BigQuery Data Editor on the dataset</button>
+      <button class="qopt" type="button">C · BigQuery Filtered Data Viewer on the table</button>
+      <button class="qopt" type="button">D · BigQuery Job User on the project</button>
+      <p class="qwhy">"A user needs both dataset permission and policy tag permission". The tag permission comes from Fine-Grained Reader, which "Applies at the policy tag level." Filtered Data Viewer belongs to row access policies; Masked Reader would show substituted values, not the real ones.</p>
+    </div>
+
+    <p class="quiz-score"></p>
+  </section>
+
+  <section class="section" id="official">
+    <div class="section-kicker">
+      <span class="klabel">Sources covered</span>
+      <h2>What this session teaches, and where it came from</h2>
+    </div>
+    <div class="covered">
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Job User, Data Viewer, Data Editor, Data Owner, Admin, Filtered Data Viewer and Masked Reader roles</span><span class="note">BigQuery IAM roles and permissions, cloud.google.com/bigquery/docs/access-control, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Grants on datasets, tables, views and routines; inheritance; no grants on individual models; GRANT ON SCHEMA</span><span class="note">Control access to resources with IAM, cloud.google.com/bigquery/docs/control-access-to-resources-iam, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Dataset basic roles (READER)</span><span class="note">Basic roles and permissions, cloud.google.com/bigquery/docs/access-control-basic-roles, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Authorized views: subset sharing, no direct source access, the two reader grants, only a data owner changes the SQL</span><span class="note">Authorized views, cloud.google.com/bigquery/docs/authorized-views, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">A logical view runs its query each time and is billed on the fields it references</span><span class="note">Introduction to logical views, cloud.google.com/bigquery/docs/views-intro, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Row access policies: syntax, deny by default, the TRUE filter, price, pruning and other limits</span><span class="note">Introduction to BigQuery row-level security, cloud.google.com/bigquery/docs/row-level-security-intro, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Policy tags, the four-step workflow, one tag per column, Fine-Grained Reader, data masking, Data Catalog</span><span class="note">Introduction to column-level access control, cloud.google.com/bigquery/docs/column-level-security-intro, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Fine-Grained Reader required to read tagged columns; Data Catalog API</span><span class="note">Restrict access with column-level access control, cloud.google.com/bigquery/docs/column-level-security, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Standard edition has no fine-grained security controls</span><span class="note">Understand BigQuery editions, cloud.google.com/bigquery/docs/editions-intro, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">Sandbox status of IAM grants, authorized views, row-level and column-level security</span><span class="note">Not stated in any page read, including Try BigQuery using the sandbox, cloud.google.com/bigquery/docs/sandbox, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">Kettle &amp; Co's principals, datasets, grants, sample order rows and the Japan launch agency</span><span class="note">Constructed; the order rows are the constructed Tea Club files; IAM basics live in learn-gcp-with-phoebe</span></div>
+    </div>
+    <p class="mono" style="margin-top:14px">Every fact on this page, and its verification tier, is recorded in the course's source map.</p>
+  </section>
+
+  <section class="cheat" id="cheatsheet">
+    <h3>Leader session 4 cheat sheet <span>· pin this</span></h3>
+    <div class="grid-2">
+      <div class="cheat-item"><b>Two grants</b><span>jobUser on the project to run the query, dataViewer on the dataset to read it.</span></div>
+      <div class="cheat-item"><b>Inheritance</b><span>Tables and views inherit dataset and project grants. Grant on the smallest box. Models have no grant of their own.</span></div>
+      <div class="cheat-item"><b>Authorized view</b><span>Lives in another dataset, authorized on the source. Readers never touch the source; only a data owner edits the SQL.</span></div>
+      <div class="cheat-item"><b>Row policy</b><span>Free, deny by default. Add a TRUE filter for everyone who had full access. Does not prune partitions.</span></div>
+      <div class="cheat-item"><b>Policy tag</b><span>One per column, via Data Catalog. Reading needs dataset access plus Fine-Grained Reader; Masked Reader gets substituted values.</span></div>
+      <div class="cheat-item"><b>Edition and sandbox</b><span>Standard edition: no fine-grained controls. Sandbox: not stated for any of these.</span></div>
+    </div>
+  </section>
+
+  <div class="callout next">
+    <span class="nx-pill">Next session</span>
+    <p>AI in the warehouse. BigQuery ML trains a model with SQL where the data already lives, Gemini in BigQuery helps write the SQL, and AI functions call a model from a query. What each one costs, what it sees, and the questions a leader asks first.</p>
+  </div>
+
+  <footer class="pagefoot">
+    <span>Leader session 4 of 6 · learn-bigquery-with-phoebe · by Phoebe Fu &nbsp;·&nbsp; 📚 <a href="https://phoebefu6.github.io/learn-with-phoebe/">Learn with Phoebe ↗</a></span>
+    <span><a href="a3-one-warehouse-three-sources.html">← Previous: One warehouse, three sources</a> &nbsp;·&nbsp; <a href="a5-ai-in-the-warehouse.html">Next: AI in the warehouse →</a></span>
+  </footer>
+
+</main>
+
+<script src="../assets/app.js?v=1"></script>
+</body>
+</html>

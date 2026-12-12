@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- social:start -->
+<meta name="description" content="Leader session 2 of 6. Where a BigQuery bill comes from: the columns a query names, the partitions and blocks it skips, and the storage that ages into long-term pricing. With a live mini bill for one dashboard tile.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Learn with Phoebe">
+<meta property="og:title" content="Where the bill comes from - learn bigquery with phoebe">
+<meta property="og:description" content="Leader session 2 of 6. Columns, partitions, clusters and long-term storage: the four places a BigQuery bill is made, and the audit that finds them.">
+<meta property="og:url" content="https://phoebefu6.github.io/learn-bigquery-with-phoebe/courses/a2-where-the-bill-comes-from.html">
+<meta property="og:image" content="https://phoebefu6.github.io/learn-bigquery-with-phoebe/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Where the bill comes from - learn bigquery with phoebe">
+<meta name="twitter:description" content="Leader session 2 of 6. SELECT *, partition and cluster pruning, long-term storage, and a live mini bill.">
+<meta name="twitter:image" content="https://phoebefu6.github.io/learn-bigquery-with-phoebe/assets/og-cover.png">
+<!-- social:end -->
+<title>Leader session 2 · Where the bill comes from - learn bigquery with phoebe</title>
+<link rel="stylesheet" href="../assets/style.css?v=1">
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="wrap">
+    <span class="crumb"><a href="../index.html">learn-bigquery-with-phoebe</a> / Leader session 2 of 6</span>
+    <button class="btn" id="toggle-all" type="button">Expand all</button>
+    <button class="btn primary" id="zoom-toggle" type="button">Projector zoom: off</button>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="eyebrow">Learn BigQuery with Phoebe · Leader track · Session 2 of 6</div>
+    <h1>Where the <span class="accent">bill</span> comes from</h1>
+    <p class="sub">Last session drew the two meters. Tonight we open the compute meter and find the four places its number is made: the columns a query names, the day partitions it skips, the blocks inside a day it never touches, and the storage that quietly gets cheaper when nobody rewrites it. One dashboard tile at Kettle &amp; Co, constructed, carries the whole story, and a live mini bill lets you watch it fall from 5.07 GiB a run to 10 MB.</p>
+    <div class="chip-row">
+      <span class="chip level">🟢 Foundations</span>
+      <span class="chip audience">Data, analytics and finance leaders</span>
+      <span class="chip audience">No code, no account</span>
+      <span class="chip time">45 min</span>
+    </div>
+    <div class="agenda">
+      <span class="a1" style="flex:1">0-3 · Welcome</span>
+      <span class="a2" style="flex:4">3-18 · Columns, pruning, storage</span>
+      <span class="a3" style="flex:5">18-40 · Build-along: the bill-driver audit</span>
+      <span class="a4" style="flex:1">40-45 · Q&amp;A</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="section" id="intro">
+    <div class="section-kicker">
+      <span class="klabel">Part 0</span>
+      <h2>Where we start</h2>
+    </div>
+    <p class="lede">Kettle &amp; Co, the constructed tea brand from session 1, now has a number: at 18 months of growth, two dashboards that read every column of the event table cost $175.76 a month on demand, and the same work with tidy queries costs $0.46. The finance partner's next question is the right one: "Where exactly does the difference come from, and who can move it?" The answer is not a setting. It is four habits in the SQL and one habit in how tables are refreshed, and a leader can audit all five without opening the console.</p>
+
+    <div class="legend">
+      <span class="pill">🎫 Clear all three quiz questions to stamp your passport</span>
+      <span class="pill">Live = presented in the 45 minutes</span>
+      <span class="pill">Self-study = the full depth, after class</span>
+      <span class="pill">★ Build-along = you make the artifact</span>
+    </div>
+
+    <div class="callout win">
+      <p><strong>★ What you walk out with tonight.</strong> A bill-driver audit of Kettle's six scheduled queries: for each one, does it name its columns, filter the date, filter the cluster column, and how often does it run, plus the first fix and the rule you hand the dashboard owner. Plus one sentence for the finance partner: we pay for the columns a query names across the partitions and blocks it cannot skip, not for the rows it shows.</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-1">
+    <div class="section-kicker">
+      <span class="klabel">Part 1 · covers columnar reads and SELECT *</span>
+      <h2>Every column you name is a column you pay for</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">BigQuery stores each column separately, so a query reads only the columns it names. The pricing page puts the consequence in one line: "you're charged according to the data processed in the columns you select". Kettle's mart table <code>teaclub_mart.events_flat</code> has 16 columns. The revenue tile on the dashboard needs four of them. Written as <code>SELECT *</code>, it reads all sixteen, every 15 minutes.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 410" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The 16 columns of teaclub_mart.events_flat drawn as strips. With SELECT star, all 16 strips are read. The revenue tile that names its columns reads only 4: event_date, event_name, platform and value_gbp. The logical size of each value: DATE, TIMESTAMP, FLOAT64 and INT64 are 8 bytes, a STRING is 2 bytes plus its UTF-8 size, a NULL is 0. At 18 months of constructed history, the tile reads 5.07 GiB a run with SELECT star and 1.46 GiB with named columns; LIMIT 10 still bills 1.46 GiB.">
+        <defs>
+          <filter id="a2Sk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="a2Ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#121317" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .a2H { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .a2L { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .a2S { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .a2A { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #004A77; }
+          .a2N { font: 400 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .a2C { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+        </style>
+
+        <text class="a2H" x="30" y="26">ONE TABLE, SIXTEEN COLUMN STRIPS: THE QUERY DECIDES WHICH ONES ARE READ</text>
+        <text class="a2A" x="30" y="56">COLUMN</text>
+        <text class="a2A" x="160" y="56">TYPE</text>
+        <text class="a2A" x="240" y="56">SELECT *</text>
+        <text class="a2A" x="410" y="56">TILE NAMES 4</text>
+
+        <g filter="url(#a2Sk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="240" y="70" width="140" height="12" rx="3" fill="#FBBC04"/>
+          <rect x="240" y="87" width="140" height="12" rx="3" fill="#FBBC04"/>
+          <rect x="240" y="104" width="140" height="12" rx="3" fill="#FBBC04"/>
+          <rect x="240" y="121" width="140" height="12" rx="3" fill="#FBBC04"/>
+          <rect x="240" y="138" width="140" height="12" rx="3" fill="#FBBC04"/>
+          <rect x="240" y="155" width="140" height="12" rx="3" fill="#FBBC04"/>
+          <rect x="240" y="172" width="140" height="12" rx="3" fill="#FBBC04"/>
+          <rect x="240" y="189" width="140" height="12" rx="3" fill="#FBBC04"/>
+          <rect x="240" y="206" width="140" height="12" rx="3" fill="#FBBC04"/>
+          <rect x="240" y="223" width="140" height="12" rx="3" fill="#FBBC04"/>
+          <rect x="240" y="240" width="140" height="12" rx="3" fill="#FBBC04"/>
+          <rect x="240" y="257" width="140" height="12" rx="3" fill="#FBBC04"/>
+          <rect x="240" y="274" width="140" height="12" rx="3" fill="#FBBC04"/>
+          <rect x="240" y="291" width="140" height="12" rx="3" fill="#FBBC04"/>
+          <rect x="240" y="308" width="140" height="12" rx="3" fill="#FBBC04"/>
+          <rect x="240" y="325" width="140" height="12" rx="3" fill="#FBBC04"/>
+          <rect x="410" y="70" width="140" height="12" rx="3" fill="#7FCFFF"/>
+          <rect x="410" y="87" width="140" height="12" rx="3" fill="#FFFFFF" stroke="#C4C7C5"/>
+          <rect x="410" y="104" width="140" height="12" rx="3" fill="#7FCFFF"/>
+          <rect x="410" y="121" width="140" height="12" rx="3" fill="#FFFFFF" stroke="#C4C7C5"/>
+          <rect x="410" y="138" width="140" height="12" rx="3" fill="#FFFFFF" stroke="#C4C7C5"/>
+          <rect x="410" y="155" width="140" height="12" rx="3" fill="#7FCFFF"/>
+          <rect x="410" y="172" width="140" height="12" rx="3" fill="#FFFFFF" stroke="#C4C7C5"/>
+          <rect x="410" y="189" width="140" height="12" rx="3" fill="#FFFFFF" stroke="#C4C7C5"/>
+          <rect x="410" y="206" width="140" height="12" rx="3" fill="#FFFFFF" stroke="#C4C7C5"/>
+          <rect x="410" y="223" width="140" height="12" rx="3" fill="#FFFFFF" stroke="#C4C7C5"/>
+          <rect x="410" y="240" width="140" height="12" rx="3" fill="#FFFFFF" stroke="#C4C7C5"/>
+          <rect x="410" y="257" width="140" height="12" rx="3" fill="#FFFFFF" stroke="#C4C7C5"/>
+          <rect x="410" y="274" width="140" height="12" rx="3" fill="#7FCFFF"/>
+          <rect x="410" y="291" width="140" height="12" rx="3" fill="#FFFFFF" stroke="#C4C7C5"/>
+          <rect x="410" y="308" width="140" height="12" rx="3" fill="#FFFFFF" stroke="#C4C7C5"/>
+          <rect x="410" y="325" width="140" height="12" rx="3" fill="#FFFFFF" stroke="#C4C7C5"/>
+          <rect x="600" y="44" width="250" height="150" rx="12" fill="#F1F9FF"/>
+          <rect x="600" y="212" width="250" height="126" rx="12" fill="#FEF7E0"/>
+        </g>
+
+        <text class="a2C" x="30" y="80">event_date</text>
+        <text class="a2C" x="30" y="97">event_timestamp</text>
+        <text class="a2C" x="30" y="114">event_name</text>
+        <text class="a2C" x="30" y="131">user_pseudo_id</text>
+        <text class="a2C" x="30" y="148">user_id</text>
+        <text class="a2C" x="30" y="165">platform</text>
+        <text class="a2C" x="30" y="182">app_version</text>
+        <text class="a2C" x="30" y="199">country</text>
+        <text class="a2C" x="30" y="216">traffic_source</text>
+        <text class="a2C" x="30" y="233">transaction_id</text>
+        <text class="a2C" x="30" y="250">currency</text>
+        <text class="a2C" x="30" y="267">value</text>
+        <text class="a2C" x="30" y="284">value_gbp</text>
+        <text class="a2C" x="30" y="301">item_id</text>
+        <text class="a2C" x="30" y="318">quantity</text>
+        <text class="a2C" x="30" y="335">firebase_exp_3</text>
+        <text class="a2S" x="160" y="80">DATE</text>
+        <text class="a2S" x="160" y="97">TIMESTAMP</text>
+        <text class="a2S" x="160" y="114">STRING</text>
+        <text class="a2S" x="160" y="131">STRING</text>
+        <text class="a2S" x="160" y="148">STRING</text>
+        <text class="a2S" x="160" y="165">STRING</text>
+        <text class="a2S" x="160" y="182">STRING</text>
+        <text class="a2S" x="160" y="199">STRING</text>
+        <text class="a2S" x="160" y="216">STRING</text>
+        <text class="a2S" x="160" y="233">STRING</text>
+        <text class="a2S" x="160" y="250">STRING</text>
+        <text class="a2S" x="160" y="267">FLOAT64</text>
+        <text class="a2S" x="160" y="284">FLOAT64</text>
+        <text class="a2S" x="160" y="301">STRING</text>
+        <text class="a2S" x="160" y="318">INT64</text>
+        <text class="a2S" x="160" y="335">STRING</text>
+
+        <text class="a2A" x="616" y="68">LOGICAL BYTES PER VALUE</text>
+        <text class="a2L" x="616" y="92">DATE, TIMESTAMP: 8</text>
+        <text class="a2L" x="616" y="112">FLOAT64, INT64: 8</text>
+        <text class="a2L" x="616" y="132">STRING: 2 + UTF-8 size</text>
+        <text class="a2L" x="616" y="152">NULL: 0, any type</text>
+        <text class="a2S" x="616" y="176">session_start costs 15 bytes a row</text>
+
+        <text class="a2A" x="616" y="236">THE TILE, ONE RUN, 18 MONTHS</text>
+        <text class="a2L" x="616" y="260">SELECT *: 5.07 GiB</text>
+        <text class="a2L" x="616" y="282">4 named columns: 1.46 GiB</text>
+        <text class="a2L" x="616" y="304">+ LIMIT 10: still 1.46 GiB</text>
+        <text class="a2S" x="616" y="324">computed, constructed tables</text>
+
+        <text class="a2N" x="30" y="370">Kettle &amp; Co's teaclub_mart.events_flat (constructed). Bytes computed by the bench from documented type sizes.</text>
+        <text class="a2N" x="30" y="392">Rows shown on screen never enter the sum: only named columns x rows read.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - a query pays for the strips it names; SELECT * names all sixteen, and LIMIT changes nothing on the bill</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Why LIMIT does not help<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>The most common belief in a new BigQuery team is that <code>LIMIT 10</code> makes a query cheap. The pricing page says the opposite in plain words: you are charged for the columns you select "even if you set an explicit LIMIT on the results". The bench never credits LIMIT. Kettle's revenue tile with named columns and <code>LIMIT 10</code> puts 10 rows on screen and bills 1.46 GiB a run, exactly what it bills without the LIMIT.</p>
+        <p>Now the honest complication. The cost best-practices page agrees for ordinary tables ("For non-clustered tables, applying a <code>LIMIT</code> clause to a query doesn't affect the amount of data that is read") but adds: "With a clustered table, a <code>LIMIT</code> clause can reduce the number of bytes scanned". The two official pages do not say the same thing. Teach your team the pricing page's rule as the safe one: never count on LIMIT to save money, and treat any saving on a clustered table as a bonus you did not plan for.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Preview is free, SELECT * is not<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Most <code>SELECT * ... LIMIT 10</code> queries are someone wanting to see what a table looks like. BigQuery has a free way to do exactly that. The cost best-practices page: "Don't run queries to explore or preview table data. If you are experimenting with or exploring your data, you can use table preview options to view data at no charge and without affecting quotas." In the console that is the <strong>Preview</strong> tab on the table details page; on the command line it is <code>bq head</code>.</p>
+        <p>The size arithmetic behind the strips comes from the data types page. A <code>STRING</code> is "2 logical bytes + the UTF-8 encoded string size", and "A <code>NULL</code> value for any data type is calculated as 0 logical bytes." On-demand billing always uses these logical sizes: "BigQuery always uses logical (uncompressed) bytes to calculate on-demand query costs."</p>
+      </div>
+    </details>
+
+    <div class="callout example">
+      <span class="ex-pill">Real world</span>
+      <p><strong>The analyst who was "just looking".</strong> A constructed but familiar scene: every morning, one of the data team of three analysts opens the console and runs <code>SELECT * FROM teaclub_mart.events_flat LIMIT 10</code> to check that yesterday landed. Ten rows appear in under a second. At 18 months that habit reads all 16 columns of the whole table, the same 5.07 GiB the tile's <code>SELECT *</code> rung reads, every single morning, to show ten rows. The Preview tab shows the same ten rows for nothing.</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-2">
+    <div class="section-kicker">
+      <span class="klabel">Part 2 · covers partition and cluster pruning</span>
+      <h2>Skip the days, then skip the blocks</h2>
+      <span class="tag concept">6 min live</span>
+    </div>
+    <p class="lede">Naming columns cuts the width of the read. Pruning cuts its length. Kettle's <code>events_flat</code> is <code>PARTITION BY event_date</code> and <code>CLUSTER BY event_name</code>, so each day is its own partition and, inside a day, rows sit sorted by event name. The partitioned-tables page: "The pruned partitions are not included when calculating the bytes scanned by the query." The clustered-tables page does the same for blocks: "Only the scanned blocks are used to calculate the bytes of data processed by the query."</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 420" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Thirty day partitions of events_flat drawn as a strip; 29 are greyed out as pruned and only today's partition is read. Inside that one day, rows are sorted by event_name into blocks of 50,000 rows, a modelled size since BigQuery does not publish its block size. Only the block holding purchase rows is read. The revenue tile, per run at 18 months: 1.46 GiB with named columns, 18 MB with the date filter, 10 MB, the minimum, with event_name equal to purchase.">
+        <defs>
+          <filter id="a2bSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="5" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="a2bAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#121317" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .a2bH { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .a2bL { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .a2bS { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .a2bA { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #004A77; }
+          .a2bC { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .a2bN { font: 400 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+        </style>
+
+        <text class="a2bH" x="30" y="26">WHERE event_date = today AND event_name = 'purchase'</text>
+        <text class="a2bA" x="40" y="54">STEP 1 · DAY PARTITIONS (ONE MONTH SHOWN): THE DATE FILTER SKIPS 29 OF 30</text>
+
+        <g filter="url(#a2bSk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="40" y="66" width="22" height="40" rx="3" fill="#E6EAF0" stroke="#C4C7C5"/>
+          <rect x="66" y="66" width="22" height="40" rx="3" fill="#E6EAF0" stroke="#C4C7C5"/>
+          <rect x="92" y="66" width="22" height="40" rx="3" fill="#E6EAF0" stroke="#C4C7C5"/>
+          <rect x="118" y="66" width="22" height="40" rx="3" fill="#E6EAF0" stroke="#C4C7C5"/>
+          <rect x="144" y="66" width="22" height="40" rx="3" fill="#E6EAF0" stroke="#C4C7C5"/>
+          <rect x="170" y="66" width="22" height="40" rx="3" fill="#E6EAF0" stroke="#C4C7C5"/>
+          <rect x="196" y="66" width="22" height="40" rx="3" fill="#E6EAF0" stroke="#C4C7C5"/>
+          <rect x="222" y="66" width="22" height="40" rx="3" fill="#E6EAF0" stroke="#C4C7C5"/>
+          <rect x="248" y="66" width="22" height="40" rx="3" fill="#E6EAF0" stroke="#C4C7C5"/>
+          <rect x="274" y="66" width="22" height="40" rx="3" fill="#E6EAF0" stroke="#C4C7C5"/>
+          <rect x="300" y="66" width="22" height="40" rx="3" fill="#E6EAF0" stroke="#C4C7C5"/>
+          <rect x="326" y="66" width="22" height="40" rx="3" fill="#E6EAF0" stroke="#C4C7C5"/>
+          <rect x="352" y="66" width="22" height="40" rx="3" fill="#E6EAF0" stroke="#C4C7C5"/>
+          <rect x="378" y="66" width="22" height="40" rx="3" fill="#E6EAF0" stroke="#C4C7C5"/>
+          <rect x="404" y="66" width="22" height="40" rx="3" fill="#E6EAF0" stroke="#C4C7C5"/>
+          <rect x="430" y="66" width="22" height="40" rx="3" fill="#E6EAF0" stroke="#C4C7C5"/>
+          <rect x="456" y="66" width="22" height="40" rx="3" fill="#E6EAF0" stroke="#C4C7C5"/>
+          <rect x="482" y="66" width="22" height="40" rx="3" fill="#E6EAF0" stroke="#C4C7C5"/>
+          <rect x="508" y="66" width="22" height="40" rx="3" fill="#E6EAF0" stroke="#C4C7C5"/>
+          <rect x="534" y="66" width="22" height="40" rx="3" fill="#E6EAF0" stroke="#C4C7C5"/>
+          <rect x="560" y="66" width="22" height="40" rx="3" fill="#E6EAF0" stroke="#C4C7C5"/>
+          <rect x="586" y="66" width="22" height="40" rx="3" fill="#E6EAF0" stroke="#C4C7C5"/>
+          <rect x="612" y="66" width="22" height="40" rx="3" fill="#E6EAF0" stroke="#C4C7C5"/>
+          <rect x="638" y="66" width="22" height="40" rx="3" fill="#E6EAF0" stroke="#C4C7C5"/>
+          <rect x="664" y="66" width="22" height="40" rx="3" fill="#E6EAF0" stroke="#C4C7C5"/>
+          <rect x="690" y="66" width="22" height="40" rx="3" fill="#E6EAF0" stroke="#C4C7C5"/>
+          <rect x="716" y="66" width="22" height="40" rx="3" fill="#E6EAF0" stroke="#C4C7C5"/>
+          <rect x="742" y="66" width="22" height="40" rx="3" fill="#E6EAF0" stroke="#C4C7C5"/>
+          <rect x="768" y="66" width="22" height="40" rx="3" fill="#E6EAF0" stroke="#C4C7C5"/>
+          <rect x="794" y="66" width="40" height="40" rx="3" fill="#7FCFFF"/>
+          <path d="M814 108 L814 150" marker-end="url(#a2bAr)"/>
+          <rect x="40" y="186" width="104" height="56" rx="6" fill="#E6EAF0" stroke="#C4C7C5"/>
+          <rect x="152" y="186" width="104" height="56" rx="6" fill="#E6EAF0" stroke="#C4C7C5"/>
+          <rect x="264" y="186" width="104" height="56" rx="6" fill="#E6EAF0" stroke="#C4C7C5"/>
+          <rect x="376" y="186" width="104" height="56" rx="6" fill="#E6EAF0" stroke="#C4C7C5"/>
+          <rect x="488" y="186" width="104" height="56" rx="6" fill="#FBBC04"/>
+          <rect x="600" y="186" width="104" height="56" rx="6" fill="#E6EAF0" stroke="#C4C7C5"/>
+          <rect x="712" y="186" width="122" height="56" rx="6" fill="#E6EAF0" stroke="#C4C7C5"/>
+          <rect x="40" y="290" width="220" height="64" rx="10" fill="#FFFFFF"/>
+          <rect x="320" y="290" width="220" height="64" rx="10" fill="#7FCFFF"/>
+          <rect x="600" y="290" width="234" height="64" rx="10" fill="#FBBC04"/>
+          <path d="M262 322 L314 322" marker-end="url(#a2bAr)"/>
+          <path d="M542 322 L594 322" marker-end="url(#a2bAr)"/>
+        </g>
+
+        <text class="a2bS" x="40" y="124">pruned: never read, never billed</text>
+        <text class="a2bS" x="700" y="124">today: read</text>
+
+        <text class="a2bA" x="40" y="166">STEP 2 · INSIDE TODAY, ROWS SORTED BY event_name INTO BLOCKS: THE CLUSTER FILTER READS ONE</text>
+        <text class="a2bC" x="48" y="208">add_to_cart</text>
+        <text class="a2bC" x="160" y="208">begin_checkout</text>
+        <text class="a2bC" x="272" y="208">brew_timer_</text>
+        <text class="a2bC" x="272" y="224">started</text>
+        <text class="a2bC" x="384" y="208">first_open,</text>
+        <text class="a2bC" x="384" y="224">first_visit</text>
+        <text class="a2bL" x="496" y="208">purchase</text>
+        <text class="a2bC" x="496" y="226">read</text>
+        <text class="a2bC" x="608" y="208">reorder_tapped</text>
+        <text class="a2bC" x="608" y="224">session_start</text>
+        <text class="a2bC" x="720" y="208">sign_up,</text>
+        <text class="a2bC" x="720" y="224">trial_start</text>
+        <text class="a2bS" x="40" y="262">modelled: 50,000-row blocks, drawn not to scale; BigQuery does not publish its block size</text>
+
+        <text class="a2bA" x="40" y="282">THE TILE, ONE RUN AT 18 MONTHS (COMPUTED)</text>
+        <text class="a2bL" x="54" y="316">Named columns</text>
+        <text class="a2bC" x="54" y="336">1.46 GiB, $0.0089</text>
+        <text class="a2bL" x="334" y="316">+ date filter</text>
+        <text class="a2bC" x="334" y="336">18 MB, $0.0001</text>
+        <text class="a2bL" x="614" y="316">+ event_name = 'purchase'</text>
+        <text class="a2bC" x="614" y="336">10 MB, the minimum</text>
+
+        <text class="a2bN" x="30" y="384">Constructed Kettle tables; bytes computed from documented sizes. Your real bytes depend on block layout.</text>
+        <text class="a2bN" x="30" y="406">The 10 MB floor: a query is billed at least 10 MB per table it references, however few blocks it reads.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the date filter skips whole days, the cluster filter skips blocks inside the day; both only work when the filter is written so BigQuery can use it</figcaption>
+    </figure>
+
+    <div id="bq-mini"></div>
+
+    <details class="card">
+      <summary><span class="mode live">Live</span>What keeps pruning working<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Pruning is decided before any data is read, so BigQuery has to be able to tell from the filter alone which partitions to open. The partitioned-tables query page gives three rules a leader can check in a code review without writing SQL:</p>
+        <ul>
+          <li><strong>A constant, not a lookup.</strong> "To limit the partitions that are scanned in a query, use a constant expression in your filter." A filter whose value comes from another table's rows does not prune.</li>
+          <li><strong>The column alone on one side.</strong> "isolate the partitioning column on one side of a comparison operator, or wrap the column only in a supported built-in function." The supported list is short: <code>DATE_ADD</code>, <code>DATE_DIFF</code>, <code>DATE_SUB</code>, <code>DATE_TRUNC</code>, <code>EXTRACT</code> with <code>YEAR</code>, and their <code>TIMESTAMP</code> twins.</li>
+          <li><strong>Everything else scans.</strong> "Other functions and complex mathematical operations will require a full table scan." The page's own example of a filter that does not prune wraps the column in <code>FORMAT_DATE</code>.</li>
+        </ul>
+        <p>Clustering has the same weakness: a filter that wraps the cluster column in a function, the clustered-tables query page warns, "won't prune blocks". So the question to ask about any scheduled query is not "is the table partitioned?" but "does this query's filter let BigQuery use the partitions?"</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Why the dry run is an upper bound on a clustered table<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Partition pruning is known in advance, so a dry run can count it. Block pruning is not. The clustered-tables page: "Because the number of blocks to scan isn't known until a query runs, you don't receive an accurate cost estimate before execution." The cost best-practices page states the general rule: "The estimate of the number of bytes that is billed for a query is an upper bound". For a leader that means a pre-run estimate on Kettle's clustered tables will often look worse than the real bill. Builder session 2 reads both numbers side by side.</p>
+        <p><strong>10 MB or 10 MiB?</strong> The pricing page bills "a minimum 10 MB data processed per table referenced by the query". The cost best-practices page says the minimum "billed for a BigQuery query is 10 MiB, regardless of the actual size of the table", and the error you get from a too-low maximum-bytes setting prints "10485760 or higher required", which is 10 MiB. The two pages do not agree on the unit. The bench reads MB as 2<sup>20</sup> bytes, so the 10 MB on this page is the same floor either way you read it.</p>
+      </div>
+    </details>
+
+    <div class="callout example">
+      <span class="ex-pill">Real world</span>
+      <p><strong>The BI tool that wrapped the date.</strong> A constructed but familiar scene: Kettle connects a BI tool to the warehouse and rebuilds the revenue tile with its date picker. Behind the scenes the tool writes its filter as a function around <code>event_date</code>, the kind the partitioned-tables page says needs a full table scan. The tile looks identical. On the bench, with everything else fixed, that one change takes the tile from 10 MB to 456 MB a run and the on-demand month from $0.46 to $37.96. Nobody touched the table design; the filter stopped pruning.</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-3">
+    <div class="section-kicker">
+      <span class="klabel">Part 3 · covers logical vs physical storage and long-term storage</span>
+      <h2>Data that sits still gets cheaper</h2>
+      <span class="tag concept">4 min live</span>
+    </div>
+    <p class="lede">The storage meter has its own lever, and it is a habit, not a setting. A table or partition "that has not been modified for 90 consecutive days" moves to long-term storage, and its price drops. Kettle's event table is partitioned by day, so old days can age quietly while new days arrive. Unless someone rebuilds the whole table every night.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Eighteen months of Kettle's day partitions, one box per month. With append-only loads, the months untouched for 90 days slide into long-term storage and only the last three stay active: storage 0.16 dollars a month, 13.75 GiB active and 4.70 GiB long-term. With a nightly CREATE OR REPLACE TABLE rebuild, every partition is rewritten, its 90-day timer restarts, and all 18 months stay active; the on-demand total moves from 0.46 to 0.49 dollars.">
+        <defs>
+          <filter id="a2cSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="9" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+        </defs>
+        <style>
+          .a2cH { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .a2cL { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .a2cS { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .a2cA { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #004A77; }
+          .a2cN { font: 400 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+        </style>
+
+        <text class="a2cH" x="30" y="26">EIGHTEEN MONTHS OF DAY PARTITIONS, TWO REFRESH HABITS</text>
+        <text class="a2cA" x="40" y="56">APPEND ONLY (DEFAULT): NEW DAYS ADDED, OLD DAYS LEFT ALONE</text>
+
+        <g filter="url(#a2cSk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="40" y="68" width="38" height="40" rx="4" fill="#C2E7FF"/>
+          <rect x="84" y="68" width="38" height="40" rx="4" fill="#C2E7FF"/>
+          <rect x="128" y="68" width="38" height="40" rx="4" fill="#C2E7FF"/>
+          <rect x="172" y="68" width="38" height="40" rx="4" fill="#C2E7FF"/>
+          <rect x="216" y="68" width="38" height="40" rx="4" fill="#C2E7FF"/>
+          <rect x="260" y="68" width="38" height="40" rx="4" fill="#C2E7FF"/>
+          <rect x="304" y="68" width="38" height="40" rx="4" fill="#C2E7FF"/>
+          <rect x="348" y="68" width="38" height="40" rx="4" fill="#C2E7FF"/>
+          <rect x="392" y="68" width="38" height="40" rx="4" fill="#C2E7FF"/>
+          <rect x="436" y="68" width="38" height="40" rx="4" fill="#C2E7FF"/>
+          <rect x="480" y="68" width="38" height="40" rx="4" fill="#C2E7FF"/>
+          <rect x="524" y="68" width="38" height="40" rx="4" fill="#C2E7FF"/>
+          <rect x="568" y="68" width="38" height="40" rx="4" fill="#C2E7FF"/>
+          <rect x="612" y="68" width="38" height="40" rx="4" fill="#C2E7FF"/>
+          <rect x="656" y="68" width="38" height="40" rx="4" fill="#C2E7FF"/>
+          <rect x="700" y="68" width="38" height="40" rx="4" fill="#FBBC04"/>
+          <rect x="744" y="68" width="38" height="40" rx="4" fill="#FBBC04"/>
+          <rect x="788" y="68" width="38" height="40" rx="4" fill="#FBBC04"/>
+          <rect x="40" y="196" width="38" height="40" rx="4" fill="#FBBC04"/>
+          <rect x="84" y="196" width="38" height="40" rx="4" fill="#FBBC04"/>
+          <rect x="128" y="196" width="38" height="40" rx="4" fill="#FBBC04"/>
+          <rect x="172" y="196" width="38" height="40" rx="4" fill="#FBBC04"/>
+          <rect x="216" y="196" width="38" height="40" rx="4" fill="#FBBC04"/>
+          <rect x="260" y="196" width="38" height="40" rx="4" fill="#FBBC04"/>
+          <rect x="304" y="196" width="38" height="40" rx="4" fill="#FBBC04"/>
+          <rect x="348" y="196" width="38" height="40" rx="4" fill="#FBBC04"/>
+          <rect x="392" y="196" width="38" height="40" rx="4" fill="#FBBC04"/>
+          <rect x="436" y="196" width="38" height="40" rx="4" fill="#FBBC04"/>
+          <rect x="480" y="196" width="38" height="40" rx="4" fill="#FBBC04"/>
+          <rect x="524" y="196" width="38" height="40" rx="4" fill="#FBBC04"/>
+          <rect x="568" y="196" width="38" height="40" rx="4" fill="#FBBC04"/>
+          <rect x="612" y="196" width="38" height="40" rx="4" fill="#FBBC04"/>
+          <rect x="656" y="196" width="38" height="40" rx="4" fill="#FBBC04"/>
+          <rect x="700" y="196" width="38" height="40" rx="4" fill="#FBBC04"/>
+          <rect x="744" y="196" width="38" height="40" rx="4" fill="#FBBC04"/>
+          <rect x="788" y="196" width="38" height="40" rx="4" fill="#FBBC04"/>
+        </g>
+        <g fill="none" stroke="#3998D3" stroke-width="2" stroke-dasharray="6 6">
+          <path d="M697 62 L697 128"/>
+        </g>
+
+        <text class="a2cS" x="44" y="124">M1</text>
+        <text class="a2cS" x="660" y="124">M15</text>
+        <text class="a2cS" x="796" y="124">M18</text>
+        <text class="a2cS" x="40" y="146">long-term: untouched 90 days, each partition on its own clock</text>
+        <text class="a2cS" x="700" y="146">active: last 90 days</text>
+        <text class="a2cL" x="40" y="168">Storage $0.16 a month: 13.75 GiB active, 4.70 GiB long-term. On-demand total $0.46.</text>
+
+        <text class="a2cA" x="40" y="186">NIGHTLY FULL REBUILD: CREATE OR REPLACE TABLE REWRITES EVERY PARTITION</text>
+        <text class="a2cS" x="44" y="252">M1</text>
+        <text class="a2cS" x="796" y="252">M18</text>
+        <text class="a2cS" x="40" y="274">every partition's 90-day timer starts again from zero, every night: nothing reaches long-term</text>
+        <text class="a2cL" x="40" y="296">On-demand total $0.46 becomes $0.49 a month.</text>
+
+        <text class="a2cN" x="30" y="326">One box = one month of day partitions, not to scale. Constructed Kettle tables; computed by the bench.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - append and each old partition ages into the cheaper rate on its own; rebuild everything nightly and nothing ever does</figcaption>
+    </figure>
+
+    <details class="card">
+      <summary><span class="mode live">Live</span>Each partition ages on its own<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>The pricing page: "Each partition of a partitioned table is considered separately for long-term storage pricing." And the price falls without anyone filing a request: a table "that has not been modified for 90 consecutive days" sees "The price of storage for that table automatically drops by approximately 50%." Speed does not change.</p>
+        <p>What restarts the clock is writing. "If the table is edited, the price reverts back to the regular storage pricing, and the 90-day timer starts counting from zero." The page lists loading, copying into, writing query results into, DML, and "Using a <code>CREATE OR REPLACE TABLE</code> statement to replace a table". It also lists what does not: "Querying a table" and "Creating a view that queries a table" among them. So reading is free of this cost; rebuilding is not.</p>
+        <p>Kettle's storage is a small line, $0.16 a month at 18 months, so the nightly rebuild only moves the on-demand total from $0.46 to $0.49. The habit matters for the shape, not the size: on a warehouse a thousand times larger, the same habit keeps every byte at the higher rate forever.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Logical or physical billing<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>"BigQuery offers two storage billing models: <strong>logical</strong> (uncompressed) and <strong>physical</strong> (compressed)." Logical is the default. The choice is a dataset setting, <code>storage_billing_model</code>, set to <code>LOGICAL</code> or <code>PHYSICAL</code> on the update-dataset page, and it is slow to undo: "it takes 24 hours for the change to take effect", and "you must wait 14 days before you can change the storage billing model again".</p>
+        <p>Physical billing charges fewer bytes at a higher price per byte (as read on 12 December 2026, re-verify: active physical $0.000054795 per GiB-hour against active logical $0.000031507), and it adds a line logical does not have: "Time travel and fail-safe storage are charged separately at active storage rates when you use physical storage billing". Whatever the storage model, the query meter does not move: "BigQuery always uses logical (uncompressed) bytes to calculate on-demand query costs." So switching to physical can change the storage line but never the bytes on a query bill.</p>
+        <p><strong>Approximately 50%, or about 30%?</strong> The pricing page says long-term storage drops "by approximately 50%", and the cost best-practices page says "by 50 percent". The logical rates the pricing page prints, $0.000031507 falling to $0.000021918 per GiB-hour, are a drop of about 30%. The physical rates, $0.000054795 to $0.000027397, are a 50% drop. The pages do not reconcile this; budget from the printed rate for your billing model. They also differ on what restarts the clock: the pricing page lists "Patching or updating a table resource" as not resetting it, while the cost best-practices page lists "Adding or modifying table properties like description, labels, or expiration" among actions that "might" move data back to active.</p>
+      </div>
+    </details>
+
+    <div class="callout example">
+      <span class="ex-pill">Real world</span>
+      <p><strong>The rebuild nobody asked for.</strong> A constructed scene: the backend developer's first version of the nightly order load drops and recreates <code>kettle_ops.orders</code> every night because it was the simplest script to write. It works, the numbers are right, and every partition is rewritten every night, so none ever turns long-term. The fix is an append of yesterday's orders. Session 6 turns that into a line on the warehouse scorecard.</p>
+    </div>
+  </section>
+
+  <section class="section" id="demo-1">
+    <div class="section-kicker">
+      <span class="klabel">Build-along</span>
+      <h2>The bill-driver audit</h2>
+      <span class="tag demo">★ 22 min · everyone builds</span>
+    </div>
+    <p class="lede">One sheet, one row per scheduled query, four checks per row. You fill it for Kettle &amp; Co's six queries with the constructed numbers, read the mini bill above for the revenue tile, then write the first fix for each query and the one rule the dashboard owner can keep. No console needed. Data modelling choices behind the tables belong to <a href="https://phoebefu6.github.io/learn-data-warehouse-with-phoebe/">Learn data warehouse with Phoebe</a>; tonight is only what each query reads.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 400" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The audit grid. Six Kettle queries as rows: revenue tile and weekly cohort every 15 minutes, campaign ROAS, nested event flatten and customer join daily, reorder model training weekly. Four checks as columns: names its columns, date filter, cluster filter, refresh. At the SELECT star starting point every check reads no. The first fix for every row is to name the columns: revenue tile 5.07 GiB to 1.46 GiB a run, weekly cohort 5.07 GiB to 2.51 GiB, campaign ROAS 893 MB to 529 MB, nested flatten 12.20 GiB to 4.80 GiB, customer join 5.38 GiB to 1.49 GiB, model training 325 MB to 250 MB.">
+        <defs>
+          <filter id="a2dSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="11" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+        </defs>
+        <style>
+          .a2dH { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .a2dL { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .a2dS { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .a2dC { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .a2dW { font: 700 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #FFFFFF; }
+          .a2dN { font: 400 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+        </style>
+
+        <text class="a2dH" x="30" y="26">SIX QUERIES, FOUR CHECKS, ONE FIRST FIX EACH (SELECT * STARTING POINT)</text>
+
+        <g filter="url(#a2dSk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="44" width="190" height="38" rx="8" fill="#00639B"/>
+          <rect x="230" y="44" width="100" height="38" rx="8" fill="#00639B"/>
+          <rect x="340" y="44" width="80" height="38" rx="8" fill="#00639B"/>
+          <rect x="430" y="44" width="80" height="38" rx="8" fill="#00639B"/>
+          <rect x="520" y="44" width="80" height="38" rx="8" fill="#00639B"/>
+          <rect x="610" y="44" width="240" height="38" rx="8" fill="#004A77"/>
+          <rect x="30" y="92" width="570" height="256" rx="8" fill="#F1F9FF"/>
+          <rect x="610" y="92" width="240" height="256" rx="8" fill="#FEF7E0"/>
+        </g>
+        <g fill="none" stroke="#C4C7C5" stroke-width="1">
+          <path d="M40 135 L840 135"/>
+          <path d="M40 177 L840 177"/>
+          <path d="M40 219 L840 219"/>
+          <path d="M40 261 L840 261"/>
+          <path d="M40 303 L840 303"/>
+        </g>
+
+        <text class="a2dW" x="44" y="68">Query</text>
+        <text class="a2dW" x="244" y="68">Refresh</text>
+        <text class="a2dW" x="352" y="68">Columns?</text>
+        <text class="a2dW" x="442" y="68">Date?</text>
+        <text class="a2dW" x="532" y="68">Cluster?</text>
+        <text class="a2dW" x="624" y="68">First fix: name the columns</text>
+
+        <text class="a2dL" x="44" y="118">Revenue tile</text>
+        <text class="a2dL" x="44" y="160">Weekly cohort</text>
+        <text class="a2dL" x="44" y="202">Campaign ROAS</text>
+        <text class="a2dL" x="44" y="244">Nested event flatten</text>
+        <text class="a2dL" x="44" y="286">Customer join</text>
+        <text class="a2dL" x="44" y="328">Reorder model training</text>
+
+        <text class="a2dS" x="244" y="118">every 15 min</text>
+        <text class="a2dS" x="244" y="160">every 15 min</text>
+        <text class="a2dS" x="244" y="202">daily</text>
+        <text class="a2dS" x="244" y="244">daily</text>
+        <text class="a2dS" x="244" y="286">daily</text>
+        <text class="a2dS" x="244" y="328">weekly</text>
+
+        <text class="a2dS" x="352" y="118">no</text>
+        <text class="a2dS" x="442" y="118">no</text>
+        <text class="a2dS" x="532" y="118">no</text>
+        <text class="a2dS" x="352" y="160">no</text>
+        <text class="a2dS" x="442" y="160">no</text>
+        <text class="a2dS" x="532" y="160">no</text>
+        <text class="a2dS" x="352" y="202">no</text>
+        <text class="a2dS" x="442" y="202">no</text>
+        <text class="a2dS" x="532" y="202">no</text>
+        <text class="a2dS" x="352" y="244">no</text>
+        <text class="a2dS" x="442" y="244">no</text>
+        <text class="a2dS" x="532" y="244">no</text>
+        <text class="a2dS" x="352" y="286">no</text>
+        <text class="a2dS" x="442" y="286">no</text>
+        <text class="a2dS" x="532" y="286">no</text>
+        <text class="a2dS" x="352" y="328">no</text>
+        <text class="a2dS" x="442" y="328">no</text>
+        <text class="a2dS" x="532" y="328">no</text>
+
+        <text class="a2dC" x="624" y="118">5.07 GiB to 1.46 GiB a run</text>
+        <text class="a2dC" x="624" y="160">5.07 GiB to 2.51 GiB a run</text>
+        <text class="a2dC" x="624" y="202">893 MB to 529 MB a run</text>
+        <text class="a2dC" x="624" y="244">12.20 GiB to 4.80 GiB a run</text>
+        <text class="a2dC" x="624" y="286">5.38 GiB to 1.49 GiB a run</text>
+        <text class="a2dC" x="624" y="328">325 MB to 250 MB a run</text>
+
+        <text class="a2dN" x="30" y="374">18 months, constructed tables; per-run bytes computed by the bench. Next fix on each row: the date filter.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - every row starts with the same fix; the order is columns, then the date filter, then the cluster filter</figcaption>
+    </figure>
+
+    <div class="steps">
+      <div class="step">
+        <p><strong>List the six queries and their schedules.</strong> Copy Kettle's list, then start a second list for your own team: every dashboard tile and every scheduled job, with how often it runs.</p>
+        <div class="prompt-box good"><span class="label">★ Kettle &amp; Co's scheduled queries (constructed)</span>Revenue tile            dashboard, every 15 min (2,880 runs a month)
+Weekly cohort           dashboard, every 15 min
+Campaign ROAS           daily
+Nested event flatten    daily
+Customer join           daily
+Reorder model training  weekly (priced as CREATE MODEL)</div>
+      </div>
+      <div class="step">
+        <p><strong>Tick the four checks for the starting point.</strong> At the <code>SELECT *</code> starting point every query reads every column of every partition. Write "no" honestly; this is the baseline the fixes are measured against.</p>
+        <div class="prompt-box good"><span class="label">★ The four checks, per query</span>1  Names its columns?      no  (SELECT *)
+2  Filters the date?       no  (reads every day partition)
+3  Filters the cluster?    no  (reads every block in the day)
+4  Refresh frequency?      15 min / daily / weekly, as listed</div>
+      </div>
+      <div class="step">
+        <p><strong>Read the mini bill at each rung and copy the numbers.</strong> Click the five buttons in the mini bill in Part 2 for the revenue tile. Copy what it shows; these are the canon figures it computes.</p>
+        <div class="prompt-box good"><span class="label">★ Revenue tile, one run and one month (computed, constructed tables)</span>1. SELECT *               5.07 GiB   $0.0309 a run   14.25 TiB a month
+2. Selected columns       1.46 GiB   $0.0089 a run    4.10 TiB a month
+3. + partition filter       18 MB    $0.0001 a run    0.05 TiB a month
+4. + clustered filter       10 MB    $0.0001 a run    0.03 TiB a month
+5. + materialized view      10 MB    $0.0001 a run    0.03 TiB a month</div>
+      </div>
+      <div class="step">
+        <p><strong>Write the first fix per query.</strong> One line each, with the before and after bytes per run from the bench. For every one of the six, the first fix is the same: name the columns.</p>
+        <div class="prompt-box good"><span class="label">★ First fix per query, per run (computed)</span>Revenue tile            name 4 columns     5.07 GiB  to  1.46 GiB
+Weekly cohort           name 3 columns     5.07 GiB  to  2.51 GiB
+Campaign ROAS           name the columns    893 MB   to   529 MB
+Nested event flatten    name the columns  12.20 GiB  to  4.80 GiB
+Customer join           name the columns   5.38 GiB  to  1.49 GiB
+Reorder model training  name the features   325 MB   to   250 MB</div>
+      </div>
+      <div class="step">
+        <p><strong>Write one rule for the dashboard owner.</strong> One sentence they can check in a review without knowing what a slot is.</p>
+        <div class="prompt-box good"><span class="label">★ The dashboard rule</span>Every tile names its columns, filters event_date with a plain date,
+and filters event_name when it only needs some events.
+Exploring a table? Use the Preview tab, never SELECT * ... LIMIT.</div>
+      </div>
+    </div>
+
+    <div class="prompt-box bad"><span class="label">✗ The fix that saves nothing</span>Turn on LIMIT 10 everywhere.
+(10 rows on screen, 1.46 GiB still billed a run: the pricing page charges
+ the columns you select "even if you set an explicit LIMIT on the results")</div>
+
+    <div class="callout tip">
+      <p><strong>Name the columns, then filter the date, then cluster.</strong> Each step only cuts what the one before left. On Kettle's tile: 5.07 GiB, then 1.46 GiB, then 18 MB, then the 10 MB floor. Doing them out of order still works; doing only the last one does not.</p>
+    </div>
+  </section>
+
+  <section class="section" id="exercise">
+    <div class="section-kicker">
+      <span class="klabel">Homework</span>
+      <h2>Before session 3</h2>
+      <span class="tag exercise">30 min</span>
+    </div>
+    <ol>
+      <li><strong>Run the audit on your own team's three most frequent queries.</strong> Four checks each; write "ask" where you do not know.</li>
+      <li><strong>Ask how one dashboard tool writes its date filter.</strong> If it wraps the date column in a function, write down which tile, and ask the owner to check whether it prunes.</li>
+      <li><strong>Find one table that is rebuilt in full every night.</strong> Ask whether it could append instead, and who owns the script.</li>
+      <li><strong>Find out which storage billing model your datasets use.</strong> Logical is the default; if anyone switched to physical, note why and when.</li>
+    </ol>
+  </section>
+
+  <section class="section" id="quiz">
+    <div class="section-kicker">
+      <span class="klabel">Check yourself</span>
+      <h2>Three questions</h2>
+    </div>
+    <p>Clear all three and leader session 2 gets stamped in your passport.</p>
+
+    <div class="quiz-q" data-answer="1">
+      <p class="qtext">1 · On demand, a query runs <code>SELECT * ... LIMIT 10</code> on an ordinary table with no partitions and no clustering. What does it bill?</p>
+      <button class="qopt" type="button">A · Only the 10 rows it shows, rounded up to 10 MB</button>
+      <button class="qopt" type="button">B · Every column of the whole table; LIMIT does not reduce the bytes billed</button>
+      <button class="qopt" type="button">C · Nothing, because results under 10 rows come from the cache</button>
+      <button class="qopt" type="button">D · Half the table, because LIMIT stops the read early</button>
+      <p class="qwhy">The pricing page charges for the columns you select "even if you set an explicit LIMIT on the results". The cost best-practices page allows that LIMIT "can reduce the number of bytes scanned" on a clustered table, but never plan on it: the bench's anti-lever shows 10 rows on screen and 1.46 GiB billed a run.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="2">
+      <p class="qtext">2 · <code>events_flat</code> is partitioned by <code>event_date</code>. Which filter lets BigQuery prune partitions?</p>
+      <button class="qopt" type="button">A · <code>WHERE FORMAT_DATE('%Y%m%d', event_date) = '20280214'</code></button>
+      <button class="qopt" type="button">B · Both, because both name the partitioning column</button>
+      <button class="qopt" type="button">C · <code>WHERE event_date = '2028-02-14'</code></button>
+      <button class="qopt" type="button">D · Neither; only a cluster filter can skip data</button>
+      <p class="qwhy">Pruning needs the column isolated "on one side of a comparison operator", or wrapped only in a supported function such as <code>DATE_TRUNC</code>. <code>FORMAT_DATE</code> is not on that list, and "Other functions and complex mathematical operations will require a full table scan."</p>
+    </div>
+
+    <div class="quiz-q" data-answer="0">
+      <p class="qtext">3 · When does one partition of Kettle's event table start being billed at the long-term storage rate?</p>
+      <button class="qopt" type="button">A · When that partition has not been modified for 90 consecutive days, whatever happens to the other partitions</button>
+      <button class="qopt" type="button">B · When the whole table has not been queried for 90 days</button>
+      <button class="qopt" type="button">C · When someone switches the dataset to physical storage billing</button>
+      <button class="qopt" type="button">D · After 60 days, when the sandbox expiry would have deleted it</button>
+      <p class="qwhy">"Each partition of a partitioned table is considered separately for long-term storage pricing", and the trigger is 90 consecutive days without modification. Querying does not reset the timer; a <code>CREATE OR REPLACE TABLE</code> rebuild does.</p>
+    </div>
+
+    <p class="quiz-score"></p>
+  </section>
+
+  <section class="section" id="official">
+    <div class="section-kicker">
+      <span class="klabel">Sources covered</span>
+      <h2>What this session teaches, and where it came from</h2>
+    </div>
+    <div class="covered">
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Charged by columns selected, LIMIT, 10 MB minimum, long-term after 90 days per partition, what resets the timer, storage prices</span><span class="note">BigQuery pricing, cloud.google.com/bigquery/pricing, read 12 December 2026 (default region Iowa, us-central1)</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Logical bytes per data type, NULL is 0</span><span class="note">Data types, cloud.google.com/bigquery/docs/reference/standard-sql/data-types, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Table preview at no charge, LIMIT on clustered tables, 10 MiB minimum, upper-bound estimate, logical bytes for on-demand, 50 percent and table-property resets</span><span class="note">Estimate and control costs, cloud.google.com/bigquery/docs/best-practices-costs, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Pruned partitions not billed, constant expressions, supported functions, full scans</span><span class="note">Query partitioned tables, cloud.google.com/bigquery/docs/querying-partitioned-tables, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Only scanned blocks billed, no accurate estimate before execution</span><span class="note">Introduction to clustered tables, cloud.google.com/bigquery/docs/clustered-tables, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Logical and physical billing models, time travel and fail-safe under physical billing</span><span class="note">Overview of BigQuery storage, cloud.google.com/bigquery/docs/storage_overview, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">storage_billing_model setting, 24 hours to take effect, 14 days between changes</span><span class="note">Update dataset properties, cloud.google.com/bigquery/docs/updating-datasets, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">Kettle &amp; Co's tables, six queries, every byte and dollar figure, the mini bill</span><span class="note">Constructed tables; computed by the bench in builder session 8 from the documented sizes and prices; 50,000-row blocks are our model</span></div>
+    </div>
+    <p class="mono" style="margin-top:14px">Every fact on this page, and its verification tier, is recorded in the course's source map.</p>
+  </section>
+
+  <section class="cheat" id="cheatsheet">
+    <h3>Leader session 2 cheat sheet <span>· pin this</span></h3>
+    <div class="grid-2">
+      <div class="cheat-item"><b>Columns</b><span>On demand you pay for the columns a query names x the rows it cannot skip. SELECT * names all of them.</span></div>
+      <div class="cheat-item"><b>LIMIT</b><span>Does not reduce the bill (pricing page). Use the free Preview tab to look at a table.</span></div>
+      <div class="cheat-item"><b>Partitions</b><span>A plain date filter skips whole days. Wrap the date in an unsupported function and it scans everything.</span></div>
+      <div class="cheat-item"><b>Clusters</b><span>A cluster filter skips blocks inside the day. The dry run is an upper bound; the floor is 10 MB per table.</span></div>
+      <div class="cheat-item"><b>Long-term</b><span>Each partition untouched 90 days bills at the lower rate. A nightly CREATE OR REPLACE resets every timer.</span></div>
+      <div class="cheat-item"><b>The order</b><span>Columns, then date, then cluster (constructed tile: 5.07 GiB, 1.46 GiB, 18 MB, 10 MB a run).</span></div>
+    </div>
+  </section>
+
+  <div class="callout next">
+    <span class="nx-pill">Next session</span>
+    <p>One warehouse, three sources. How AppsFlyer, Firebase and Kettle's own order system land in one project, why every dataset's location is chosen once and for good, and which role owns each table.</p>
+  </div>
+
+  <footer class="pagefoot">
+    <span>Leader session 2 of 6 · learn-bigquery-with-phoebe · by Phoebe Fu &nbsp;·&nbsp; 📚 <a href="https://phoebefu6.github.io/learn-with-phoebe/">Learn with Phoebe ↗</a></span>
+    <span><a href="a1-what-you-are-paying-for.html">← Previous: What you are paying for</a> &nbsp;·&nbsp; <a href="a3-one-warehouse-three-sources.html">Next: One warehouse, three sources →</a></span>
+  </footer>
+
+</main>
+
+<script src="../assets/bigquery-bench-data.js?v=3"></script>
+<script src="../assets/bigquery-bench.js?v=4"></script>
+<script src="../assets/app.js?v=1"></script>
+</body>
+</html>

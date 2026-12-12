@@ -1,0 +1,12 @@
+# b2_costs
+# tool: Python 3.11.11, DuckDB 1.5.3
+# run: 2026-12-12, from a scratch directory, on materials/data (constructed)
+
+Computed by materials/bench_ref.py from documented logical sizes; not a dry run.
+
+SELECT * FROM events_flat                                          months  1  rows        9,122  processed         980,754 B  billed     10 MB  $0.0001
+SELECT * FROM events_flat                                          months 18  rows   50,587,427  processed   5,438,917,367 B  billed   5187 MB  $0.0309
+SELECT event_date, event_name, platform, value_gbp FROM events_flat months  1  rows        9,122  processed         282,182 B  billed     10 MB  $0.0001
+SELECT event_date, event_name, platform, value_gbp FROM events_flat months 18  rows   50,587,427  processed   1,564,881,594 B  billed   1493 MB  $0.0089
+SELECT * FROM events_* (nested export)                             months  1  rows        9,779  processed       2,361,717 B  billed     10 MB  $0.0001
+SELECT * FROM events_* (nested export)                             months 18  rows   54,230,920  processed  13,097,255,248 B  billed  12491 MB  $0.0745

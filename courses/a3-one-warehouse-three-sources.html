@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- social:start -->
+<meta name="description" content="Leader session 3 of 6. How Firebase, AppsFlyer and a backend land in one BigQuery project: three pipes, four datasets, one location chosen once, and one owner per dataset.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Learn with Phoebe">
+<meta property="og:title" content="One warehouse, three sources - learn bigquery with phoebe">
+<meta property="og:description" content="Leader session 3 of 6. Three pipes, four datasets, one location that cannot move, and a landing register with one owner per row.">
+<meta property="og:url" content="https://phoebefu6.github.io/learn-bigquery-with-phoebe/courses/a3-one-warehouse-three-sources.html">
+<meta property="og:image" content="https://phoebefu6.github.io/learn-bigquery-with-phoebe/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="One warehouse, three sources - learn bigquery with phoebe">
+<meta name="twitter:description" content="Leader session 3 of 6. How three sources land, where the data lives, and who owns each dataset.">
+<meta name="twitter:image" content="https://phoebefu6.github.io/learn-bigquery-with-phoebe/assets/og-cover.png">
+<!-- social:end -->
+<title>Leader session 3 · One warehouse, three sources - learn bigquery with phoebe</title>
+<link rel="stylesheet" href="../assets/style.css?v=1">
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="wrap">
+    <span class="crumb"><a href="../index.html">learn-bigquery-with-phoebe</a> / Leader session 3 of 6</span>
+    <button class="btn" id="toggle-all" type="button">Expand all</button>
+    <button class="btn primary" id="zoom-toggle" type="button">Projector zoom: off</button>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="eyebrow">Learn BigQuery with Phoebe · Leader track · Session 3 of 6</div>
+    <h1>One warehouse, three <span class="accent">sources</span></h1>
+    <p class="sub">A warehouse is only as good as the way data arrives in it. Kettle &amp; Co's app events come from Firebase, its marketing data from AppsFlyer, its orders from its own backend, and each one lands on its own schedule, on its own clock, through its own pipe. Tonight we draw the three pipes, fix where the data lives, and write down who owns each dataset, so the next broken dashboard has a name next to it before it breaks.</p>
+    <div class="chip-row">
+      <span class="chip level">🟡 Intermediate</span>
+      <span class="chip audience">Data, analytics and marketing leaders</span>
+      <span class="chip audience">No code, no account</span>
+      <span class="chip time">45 min</span>
+    </div>
+    <div class="agenda">
+      <span class="a1" style="flex:1">0-3 · Welcome</span>
+      <span class="a2" style="flex:4">3-18 · Pipes, locations, owners</span>
+      <span class="a3" style="flex:5">18-40 · Build-along: the landing register</span>
+      <span class="a4" style="flex:1">40-45 · Q&amp;A</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="section" id="intro">
+    <div class="section-kicker">
+      <span class="klabel">Part 0</span>
+      <h2>Where we start</h2>
+    </div>
+    <p class="lede">Kettle &amp; Co, a constructed direct-to-consumer tea brand, now has one Google Cloud project, <code>kettle-teaclub-prod</code>, and three teams pouring data into it. The mobile developer linked Firebase. The marketing lead switched on AppsFlyer's Data Locker. The backend developer wrote a nightly job that copies orders across. Then the data team of three analysts built a mart on top of all three. It works, mostly. On the first Monday of October the ROAS tile shows a blank, and three people each assume one of the others will look. By the end of tonight a leader can say which pipe broke, whose it was, and what was supposed to happen next.</p>
+
+    <div class="legend">
+      <span class="pill">🎫 Clear all three quiz questions to stamp your passport</span>
+      <span class="pill">Live = presented in the 45 minutes</span>
+      <span class="pill">Self-study = the full depth, after class</span>
+      <span class="pill">★ Build-along = you make the artifact</span>
+    </div>
+
+    <div class="callout win">
+      <p><strong>★ What you walk out with tonight.</strong> A landing register: one row per table that lands in the warehouse, with its source, its route, its schedule, its location, how it is split by date, one owner, and what breaks if it arrives late. Kettle &amp; Co's constructed warehouse is the worked example. Plus one sentence for the next planning meeting: the location of a dataset is chosen once, so choose it on purpose, and every dataset has exactly one owner, written down.</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-1">
+    <div class="section-kicker">
+      <span class="klabel">Part 1 · covers how the three sources land</span>
+      <h2>Three pipes, four datasets</h2>
+      <span class="tag concept">6 min live</span>
+    </div>
+    <p class="lede">Each source arrives by a different route, and the route decides the schedule, the table shape and who can fix it. Firebase writes a new table every day into a dataset it names itself. AppsFlyer's Data Locker, a premium feature, delivers raw installs and cost with its times in UTC. Kettle's backend runs a nightly batch load, and batch loading is free: "There is no charge for batch loading data into BigQuery using the shared slot pool." The data team then builds its own fourth dataset from the other three.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 400" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Three pipes into four datasets, constructed Kettle and Co, September 2026. The Firebase link delivers a daily export into analytics_412000042 as date-sharded tables events_20260901 to events_20260930, 9,779 rows. AppsFlyer Data Locker, a premium feature with times in UTC, delivers installs and cost into appsflyer_raw, 891 install rows and 180 cost rows. Kettle's order system is batch loaded nightly, free, into kettle_ops, 594 customers and 594 orders. All three feed teaclub_mart, built with SQL by the data team: events_flat 9,122 rows and customer 588 rows.">
+        <defs>
+          <filter id="a3Sk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="a3Ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#121317" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .a3H { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .a3L { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .a3S { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .a3A { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #004A77; }
+          .a3N { font: 400 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .a3W { font: 700 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #FFFFFF; }
+          .a3C { font: 400 11px "SFMono-Regular", Menlo, Consolas, monospace; fill: #121317; }
+        </style>
+
+        <text class="a3H" x="30" y="26">THREE PIPES, FOUR DATASETS, ONE PROJECT: kettle-teaclub-prod</text>
+        <text class="a3A" x="30" y="52">THE PIPE</text>
+        <text class="a3A" x="330" y="52">WHERE IT LANDS</text>
+        <text class="a3A" x="640" y="52">WHAT THE DATA TEAM BUILDS</text>
+
+        <g filter="url(#a3Sk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="64" width="210" height="82" rx="10" fill="#7FCFFF"/>
+          <rect x="30" y="164" width="210" height="82" rx="10" fill="#FBBC04"/>
+          <rect x="30" y="264" width="210" height="82" rx="10" fill="#C2E7FF"/>
+          <rect x="330" y="64" width="240" height="82" rx="10" fill="#FFFFFF"/>
+          <rect x="330" y="164" width="240" height="82" rx="10" fill="#FFFFFF"/>
+          <rect x="330" y="264" width="240" height="82" rx="10" fill="#FFFFFF"/>
+          <rect x="640" y="124" width="210" height="160" rx="12" fill="#00639B"/>
+          <path d="M240 105 L324 105" marker-end="url(#a3Ar)"/>
+          <path d="M240 205 L324 205" marker-end="url(#a3Ar)"/>
+          <path d="M240 305 L324 305" marker-end="url(#a3Ar)"/>
+          <path d="M570 105 Q 610 110 634 160" marker-end="url(#a3Ar)"/>
+          <path d="M570 205 L634 205" marker-end="url(#a3Ar)"/>
+          <path d="M570 305 Q 610 300 634 250" marker-end="url(#a3Ar)"/>
+        </g>
+
+        <text class="a3L" x="44" y="86">Firebase BigQuery link</text>
+        <text class="a3S" x="44" y="104" style="fill:#121317">daily export, once a day</text>
+        <text class="a3S" x="44" y="120" style="fill:#121317">owner: the mobile developer</text>
+        <text class="a3S" x="44" y="136" style="fill:#121317">dates in London time</text>
+
+        <text class="a3L" x="44" y="186">AppsFlyer Data Locker</text>
+        <text class="a3S" x="44" y="204" style="fill:#121317">premium feature</text>
+        <text class="a3S" x="44" y="220" style="fill:#121317">owner: the marketing lead</text>
+        <text class="a3S" x="44" y="236" style="fill:#121317">times in UTC</text>
+
+        <text class="a3L" x="44" y="286">Kettle order system</text>
+        <text class="a3S" x="44" y="304" style="fill:#121317">nightly batch load, free</text>
+        <text class="a3S" x="44" y="320" style="fill:#121317">owner: the backend developer</text>
+        <text class="a3S" x="44" y="336" style="fill:#121317">times in UTC</text>
+
+        <text class="a3C" x="344" y="86">analytics_412000042</text>
+        <text class="a3S" x="344" y="104">events_20260901 .. 20260930</text>
+        <text class="a3S" x="344" y="120">date-sharded, nested rows</text>
+        <text class="a3L" x="344" y="137">9,779 rows in September</text>
+
+        <text class="a3C" x="344" y="186">appsflyer_raw</text>
+        <text class="a3S" x="344" y="204">tables installs, cost</text>
+        <text class="a3S" x="344" y="220">partitioned by day</text>
+        <text class="a3L" x="344" y="237">891 install rows, 180 cost</text>
+
+        <text class="a3C" x="344" y="286">kettle_ops</text>
+        <text class="a3S" x="344" y="304">tables customers, orders</text>
+        <text class="a3S" x="344" y="320">orders partitioned by day</text>
+        <text class="a3L" x="344" y="337">594 customers, 594 orders</text>
+
+        <text class="a3W" x="656" y="150">teaclub_mart</text>
+        <text class="a3W" x="656" y="176">events_flat: 9,122 rows</text>
+        <text class="a3W" x="656" y="198">customer: 588 rows</text>
+        <text class="a3W" x="656" y="220">views, reorder_model</text>
+        <text class="a3W" x="656" y="252">built with SQL by</text>
+        <text class="a3W" x="656" y="270">the data team</text>
+
+        <text class="a3N" x="30" y="374">Constructed: Kettle &amp; Co, September 2026. Four datasets, all in the EU multi-region, one project.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - three pipes, three schedules, three clocks; the mart is only as fresh as the slowest pipe feeding it</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>What each pipe delivers, and when<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p><strong>Firebase and Google Analytics.</strong> When the link is switched on, "a single dataset named "analytics_&lt;property_id&gt;" is added to your BigQuery project", which is why Kettle's is called <code>analytics_412000042</code>. Then "a table named events_YYYYMMDD is created each day if the Daily export option is enabled." Firebase adds a warning a leader should repeat to every analyst: the timing of the daily sync can change, so "we don't recommend scheduling downstream operations or jobs based on a specific timing of the export".</p>
+        <p><strong>Late events, and two pages that disagree.</strong> Phones go offline, so events arrive late and the daily tables get rewritten. The export schema page says Analytics updates them "with events for those dates for up to three days after the dates of the events". The BigQuery Export page says "Analytics will update daily tables for up to 2 calendar days, plus today beyond the date of the table". Both are Google's own help pages. The safe rule for a team: treat the last few days as provisional and re-query them, whichever page turns out to be right.</p>
+        <p><strong>Limits and the sandbox.</strong> "Standard properties have a daily BigQuery Export limit of 1 million events." Kettle sends about ten thousand rows a month, far below it. The streaming (intraday) export has no event limit, but it costs extra and it is not in the sandbox: "If you are using BigQuery sandbox, there is no intraday import of events, and additional limits apply." A team trialling on a sandbox gets yesterday's events, never today's.</p>
+        <p><strong>AppsFlyer and the backend.</strong> Data Locker is AppsFlyer's premium raw-data delivery, and its timestamps are UTC. What each column means belongs to <a href="https://phoebefu6.github.io/learn-appsflyer-with-phoebe/">Learn AppsFlyer with Phoebe ↗</a>. Kettle's own orders arrive by a nightly batch load job, which costs nothing to run; the pricing page agrees that "you are not charged for batch loading data from Cloud Storage or from local files". What lands is then billed as storage, like everything else.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Date-sharded is not partitioned<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Firebase does not write one big table with a date column. It writes thirty separate tables for September, one per day. That is called sharding, and BigQuery reads the set through a wildcard: <code>events_*</code>, where "The wildcard character can appear only as the final character of a wildcard table name." The part the star matched is available as <code>_TABLE_SUFFIX</code>, and filtering on it is how a query reads one week instead of every day ever exported: it "can greatly reduce the number of bytes scanned".</p>
+        <p>Two traps a leader can ask about without reading SQL. First, the filter only saves money when it is a fixed value: filters on <code>_TABLE_SUFFIX</code> "that include conditions without constant expressions don't limit the number of tables scanned". A filter that computes "the latest day" with a subquery still reads every day. Second, "Cached results are not supported for queries against multiple tables using a wildcard", so a dashboard on <code>events_*</code> pays for every refresh.</p>
+        <p>The same page is blunt about the design choice: "Partitioning is recommended over sharding, because partitioned tables perform better." That is why Kettle's data team copies the export into <code>teaclub_mart.events_flat</code>, partitioned by <code>event_date</code>. Leader session 2 covers what partitioning saves; the meaning of the export's columns belongs to <a href="https://phoebefu6.github.io/learn-firebase-with-phoebe/">Learn Firebase with Phoebe ↗</a>.</p>
+      </div>
+    </details>
+
+    <div class="callout example">
+      <span class="ex-pill">Real world</span>
+      <p><strong>September landed, on three clocks.</strong> Constructed counts for Kettle's first full month: 9,779 export rows in <code>analytics_412000042</code>, 891 install rows in <code>appsflyer_raw</code>, 594 orders in <code>kettle_ops</code>. The export's <code>event_date</code> is "in the registered timezone of your app", which for Kettle is London, one hour ahead of UTC in September. Its <code>event_timestamp</code> is "in microseconds, UTC". AppsFlyer and the backend both write UTC. So an install at 23:30 UTC on 30 September and the app open that follows it can sit on two different dates, depending on which column you read. Nobody is wrong; the register has to say which clock each table keeps.</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-2">
+    <div class="section-kicker">
+      <span class="klabel">Part 2 · covers datasets and locations</span>
+      <h2>Where the data lives decides what can meet</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">A dataset is the container that holds tables, and it has one property that never moves: its location. The create-datasets page puts it in two sentences: "The dataset location can only be set at creation time. After a dataset is created, its location cannot be changed." Kettle chose the <code>EU</code> multi-region for all four datasets (constructed), because a UK brand selling into Japan wanted its customer data in the EU, and because the data only meets in one query if it lives in one place.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Locations. A large EU multi-region box holds Kettle's four datasets: analytics_412000042, appsflyer_raw, kettle_ops and teaclub_mart, all chosen at creation. Beside it a US multi-region box holds scratch_analysis, an analyst's dataset created in US, constructed. A path from the EU box to the US box is crossed out, and a red panel explains that every dataset involved in a request must match the location of the job, so the join returns an error. A note says that mixing a single region with a multi-region runs as a global query instead.">
+        <defs>
+          <filter id="a3bSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="5" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+        </defs>
+        <style>
+          .a3bH { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .a3bL { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .a3bS { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .a3bA { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #004A77; }
+          .a3bN { font: 400 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .a3bR { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #991B1B; }
+          .a3bC { font: 400 11px "SFMono-Regular", Menlo, Consolas, monospace; fill: #121317; }
+        </style>
+
+        <text class="a3bH" x="30" y="26">ONE LOCATION PER DATASET, CHOSEN ONCE; A QUERY RUNS IN ONE PLACE</text>
+
+        <g filter="url(#a3bSk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="44" width="520" height="216" rx="16" fill="#DFF3FF"/>
+          <rect x="50" y="84" width="236" height="62" rx="10" fill="#FFFFFF"/>
+          <rect x="296" y="84" width="236" height="62" rx="10" fill="#FFFFFF"/>
+          <rect x="50" y="160" width="236" height="62" rx="10" fill="#FFFFFF"/>
+          <rect x="296" y="160" width="236" height="62" rx="10" fill="#C2E7FF"/>
+          <rect x="600" y="44" width="250" height="122" rx="16" fill="#F1F9FF"/>
+          <rect x="618" y="84" width="214" height="62" rx="10" fill="#FFFFFF"/>
+          <rect x="600" y="184" width="250" height="108" rx="14" fill="#FEF2F2" stroke="#991B1B"/>
+        </g>
+        <g fill="none" stroke="#991B1B" stroke-width="2.4" stroke-linecap="round">
+          <path d="M532 191 L612 118" stroke-dasharray="6 5"/>
+          <path d="M562 146 L582 166"/>
+          <path d="M582 146 L562 166"/>
+        </g>
+
+        <text class="a3bA" x="50" y="68">EU MULTI-REGION: KETTLE'S FOUR DATASETS (CONSTRUCTED)</text>
+        <text class="a3bC" x="64" y="108">analytics_412000042</text>
+        <text class="a3bS" x="64" y="128">location set when the link was made</text>
+        <text class="a3bC" x="310" y="108">appsflyer_raw</text>
+        <text class="a3bS" x="310" y="128">created by the marketing lead</text>
+        <text class="a3bC" x="64" y="184">kettle_ops</text>
+        <text class="a3bS" x="64" y="204">created by the backend developer</text>
+        <text class="a3bC" x="310" y="184">teaclub_mart</text>
+        <text class="a3bS" x="310" y="204" style="fill:#121317">joins the other three, in EU</text>
+        <text class="a3bS" x="50" y="246">EU data sits in europe-west1 or europe-west4, picked by BigQuery.</text>
+
+        <text class="a3bA" x="618" y="68">US MULTI-REGION</text>
+        <text class="a3bC" x="632" y="108">scratch_analysis</text>
+        <text class="a3bS" x="632" y="128">created in US (constructed)</text>
+
+        <text class="a3bR" x="616" y="208">THE JOIN ACROSS EU AND US</text>
+        <text class="a3bL" x="616" y="230">Every dataset in a request</text>
+        <text class="a3bL" x="616" y="248">must match the job location.</text>
+        <text class="a3bS" x="616" y="270">BigQuery returns an error.</text>
+
+        <text class="a3bN" x="30" y="318">Mixing one region with a multi-region runs as a global query instead (locations page).</text>
+        <text class="a3bS" x="30" y="340">The global queries page itself was not read for this session. Locations as read on 12 December 2026.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - data meets only where it lives together; one stray dataset in the wrong location cannot be joined in a normal query</figcaption>
+    </figure>
+
+    <details class="card">
+      <summary><span class="mode live">Live</span>Location is chosen once<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p><strong>Datasets.</strong> The introduction to datasets says the same as the create page, with a door left open: "After you create the dataset, its location cannot be changed directly." The indirect routes it names are replicating the dataset, copying it, or recreating it somewhere else. All of them are projects, not settings.</p>
+        <p><strong>The Google Analytics link.</strong> The setup page asks you to "Select a location for the data." and adds in brackets: "If your project already has a dataset for the Analytics property, you can't configure this option." To move it later, the page lists a procedure: delete the link, back up the data, delete and recreate the dataset in the new location, share it with Firebase's service account again, copy the data back and relink. It warns that "you may have a gap in your data" while the link is down. The page also offers cross-region dataset replication as an alternative that avoids the gap. Either way, the cheapest moment to choose is the first one.</p>
+        <p><strong>Queries.</strong> The locations page states the rule a leader needs: "BigQuery returns an error if the specified location does not match the location of the datasets in the request. The location of every dataset involved in the request, including those read from and those written to, must match the location of the job as inferred or specified." So one analyst's dataset in the wrong place is not a style problem; it is a join that cannot be written in a normal query.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Multi-region or region<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>BigQuery offers single regions, like <code>europe-west2</code> in London, and two multi-regions, <code>EU</code> and <code>US</code>. Choosing a multi-region lets BigQuery pick the single region inside it. For <code>EU</code>, the page says the data "is only stored in one of the following locations: <code>europe-west1</code> (Belgium) or <code>europe-west4</code> (Netherlands)". A multi-region is not a backup: "Selecting a multi-region location does not provide cross-region replication or regional redundancy".</p>
+        <p>Regions and multi-regions do not mix freely: "Single-region locations don't match multi-region locations, even where the single-region location is contained within the multi-region location." The page says such a mixed query runs as a global query; we did not read the global queries page, so ask your data team what it costs before relying on it. The page also carries a note that the term will change: "Later this year, BigQuery will stop using the term" multi-region, with <code>US</code> and <code>EU</code> listed as single regions instead, and "no change to existing data residency". Re-read the page before a location decision.</p>
+        <p>One more consequence for the numbers on these pages: every price quoted in leader sessions 1 and 2 is the pricing page's default view, Iowa (<code>us-central1</code>), as read on 12 December 2026. The EU price sits behind the page's region selector and was not visible in the copy we read, so re-verify before you budget an EU warehouse.</p>
+      </div>
+    </details>
+
+    <div class="callout example">
+      <span class="ex-pill">Real world</span>
+      <p><strong>The scratch dataset in the wrong place.</strong> A constructed but familiar scene: an analyst creates <code>scratch_analysis</code> for a quick cohort study and picks <code>US</code> in the location box without a second thought. Two weeks later the cohort table needs joining to <code>teaclub_mart.customer</code>, which lives in <code>EU</code>. The query fails. The fix is a copy, a recreate and a lost afternoon, and if the cohort table had held customer data, a question about why it ever left the EU. A one-line rule in the register, "every Kettle dataset is created in EU", costs nothing.</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-3">
+    <div class="section-kicker">
+      <span class="klabel">Part 3 · covers table ownership</span>
+      <h2>One owner per dataset, written down</h2>
+      <span class="tag concept">4 min live</span>
+    </div>
+    <p class="lede">Every pipe in Part 1 was set up by a different person, and each of them can change it without asking anyone. That is fine, as long as each dataset has one named owner who knows who reads it. Kettle writes the owner as a role, never a team: the mobile developer, the marketing lead, the backend developer, the data team. When something breaks, the register already says who looks first.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 356" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Four dataset cards, each with an owner badge. analytics_412000042 owned by the mobile developer, who owns the Firebase link; the data team reads it. appsflyer_raw owned by the marketing lead, who owns the Data Locker setup. kettle_ops owned by the backend developer, who owns the nightly load. teaclub_mart owned by the data team, who own the SQL that builds it. Three arrows show teaclub_mart reading from the other three datasets. A note warns that a column rename in kettle_ops breaks the mart overnight unless the owner tells the readers first.">
+        <defs>
+          <filter id="a3cSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="9" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="a3cAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#121317" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .a3cH { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .a3cL { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .a3cS { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .a3cA { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #004A77; }
+          .a3cN { font: 400 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .a3cW { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #FFFFFF; }
+          .a3cC { font: 400 11px "SFMono-Regular", Menlo, Consolas, monospace; fill: #121317; }
+          .a3cK { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #8A5A00; }
+        </style>
+
+        <text class="a3cH" x="30" y="26">FOUR DATASETS, FOUR OWNERS, ONE DIRECTION OF READING (CONSTRUCTED)</text>
+
+        <g filter="url(#a3cSk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="50" width="190" height="136" rx="12" fill="#F1F9FF"/>
+          <rect x="240" y="50" width="190" height="136" rx="12" fill="#F1F9FF"/>
+          <rect x="450" y="50" width="190" height="136" rx="12" fill="#F1F9FF"/>
+          <rect x="660" y="50" width="190" height="136" rx="12" fill="#DFF3FF"/>
+          <rect x="42" y="62" width="166" height="28" rx="14" fill="#00639B"/>
+          <rect x="252" y="62" width="166" height="28" rx="14" fill="#00639B"/>
+          <rect x="462" y="62" width="166" height="28" rx="14" fill="#00639B"/>
+          <rect x="672" y="62" width="166" height="28" rx="14" fill="#004A77"/>
+          <path d="M125 186 Q 440 290 748 192" marker-end="url(#a3cAr)"/>
+          <path d="M335 186 Q 545 262 752 192" marker-end="url(#a3cAr)"/>
+          <path d="M545 186 Q 650 230 756 192" marker-end="url(#a3cAr)"/>
+          <rect x="220" y="262" width="440" height="56" rx="10" fill="#FEF7E0"/>
+        </g>
+
+        <text class="a3cW" x="56" y="81">the mobile developer</text>
+        <text class="a3cW" x="266" y="81">the marketing lead</text>
+        <text class="a3cW" x="476" y="81">the backend developer</text>
+        <text class="a3cW" x="686" y="81">the data team</text>
+
+        <text class="a3cC" x="44" y="114">analytics_412000042</text>
+        <text class="a3cS" x="44" y="136">owns the Firebase link</text>
+        <text class="a3cS" x="44" y="152">and the export settings</text>
+        <text class="a3cS" x="44" y="168">the data team reads it</text>
+
+        <text class="a3cC" x="254" y="114">appsflyer_raw</text>
+        <text class="a3cS" x="254" y="136">owns the Data Locker setup</text>
+        <text class="a3cS" x="254" y="152">installs and cost</text>
+        <text class="a3cS" x="254" y="168">the data team reads it</text>
+
+        <text class="a3cC" x="464" y="114">kettle_ops</text>
+        <text class="a3cS" x="464" y="136">owns the nightly load</text>
+        <text class="a3cS" x="464" y="152">customers and orders</text>
+        <text class="a3cS" x="464" y="168">the data team reads it</text>
+
+        <text class="a3cC" x="674" y="114">teaclub_mart</text>
+        <text class="a3cS" x="674" y="136">owns the SQL that builds it</text>
+        <text class="a3cS" x="674" y="152">dashboards read it</text>
+        <text class="a3cS" x="674" y="168">reads all three</text>
+
+        <text class="a3cK" x="236" y="284">WHAT BREAKS WITHOUT AN OWNER'S NOTE</text>
+        <text class="a3cL" x="236" y="304">A column rename in kettle_ops breaks the mart overnight.</text>
+
+        <text class="a3cN" x="30" y="340">An owner owns schema changes, freshness, expiry and who gets access (access: leader session 4).</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - reading flows one way, into the mart; every change upstream needs an owner who knows who is downstream</figcaption>
+    </figure>
+
+    <details class="card">
+      <summary><span class="mode live">Live</span>What an owner owns<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Four things, and only four, so the role stays small enough that someone accepts it:</p>
+        <ul>
+          <li><strong>Schema changes.</strong> Renaming, dropping or retyping a column is announced to the readers before it ships, not after the dashboard goes blank.</li>
+          <li><strong>Freshness.</strong> The owner knows when the table should land and notices when it does not. For the Firebase export that means knowing the daily sync's timing can move, as Part 1 quoted.</li>
+          <li><strong>Expiry.</strong> Whether tables in the dataset delete themselves after a set time, and whether anyone downstream depends on them past that time.</li>
+          <li><strong>Who gets access.</strong> The owner says yes or no to new readers. How access is granted is leader session 4.</li>
+        </ul>
+        <p>The roles live in Google Cloud's project and resource structure, which <a href="https://phoebefu6.github.io/learn-gcp-with-phoebe/">Learn Google Cloud with Phoebe ↗</a> covers. Ownership here is a written agreement, not a permission setting.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Sandbox expiry versus production<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>In a sandbox the expiry decision is made for you: "all tables, views, and partitions automatically expire after 60 days". In a project with billing, the dataset owner chooses. A dataset can carry a default table expiration, set when it is created or updated later, with a minimum of one hour. And if nobody sets one, the update page is clear: "If you don't set a default table expiration at the dataset level, and you don't set a table expiration when the table is created, the table never expires".</p>
+        <p>Expiry is permanent in the everyday sense: "When a table expires, it is deleted along with all of the data it contains." The table page adds that you can undelete an expired table within the dataset's time travel window, which is a rescue, not a plan. Two questions per dataset: does it expire, and does anyone know?</p>
+      </div>
+    </details>
+
+    <div class="callout example">
+      <span class="ex-pill">Real world</span>
+      <p><strong>The rename that broke ROAS.</strong> Constructed: on a Thursday the backend developer tidies the order system and renames a column in <code>kettle_ops.customers</code>. The nightly load runs perfectly; the new name lands. On Friday morning the data team's ROAS query, which joins installs to customers through the AppsFlyer id, fails, and the marketing lead's dashboard shows a blank before the weekly review. Nobody did anything wrong by their own lights. The fix was one line in the register: the backend developer owns <code>kettle_ops</code>, and the data team is listed as its reader, so a rename is a message first and a deploy second.</p>
+    </div>
+  </section>
+
+  <section class="section" id="demo-1">
+    <div class="section-kicker">
+      <span class="klabel">Build-along</span>
+      <h2>The landing register</h2>
+      <span class="tag demo">★ 22 min · everyone builds</span>
+    </div>
+    <p class="lede">One row per table that lands in the warehouse, eight columns, no code. You fill it once for Kettle &amp; Co from the constructed facts above, then once for your own team, writing "ask" wherever you do not know. The rows you cannot fill are the finding.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 274" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The landing register as a grid with eight columns: table, source, route, schedule, location, partitioning, owner, if late. Three example rows for Kettle: events_YYYYMMDD from Firebase by the link, daily, EU, date-sharded, the mobile developer, funnel stale. installs from AppsFlyer by Data Locker, schedule ask, EU, partitioned by install day, the marketing lead, ROAS stale. orders from the backend by batch load, nightly, EU, partitioned by created day, the backend developer, revenue off.">
+        <defs>
+          <filter id="a3dSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="11" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+        </defs>
+        <style>
+          .a3dH { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .a3dL { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .a3dS { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .a3dN { font: 400 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .a3dW { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #FFFFFF; }
+        </style>
+
+        <text class="a3dH" x="30" y="26">THE REGISTER: ONE ROW PER LANDED TABLE, EIGHT QUESTIONS EACH</text>
+
+        <g filter="url(#a3dSk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="44" width="816" height="36" rx="8" fill="#00639B"/>
+          <rect x="30" y="90" width="124" height="36" rx="8" fill="#7FCFFF"/>
+          <rect x="30" y="136" width="124" height="36" rx="8" fill="#7FCFFF"/>
+          <rect x="30" y="182" width="124" height="36" rx="8" fill="#7FCFFF"/>
+          <rect x="162" y="90" width="684" height="128" rx="8" fill="#F1F9FF"/>
+        </g>
+        <g fill="none" stroke="#C4C7C5" stroke-width="1">
+          <path d="M162 131 L846 131"/>
+          <path d="M162 177 L846 177"/>
+        </g>
+
+        <text class="a3dW" x="42" y="67">Table</text>
+        <text class="a3dW" x="172" y="67">Source</text>
+        <text class="a3dW" x="270" y="67">Route</text>
+        <text class="a3dW" x="368" y="67">Schedule</text>
+        <text class="a3dW" x="466" y="67">Location</text>
+        <text class="a3dW" x="564" y="67">Partitioning</text>
+        <text class="a3dW" x="662" y="67">Owner</text>
+        <text class="a3dW" x="760" y="67">If late</text>
+
+        <text class="a3dL" x="42" y="113">events_*</text>
+        <text class="a3dS" x="172" y="113">Firebase</text>
+        <text class="a3dS" x="270" y="113">the link</text>
+        <text class="a3dS" x="368" y="113">daily</text>
+        <text class="a3dS" x="466" y="113">EU</text>
+        <text class="a3dS" x="564" y="113">date-sharded</text>
+        <text class="a3dS" x="662" y="113">mobile dev</text>
+        <text class="a3dS" x="760" y="113">funnel stale</text>
+
+        <text class="a3dL" x="42" y="159">installs</text>
+        <text class="a3dS" x="172" y="159">AppsFlyer</text>
+        <text class="a3dS" x="270" y="159">Data Locker</text>
+        <text class="a3dS" x="368" y="159">ask</text>
+        <text class="a3dS" x="466" y="159">EU</text>
+        <text class="a3dS" x="564" y="159">install day</text>
+        <text class="a3dS" x="662" y="159">marketing</text>
+        <text class="a3dS" x="760" y="159">ROAS stale</text>
+
+        <text class="a3dL" x="42" y="205">orders</text>
+        <text class="a3dS" x="172" y="205">backend</text>
+        <text class="a3dS" x="270" y="205">batch load</text>
+        <text class="a3dS" x="368" y="205">nightly</text>
+        <text class="a3dS" x="466" y="205">EU</text>
+        <text class="a3dS" x="564" y="205">created day</text>
+        <text class="a3dS" x="662" y="205">backend dev</text>
+        <text class="a3dS" x="760" y="205">revenue off</text>
+
+        <text class="a3dN" x="30" y="242">Three of Kettle's five landed tables shown; cost and customers follow the same eight columns.</text>
+        <text class="a3dS" x="30" y="262">Constructed. "ask" is a real answer: it names the question and who to put it to.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - eight questions per table; the empty cells tell you where the next outage will come from</figcaption>
+    </figure>
+
+    <div class="steps">
+      <div class="step">
+        <p><strong>List every table that lands.</strong> Only the landed tables, not the mart: the mart is built from them. For Kettle, five tables in three datasets.</p>
+        <div class="prompt-box good"><span class="label">★ Kettle &amp; Co, project kettle-teaclub-prod (constructed)</span>analytics_412000042.events_YYYYMMDD   app events, one table per day
+appsflyer_raw.installs                 install rows (891 in September)
+appsflyer_raw.cost                     cost rows (180 in September)
+kettle_ops.customers                   594 customers
+kettle_ops.orders                      594 orders</div>
+      </div>
+      <div class="step">
+        <p><strong>Write the route and the schedule.</strong> Route is how it arrives; schedule is when the owner expects it. Write "ask" where nobody knows.</p>
+        <div class="prompt-box good"><span class="label">★ Route and schedule</span>events_YYYYMMDD  Firebase BigQuery link    daily sync, timing can move;
+                                           late events rewrite recent days
+installs, cost   AppsFlyer Data Locker     ask the marketing lead
+customers        batch load job, free      nightly, after the order system closes
+orders           batch load job, free      nightly, same job</div>
+      </div>
+      <div class="step">
+        <p><strong>Write the location and how each table is split by date.</strong> Date-sharded means one table per day, read through <code>events_*</code>. Partitioned means one table, divided by a date column (written <code>PARTITION BY</code> in the table's definition).</p>
+        <div class="prompt-box good"><span class="label">★ Location and partitioning</span>events_YYYYMMDD  EU   date-sharded, one table per day
+installs         EU   partitioned by DATE(install_time), clustered by media_source
+cost             EU   partitioned by date
+customers        EU   not partitioned
+orders           EU   partitioned by DATE(created_at), clustered by customer_id</div>
+      </div>
+      <div class="step">
+        <p><strong>Name one owner per row.</strong> A role, never "IT" and never two names. The owner of the route is the owner of the row.</p>
+        <div class="prompt-box good"><span class="label">★ Owners at Kettle &amp; Co (constructed)</span>events_YYYYMMDD  the mobile developer (link); the data team reads
+installs, cost   the marketing lead
+customers        the backend developer
+orders           the backend developer
+teaclub_mart     the data team (built, not landed; listed for readers)</div>
+      </div>
+      <div class="step">
+        <p><strong>Write what breaks if it is late.</strong> The business consequence, in words the owner's manager understands. This column is the one that gets the register read.</p>
+        <div class="prompt-box good"><span class="label">★ What breaks if it is late</span>events_YYYYMMDD  funnel and retention tiles show yesterday as a dip
+installs         ROAS and install counts stale; marketing spend decisions wait
+cost             ROAS denominator missing; tile shows blank
+customers        new customers cannot be matched to installs
+orders           revenue and reorder figures understated</div>
+      </div>
+    </div>
+
+    <div class="prompt-box bad"><span class="label">✗ The register that helps nobody</span>All data in BigQuery, owned by IT
+(no routes, no schedules, no location, no owner a person can name)</div>
+
+    <div class="callout tip">
+      <p><strong>Keep the register next to the bill sheet.</strong> The bill sheet from leader session 1 says what each line costs; the register says where each table comes from and who to call. Leader session 6 turns both into the warehouse scorecard, and the register is its first input.</p>
+    </div>
+  </section>
+
+  <section class="section" id="exercise">
+    <div class="section-kicker">
+      <span class="klabel">Homework</span>
+      <h2>Before session 4</h2>
+      <span class="tag exercise">30 min</span>
+    </div>
+    <ol>
+      <li><strong>Fill the register for your own warehouse.</strong> One row per landed table; write "ask" and a name wherever you do not know.</li>
+      <li><strong>Find out every dataset's location.</strong> Ask the data team for a list. If any dataset is not where the rest are, write down what it would cost to move it, and who would do it.</li>
+      <li><strong>Find one date-sharded table.</strong> Usually the Analytics export. Ask whether the dashboards read it through a wildcard with a fixed date filter, or copy it into a partitioned table first.</li>
+      <li><strong>Pick one row and ask its owner what happens on a rename.</strong> If the answer is "nothing, we just ship it", that row needs a reader list.</li>
+    </ol>
+  </section>
+
+  <section class="section" id="quiz">
+    <div class="section-kicker">
+      <span class="klabel">Check yourself</span>
+      <h2>Three questions</h2>
+    </div>
+    <p>Clear all three and leader session 3 gets stamped in your passport.</p>
+
+    <div class="quiz-q" data-answer="1">
+      <p class="qtext">1 · Kettle created a dataset in <code>US</code> by mistake. Can its location be switched to <code>EU</code> in the dataset's settings?</p>
+      <button class="qopt" type="button">A · Yes, any owner can change it at any time</button>
+      <button class="qopt" type="button">B · No: the location is set at creation; moving means copying, replicating or recreating the dataset</button>
+      <button class="qopt" type="button">C · Yes, but only while the dataset is empty</button>
+      <button class="qopt" type="button">D · It does not matter, because queries can join any two locations</button>
+      <p class="qwhy">"The dataset location can only be set at creation time. After a dataset is created, its location cannot be changed." The datasets introduction adds "directly", and names replication, copying and recreating as the routes. And a query cannot simply join EU and US: every dataset in a request must match the job's location.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="3">
+      <p class="qtext">2 · A team links Google Analytics to a BigQuery sandbox to trial the export. What will they not get?</p>
+      <button class="qopt" type="button">A · The daily <code>events_YYYYMMDD</code> tables</button>
+      <button class="qopt" type="button">B · The <code>analytics_&lt;property_id&gt;</code> dataset</button>
+      <button class="qopt" type="button">C · Any data at all, because the export needs billing</button>
+      <button class="qopt" type="button">D · Today's events as they happen: the sandbox has no intraday import</button>
+      <p class="qwhy">"If you are using BigQuery sandbox, there is no intraday import of events, and additional limits apply." The daily tables still arrive. The setup page is itself split on payment: it asks for "a valid form of payment on file" and, a paragraph later, says the sandbox export is free of charge with sandbox limits.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="2">
+      <p class="qtext">3 · A dashboard reads <code>events_*</code>. Which filter actually limits the tables the query scans?</p>
+      <button class="qopt" type="button">A · Any filter on <code>event_date</code>, because the export is partitioned</button>
+      <button class="qopt" type="button">B · A filter on <code>_TABLE_SUFFIX</code> computed by a subquery that finds the latest day</button>
+      <button class="qopt" type="button">C · A filter on <code>_TABLE_SUFFIX</code> with a constant value, such as a fixed date range</button>
+      <button class="qopt" type="button">D · A <code>LIMIT</code> clause on the result</button>
+      <p class="qwhy">The export is date-sharded, not partitioned. The wildcard page: use <code>_TABLE_SUFFIX</code> "with a condition that is a constant expression"; filters "that include conditions without constant expressions don't limit the number of tables scanned".</p>
+    </div>
+
+    <p class="quiz-score"></p>
+  </section>
+
+  <section class="section" id="official">
+    <div class="section-kicker">
+      <span class="klabel">Sources covered</span>
+      <h2>What this session teaches, and where it came from</h2>
+    </div>
+    <div class="covered">
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Firebase export: dataset location chosen once, initial propagation, daily sync timing, Spark and Blaze plans</span><span class="note">Firebase BigQuery export page, firebase.google.com/docs/projects/bigquery-export, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Daily export limit of 1 million events, late events "up to 2 calendar days, plus today", streaming export</span><span class="note">BigQuery Export - Analytics Help, support.google.com/analytics/answer/9358801, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Location selected at link time; changing it; payment and the sandbox (two lines that disagree)</span><span class="note">Set up BigQuery Export - Analytics Help, support.google.com/analytics/answer/9823238, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Dataset name, daily tables, late events "up to three days", no intraday in the sandbox, event_date and event_timestamp clocks</span><span class="note">BigQuery Export schema - Analytics Help, support.google.com/analytics/answer/7029846, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Dataset location set only at creation</span><span class="note">Create datasets, cloud.google.com/bigquery/docs/datasets; Introduction to datasets, cloud.google.com/bigquery/docs/datasets-intro, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Multi-regions, location match rule, region against multi-region, the naming change note</span><span class="note">BigQuery locations, cloud.google.com/bigquery/docs/locations, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Batch loading is free on the shared slot pool</span><span class="note">Batch load data, cloud.google.com/bigquery/docs/batch-loading-data; BigQuery pricing, cloud.google.com/bigquery/pricing, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Wildcard tables, _TABLE_SUFFIX with constant expressions, no cached results, partitioning over sharding</span><span class="note">Query multiple tables using a wildcard table, cloud.google.com/bigquery/docs/querying-wildcard-tables, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Sandbox 60-day expiry; default table expiration; expired tables deleted</span><span class="note">Try BigQuery using the sandbox, cloud.google.com/bigquery/docs/sandbox; Update dataset properties, cloud.google.com/bigquery/docs/updating-datasets; Manage tables, cloud.google.com/bigquery/docs/managing-tables, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">Global queries mixing a region and a multi-region</span><span class="note">Named on the locations page; the global queries page itself was not read</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">Kettle &amp; Co's four datasets, owners, EU location, September counts and the register</span><span class="note">Constructed; counts from the warehouse build; Data Locker as a premium feature with UTC times from the AppsFlyer sibling's source map</span></div>
+    </div>
+    <p class="mono" style="margin-top:14px">Every fact on this page, and its verification tier, is recorded in the course's source map.</p>
+  </section>
+
+  <section class="cheat" id="cheatsheet">
+    <h3>Leader session 3 cheat sheet <span>· pin this</span></h3>
+    <div class="grid-2">
+      <div class="cheat-item"><b>Three pipes</b><span>Firebase link (daily tables), AppsFlyer Data Locker (UTC), backend batch load (free). The mart is built on top.</span></div>
+      <div class="cheat-item"><b>Late events</b><span>Two help pages disagree: "up to three days" or "2 calendar days, plus today". Re-query recent days.</span></div>
+      <div class="cheat-item"><b>Sandbox export</b><span>Daily tables only, no intraday. Standard properties: 1 million events a day.</span></div>
+      <div class="cheat-item"><b>Sharded, not partitioned</b><span><code>events_*</code> with a constant <code>_TABLE_SUFFIX</code> filter; no cached results; partition the copy.</span></div>
+      <div class="cheat-item"><b>Location</b><span>Set once, at creation. Every dataset in a query must match the job's location. Kettle: all EU.</span></div>
+      <div class="cheat-item"><b>Ownership</b><span>One role per dataset: schema changes, freshness, expiry, access. Written in the landing register.</span></div>
+    </div>
+  </section>
+
+  <div class="callout next">
+    <span class="nx-pill">Next session</span>
+    <p>Who can see what. Now that every dataset has an owner, decide what each reader may see: dataset and table permissions, authorized views that share a result without the raw table, and row- and column-level security for the customer data in <code>kettle_ops</code>.</p>
+  </div>
+
+  <footer class="pagefoot">
+    <span>Leader session 3 of 6 · learn-bigquery-with-phoebe · by Phoebe Fu &nbsp;·&nbsp; 📚 <a href="https://phoebefu6.github.io/learn-with-phoebe/">Learn with Phoebe ↗</a></span>
+    <span><a href="a2-where-the-bill-comes-from.html">← Previous: Where the bill comes from</a> &nbsp;·&nbsp; <a href="a4-who-can-see-what.html">Next: Who can see what →</a></span>
+  </footer>
+
+</main>
+
+<script src="../assets/app.js?v=1"></script>
+</body>
+</html>

@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- social:start -->
+<meta name="description" content="Builder session 7 of 8. BigQuery ML on Kettle's constructed reorder label: CREATE MODEL with LOGISTIC_REG, ML.EVALUATE read against the base rate, ML.PREDICT turned into an email list, and a laptop stand-in really run in scikit-learn.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Learn with Phoebe">
+<meta property="og:title" content="BigQuery ML - learn bigquery with phoebe">
+<meta property="og:description" content="Builder session 7 of 8. A reorder model in SQL: CREATE MODEL, ML.EVALUATE and ML.PREDICT, and why accuracy 0.839 is only 0.051 above always saying no.">
+<meta property="og:url" content="https://phoebefu6.github.io/learn-bigquery-with-phoebe/courses/b7-bigquery-ml.html">
+<meta property="og:image" content="https://phoebefu6.github.io/learn-bigquery-with-phoebe/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="BigQuery ML - learn bigquery with phoebe">
+<meta name="twitter:description" content="Builder session 7 of 8. CREATE MODEL, ML.EVALUATE and ML.PREDICT on a constructed reorder label, read against the base rate.">
+<meta name="twitter:image" content="https://phoebefu6.github.io/learn-bigquery-with-phoebe/assets/og-cover.png">
+<!-- social:end -->
+<title>Builder session 7 · BigQuery ML - learn bigquery with phoebe</title>
+<link rel="stylesheet" href="../assets/style.css?v=1">
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="wrap">
+    <span class="crumb"><a href="../index.html">learn-bigquery-with-phoebe</a> / Builder session 7 of 8</span>
+    <button class="btn" id="toggle-all" type="button">Expand all</button>
+    <button class="btn primary" id="zoom-toggle" type="button">Projector zoom: off</button>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="eyebrow">Learn BigQuery with Phoebe · Builder track · Session 7 of 8</div>
+    <h1><span class="accent">BigQuery ML</span></h1>
+    <p class="sub">A reorder model in three SQL statements, and the habit of reading its score against the base rate. Tonight you train a logistic regression on <code>teaclub_mart.customer</code> with <code>CREATE MODEL</code>, read <code>ML.EVALUATE</code> the way the finance partner will, and turn <code>ML.PREDICT</code> into an October email list. The sandbox may or may not run <code>CREATE MODEL</code>; the documentation read does not say. So the same model also runs on a laptop in scikit-learn, and its printed numbers give you something real to read.</p>
+    <div class="chip-row">
+      <span class="chip level">🟠 Hands-on</span>
+      <span class="chip audience">Analysts and analytics engineers</span>
+      <span class="chip audience">Your sandbox, plus Python on a laptop</span>
+      <span class="chip time">45 min</span>
+    </div>
+    <div class="agenda">
+      <span class="a1" style="flex:1">0-3 · Welcome</span>
+      <span class="a2" style="flex:5">3-18 · CREATE MODEL, ML.EVALUATE, ML.PREDICT</span>
+      <span class="a3" style="flex:4">18-40 · Build-along: the reorder model, twice</span>
+      <span class="a4" style="flex:1">40-45 · Q&amp;A</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="section" id="intro">
+    <div class="section-kicker">
+      <span class="klabel">Part 0</span>
+      <h2>Where we start</h2>
+    </div>
+    <p class="lede">The marketing lead at Kettle &amp; Co, a constructed tea brand, wants to send an October reorder email to the Tea Club customers most likely to buy again, and not to everyone. The data team of three analysts already has the table for it: <code>teaclub_mart.customer</code>, 588 real customers with September behaviour and a label, <code>reordered_in_october</code>, true for 157 of them. That label is constructed from a seeded rule, not real behaviour, so treat every number tonight as practice on a known answer. The question is whether a model built where the data already lives can do better than guessing, and by how much.</p>
+
+    <div class="legend">
+      <span class="pill">🎫 Clear all three quiz questions to stamp your passport</span>
+      <span class="pill">Live = presented in the 45 minutes</span>
+      <span class="pill">Self-study = the full depth, after class</span>
+      <span class="pill">★ Build-along = you train, evaluate and read</span>
+    </div>
+
+    <div class="callout win">
+      <p><strong>★ What you walk out with tonight.</strong> The three BigQuery ML statements for Kettle's reorder model, copied in the docs' syntax; a laptop run of the same model with its printed metrics; and a one-paragraph reading of the result that names the base rate (0.212), the always-no accuracy (0.788) and what precision 0.650 means for the email: of every 20 customers flagged, about 13 reorder.</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-1">
+    <div class="section-kicker">
+      <span class="klabel">Part 1 · covers CREATE MODEL</span>
+      <h2>A model is a table-like object in a dataset</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">The introduction page puts it in one line: "BigQuery ML models are stored in BigQuery datasets, similar to tables and views." So <code>teaclub_mart.reorder_model</code> sits beside <code>teaclub_mart.customer</code>, owned by the data team, with access granted like any table. One statement makes it: <code>CREATE MODEL</code> with a model type, the label column, and a <code>SELECT</code> that hands over the rows. For 588 rows, the page's default split holds back a fifth of them to score the model.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 350" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The customer table in teaclub_mart, 588 rows with feature columns such as platform, country, media_source, sessions, brew_timer_starts, reorder_taps, orders_sept, revenue_gbp_sept and is_subscriber, plus the label reordered_in_october true for 157, flows into CREATE MODEL with MODEL_TYPE LOGISTIC_REG and INPUT_LABEL_COLS reordered_in_october. The default split, AUTO_SPLIT, sends 20 percent of rows to evaluation and 80 percent to training because 588 is between 500 and 50,000. The output is reorder_model, stored in the dataset like a table, keeping its training metrics.">
+        <defs>
+          <filter id="b7Sk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="b7Ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#121317" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .b7H { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b7L { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b7S { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .b7A { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #004A77; }
+          .b7W { font: 700 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #FFFFFF; }
+          .b7M { font: 500 11px "JetBrains Mono", ui-monospace, Menlo, monospace; fill: #121317; }
+        </style>
+
+        <text class="b7H" x="30" y="26">ROWS IN, ONE MODEL OBJECT OUT, SAME DATASET</text>
+
+        <g filter="url(#b7Sk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="44" width="260" height="262" rx="12" fill="#FFFFFF"/>
+          <rect x="42" y="250" width="236" height="44" rx="8" fill="#C2E7FF"/>
+          <rect x="320" y="44" width="250" height="150" rx="12" fill="#FBBC04"/>
+          <rect x="320" y="212" width="250" height="94" rx="12" fill="#DFF3FF"/>
+          <rect x="600" y="44" width="250" height="262" rx="12" fill="#F1F9FF"/>
+          <rect x="616" y="80" width="218" height="40" rx="8" fill="#00639B"/>
+          <path d="M290 150 L314 120" marker-end="url(#b7Ar)"/>
+          <path d="M570 120 L594 120" marker-end="url(#b7Ar)"/>
+          <path d="M445 194 L445 206" marker-end="url(#b7Ar)"/>
+        </g>
+
+        <text class="b7A" x="44" y="68">TEACLUB_MART.CUSTOMER · 588 ROWS</text>
+        <text class="b7S" x="44" y="90">customer_id (left out: an id)</text>
+        <text class="b7M" x="44" y="108">platform, country</text>
+        <text class="b7M" x="44" y="124">media_source, campaign</text>
+        <text class="b7M" x="44" y="140">days_since_signup</text>
+        <text class="b7M" x="44" y="156">sessions, brew_timer_starts</text>
+        <text class="b7M" x="44" y="172">reorder_taps, orders_sept</text>
+        <text class="b7M" x="44" y="188">revenue_gbp_sept</text>
+        <text class="b7M" x="44" y="204">is_subscriber</text>
+        <text class="b7S" x="44" y="226">features: what the model reads</text>
+        <text class="b7L" x="54" y="268" style="fill:#121317">label: reordered_in_october</text>
+        <text class="b7S" x="54" y="284" style="fill:#121317">true for 157 (constructed rule)</text>
+
+        <text class="b7L" x="334" y="68" style="fill:#121317">CREATE MODEL</text>
+        <text class="b7M" x="334" y="92">MODEL_TYPE = 'LOGISTIC_REG'</text>
+        <text class="b7M" x="334" y="112">INPUT_LABEL_COLS =</text>
+        <text class="b7M" x="334" y="128">  ['reordered_in_october']</text>
+        <text class="b7S" x="334" y="152" style="fill:#121317">AS SELECT the columns on the left</text>
+        <text class="b7S" x="334" y="170" style="fill:#121317">label may not contain NULL</text>
+
+        <text class="b7A" x="334" y="234">DEFAULT SPLIT: AUTO_SPLIT</text>
+        <text class="b7S" x="334" y="254">588 rows is between 500 and 50,000,</text>
+        <text class="b7S" x="334" y="270">so 20% evaluate, 80% train</text>
+        <text class="b7S" x="334" y="290">under 500 rows: no evaluation set</text>
+
+        <text class="b7A" x="616" y="68">TEACLUB_MART</text>
+        <text class="b7W" x="630" y="105">reorder_model</text>
+        <text class="b7L" x="616" y="148">Stored in the dataset,</text>
+        <text class="b7L" x="616" y="166">similar to tables and views</text>
+        <text class="b7S" x="616" y="194">Keeps the metrics from training:</text>
+        <text class="b7S" x="616" y="210">ML.EVALUATE with no input</text>
+        <text class="b7S" x="616" y="226">returns them</text>
+        <text class="b7S" x="616" y="254">Next: ML.EVALUATE (Part 2),</text>
+        <text class="b7S" x="616" y="270">ML.PREDICT (Part 3)</text>
+        <text class="b7S" x="616" y="290">expires after 60 days in a sandbox</text>
+
+        <text class="b7S" x="30" y="332">Rows constructed (seed 20261212). Options and split rule: the CREATE MODEL page for linear models.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the model is one more object in teaclub_mart, trained on four-fifths of the rows and scored on the rest</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>What BigQuery ML is, and which models are built in<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>BigQuery ML trains and uses models with SQL, on tables that are already in the warehouse. The introduction page groups models by where they are trained. "The following models are built in to BigQuery ML": among them linear regression, logistic regression, K-means clustering, matrix factorization, principal component analysis and the time series models. Others are trained outside BigQuery ML (boosted trees, random forest, DNN, AutoML), or are remote and imported models. Kettle's question has a yes-or-no answer, so it is logistic regression; for that type, "Labels can have up to 50 unique values."</p>
+        <p>Two limits from the pages that bite first. The introduction lists one: "BigQuery ML isn't available in the Standard edition." The general <code>CREATE MODEL</code> page adds that "The label column cannot contain <code>NULL</code> values." and that "the size of the model must be 90 MB or less or the query fails." Kettle's label is <code>true</code> or <code>false</code> for every customer, so the first rule holds; check it on your own tables before training.</p>
+        <div class="prompt-box good"><span class="label">Shown, from the BigQuery docs (the syntax head of CREATE MODEL for linear and logistic models)</span>{CREATE MODEL | CREATE MODEL IF NOT EXISTS | CREATE OR REPLACE MODEL} model_name
+OPTIONS(model_option_list)
+AS query_statement
+
+model_option_list:
+MODEL_TYPE = { 'LINEAR_REG' | 'LOGISTIC_REG' }
+    [, AUTO_CLASS_WEIGHTS = { TRUE | FALSE } ]
+    [, INPUT_LABEL_COLS = string_array ]
+    [, DATA_SPLIT_METHOD = { 'AUTO_SPLIT' | 'RANDOM' | 'CUSTOM' | 'SEQ' | 'NO_SPLIT' } ]
+    [, DATA_SPLIT_EVAL_FRACTION = float64_value ]
+    ... (trimmed: the page lists more options)</div>
+        <p><code>MODEL_TYPE</code>: "Specify the model type. This option is required." <code>INPUT_LABEL_COLS</code>: "A one-element <code>ARRAY</code> of string values. Defaults to <code>label</code>." <code>DATA_SPLIT_METHOD</code>: "<code>AUTO_SPLIT</code>: This is the default value." With no tuning and "between 500 and 50,000 rows in the input data, then 20% of the data is used as evaluation data and 80% is used as training data."</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>What training costs, and who may run it<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p><strong>Price.</strong> The pricing page lists <code>CREATE MODEL</code> for the built-in models (logistic regression, linear regression and the others) at $312.50 per TiB of data processed, and shows no free tier for it, as read on 12 December 2026 in the default region, Iowa (us-central1); re-verify. That is fifty times the $6.25 on-demand query price. <code>ML.EVALUATE</code> and <code>ML.PREDICT</code> are billed like queries, inside the 1 TiB monthly free tier. The introduction adds a useful check: "You can perform a dry run on the <code>CREATE MODEL</code> statements for internally trained models to get an estimate of how much data they will process if you run them."</p>
+        <p><strong>Kettle at 18 months (computed, bench canon).</strong> The weekly retrain reads 250 MB a run, $0.0745 a run, once the query selects only the columns it needs; <code>SELECT *</code> reads 325 MB, $0.0969. Over a month that is CREATE MODEL $0.30. Small money, because <code>teaclub_mart.customer</code> is small; builder session 8 shows it beside the rest of the bill.</p>
+        <p><strong>Roles: the docs disagree.</strong> The <code>CREATE MODEL</code> reference lists the permissions <code>bigquery.jobs.create</code>, <code>bigquery.models.create</code>, <code>bigquery.models.getData</code> and <code>bigquery.models.updateData</code>, and names the roles BigQuery Studio Admin and BigQuery Admin. The "Create a machine learning model" tutorial asks for BigQuery Data Editor (<code>roles/bigquery.dataEditor</code>) and BigQuery User (<code>roles/bigquery.user</code>). Both pages are official; ask your admin which the project uses rather than guessing. IAM basics live in <a href="https://phoebefu6.github.io/learn-gcp-with-phoebe/">learn-gcp-with-phoebe ↗</a>.</p>
+      </div>
+    </details>
+
+    <div class="callout example">
+      <span class="ex-pill">Real world</span>
+      <p><strong>The model nobody had to export.</strong> Constructed, at Kettle &amp; Co: the marketing lead's last idea of a "model" meant an analyst copying the customer table to a laptop, training there, and emailing back a spreadsheet of names that was stale by Friday. With BigQuery ML the table never leaves <code>teaclub_mart</code>, the model sits beside it with the same access rules, and next week's retrain is the same statement run again.</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-2">
+    <div class="section-kicker">
+      <span class="klabel">Part 2 · covers ML.EVALUATE</span>
+      <h2>Read the base rate before the score</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede"><code>ML.EVALUATE</code> returns one row of metrics. For a logistic regression they are <code>precision</code>, <code>recall</code>, <code>accuracy</code>, <code>f1_score</code>, <code>log_loss</code> and <code>roc_auc</code>. The trap is the one that looks best. In the laptop stand-in, 0.212 of the evaluation rows reorder, so a "model" that always answers no is right 0.788 of the time. The stand-in's accuracy, 0.839, is 0.051 above doing nothing. Precision and recall are where the model earns its keep.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Two panels of bars from the laptop stand-in at threshold 0.50 on 118 evaluation rows. Left panel, accuracy: always saying no scores 0.788, the model scores 0.839, a gap of 0.051. Right panel, who gets flagged: the base rate is 0.212, precision is 0.650, about three times the base rate, and recall is 0.520, about half of the reorderers found.">
+        <defs>
+          <filter id="b7bSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="5" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+        </defs>
+        <style>
+          .b7bH { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b7bL { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b7bS { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .b7bA { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #004A77; }
+          .b7bN { font: 800 13px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b7bC { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #8A5A00; }
+        </style>
+
+        <text class="b7bH" x="30" y="26">THE SAME 118 ROWS, READ TWO WAYS</text>
+
+        <g filter="url(#b7bSk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="44" width="400" height="236" rx="12" fill="#FFFFFF"/>
+          <rect x="460" y="44" width="390" height="236" rx="12" fill="#FFFFFF"/>
+          <rect x="50" y="104" width="236" height="30" rx="4" fill="#C4C7C5"/>
+          <rect x="50" y="166" width="252" height="30" rx="4" fill="#3998D3"/>
+          <rect x="480" y="98" width="64" height="30" rx="4" fill="#C4C7C5"/>
+          <rect x="480" y="160" width="195" height="30" rx="4" fill="#00639B"/>
+          <rect x="480" y="222" width="156" height="30" rx="4" fill="#7FCFFF"/>
+        </g>
+        <g fill="none" stroke="#8A5A00" stroke-width="2" stroke-linecap="round">
+          <path d="M286 216 L286 230 L302 230 L302 216"/>
+        </g>
+        <g fill="none" stroke="#C4C7C5" stroke-width="1.4" stroke-dasharray="4 4">
+          <path d="M350 92 L350 250"/>
+        </g>
+
+        <text class="b7bA" x="46" y="68">ACCURACY: HOW FAR ABOVE SAYING NO</text>
+        <text class="b7bS" x="50" y="96">always no (0.212 would say yes)</text>
+        <text class="b7bN" x="296" y="125">0.788</text>
+        <text class="b7bS" x="50" y="158">the model, threshold 0.50</text>
+        <text class="b7bN" x="310" y="187">0.839</text>
+        <text class="b7bC" x="160" y="248">the whole gain: +0.051</text>
+        <text class="b7bS" x="356" y="262">1.0</text>
+
+        <text class="b7bA" x="476" y="68">WHO GETS FLAGGED</text>
+        <text class="b7bS" x="480" y="90">base rate: share who reorder</text>
+        <text class="b7bN" x="552" y="119">0.212</text>
+        <text class="b7bS" x="480" y="152">precision: flagged who reorder</text>
+        <text class="b7bN" x="683" y="181">0.650</text>
+        <text class="b7bS" x="728" y="181">about 3x base</text>
+        <text class="b7bS" x="480" y="214">recall: reorderers found</text>
+        <text class="b7bN" x="644" y="243">0.520</text>
+        <text class="b7bS" x="692" y="243">about half</text>
+
+        <text class="b7bS" x="30" y="306">A laptop stand-in, scikit-learn 1.9.0, 118 evaluation rows at 0.50. BigQuery ML's own numbers will differ.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - accuracy hides a weak model behind a common answer; precision against the base rate shows what the email gains</figcaption>
+    </figure>
+
+    <details class="card">
+      <summary><span class="mode live">Live</span>ML.EVALUATE, word for word<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <div class="prompt-box good"><span class="label">Shown, from the BigQuery docs (ML.EVALUATE syntax for classification and regression)</span>ML.EVALUATE(
+  MODEL `PROJECT_ID.DATASET.MODEL`
+  [, { TABLE `PROJECT_ID.DATASET.TABLE` | (QUERY_STATEMENT) }],
+    STRUCT(
+      [THRESHOLD AS threshold]
+      [, TRIAL_ID AS trial_id])
+)</div>
+        <p>With no table or query, "the evaluation metrics that are generated for the model during training are returned": the scores on the rows the split held back. The threshold is the probability above which a row counts as a yes. "You can only use the <code>THRESHOLD</code> argument with binary-class classification models. The default value is <code>0.5</code>." And "You must specify a value for either the <code>TABLE</code> or <code>QUERY_STATEMENT</code> argument in order to specify a threshold."</p>
+        <p>The output columns for a logistic regressor, as the page lists them: <code>trial_id</code> (only after hyperparameter tuning), <code>precision</code>, <code>recall</code>, <code>accuracy</code>, <code>f1_score</code>, <code>log_loss</code>, <code>roc_auc</code>, each a <code>FLOAT64</code>. The end-to-end journey page adds <code>ML.CONFUSION_MATRIX</code> and <code>ML.ROC_CURVE</code> for classification models when you want the counts behind the ratios.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Why 0.839 is only 0.051 above always-no<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Accuracy counts every correct answer, and most correct answers here are easy noes. With 0.212 of the evaluation rows reordering, the answer "no" for everyone is already right 0.788 of the time. The stand-in reaches 0.839, so all of its skill lives in a 0.051 slice. Read the other numbers instead. Precision 0.650: of the customers the model flags, 65% reorder, against 21.2% for a random pick, about three times better (0.650 divided by 0.212, computed from the printed numbers). Recall 0.520: it finds about half the customers who will reorder. <code>roc_auc</code> 0.798 says how well it ranks yes above no across every threshold.</p>
+        <p>Moving the threshold trades one for the other. The same laptop run at 0.35 printed precision 0.531 and recall 0.680: more reorderers found, more noes in the list. Which is right is a marketing question (what one wasted email costs against one missed reorder), not a SQL one. Why these metrics behave this way is modelling theory, taught in <a href="https://phoebefu6.github.io/learn-intro-ml-with-phoebe/">learn-intro-ml-with-phoebe ↗</a>.</p>
+      </div>
+    </details>
+
+    <div class="callout example">
+      <span class="ex-pill">Real world</span>
+      <p><strong>"84% accurate" in the Monday meeting.</strong> A constructed but familiar scene: a slide says the churn model is 84% accurate, and everyone nods. Then the finance partner asks what share of customers churn at all. About a fifth. "So saying nobody churns gets you 79%?" The meeting resets around precision, and the plan changes from "ship it" to "ship it to the top of the list and measure".</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-3">
+    <div class="section-kicker">
+      <span class="klabel">Part 3 · covers ML.PREDICT</span>
+      <h2>From a score to a list</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede"><code>ML.PREDICT</code> runs the model over any rows you give it. Per the page, its output "has as many rows as the input table, and it includes all columns from the input table and all output columns from the model". For Kettle's label those model columns are <code>predicted_reordered_in_october</code> and <code>predicted_reordered_in_october_probs</code>. Keep the customer id in the input and the list writes itself.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Customer rows enter ML.PREDICT with reorder_model and the default threshold 0.5. The output keeps every input column, including customer_id, and adds predicted_reordered_in_october, one of the two labels, and predicted_reordered_in_october_probs, an array of label and probability pairs. An arrow leads to the October email list: the customers whose predicted label is true, saved as a table for the marketing lead.">
+        <defs>
+          <filter id="b7cSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="9" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="b7cAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#121317" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .b7cH { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b7cL { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b7cS { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .b7cA { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #004A77; }
+          .b7cW { font: 700 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #FFFFFF; }
+          .b7cM { font: 500 11px "JetBrains Mono", ui-monospace, Menlo, monospace; fill: #121317; }
+        </style>
+
+        <text class="b7cH" x="30" y="26">ONE PROBABILITY PER CUSTOMER, THEN A LIST</text>
+
+        <g filter="url(#b7cSk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="44" width="230" height="180" rx="12" fill="#FFFFFF"/>
+          <rect x="290" y="64" width="230" height="140" rx="12" fill="#FBBC04"/>
+          <rect x="550" y="44" width="300" height="180" rx="12" fill="#F1F9FF"/>
+          <rect x="566" y="120" width="268" height="88" rx="8" fill="#C2E7FF"/>
+          <rect x="430" y="254" width="420" height="72" rx="12" fill="#00639B"/>
+          <path d="M260 134 L284 134" marker-end="url(#b7cAr)"/>
+          <path d="M520 134 L544 134" marker-end="url(#b7cAr)"/>
+          <path d="M700 224 L700 248" marker-end="url(#b7cAr)"/>
+        </g>
+
+        <text class="b7cA" x="44" y="68">INPUT ROWS</text>
+        <text class="b7cM" x="44" y="94">customer_id</text>
+        <text class="b7cM" x="44" y="112">platform, country, ...</text>
+        <text class="b7cM" x="44" y="130">sessions, reorder_taps</text>
+        <text class="b7cM" x="44" y="148">is_subscriber, ...</text>
+        <text class="b7cS" x="44" y="176">the same feature columns</text>
+        <text class="b7cS" x="44" y="192">the model was trained on</text>
+        <text class="b7cS" x="44" y="208">the label is not needed</text>
+
+        <text class="b7cL" x="304" y="90" style="fill:#121317">ML.PREDICT</text>
+        <text class="b7cM" x="304" y="114">MODEL reorder_model</text>
+        <text class="b7cS" x="304" y="140" style="fill:#121317">threshold default 0.5:</text>
+        <text class="b7cS" x="304" y="156" style="fill:#121317">above it is a positive</text>
+        <text class="b7cS" x="304" y="182" style="fill:#121317">one output row per input row</text>
+
+        <text class="b7cA" x="566" y="68">OUTPUT: ALL INPUT COLUMNS, PLUS</text>
+        <text class="b7cM" x="566" y="94">customer_id, platform, ...</text>
+        <text class="b7cM" x="580" y="142">predicted_reordered_in_october</text>
+        <text class="b7cS" x="580" y="158" style="fill:#121317">one of the two input labels</text>
+        <text class="b7cM" x="580" y="182">predicted_reordered_in_october_probs</text>
+        <text class="b7cS" x="580" y="198" style="fill:#121317">ARRAY of [label, probability]</text>
+
+        <text class="b7cW" x="446" y="282">October email list</text>
+        <text class="b7cW" x="446" y="306">customers predicted true, saved as a table</text>
+
+        <text class="b7cS" x="30" y="282">Column names follow the ML.PREDICT</text>
+        <text class="b7cS" x="30" y="298">page's rule: predicted_ + the label.</text>
+        <text class="b7cS" x="30" y="346">The page types predicted_&lt;label&gt; as a STRING: check the schema tab before you filter on it.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - ML.PREDICT keeps your columns and adds two; the customer id is what turns a score into a list</figcaption>
+    </figure>
+
+    <details class="card">
+      <summary><span class="mode live">Live</span>ML.PREDICT and its threshold<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>"The output column names for the model are <code>predicted_&lt;label_column_name&gt;</code> and, for classification models, <code>predicted_&lt;label_column_name&gt;_probs</code>." For a binary logistic regression the first holds one of the two input labels and the second is "an <code>ARRAY&lt;STRUCT&gt;</code> value in the form <code>[&lt;label, probability&gt;]</code> that contains the predicted probability of each label." The threshold works as in <code>ML.EVALUATE</code>: "Predictions above the threshold are positive predictions.", default 0.5. The page's own example sets it:</p>
+        <div class="prompt-box good"><span class="label">Shown, from the BigQuery docs (ML.PREDICT with a custom threshold)</span>SELECT
+  *
+FROM
+  ML.PREDICT(MODEL `mydataset.mymodel`,
+    (
+    SELECT
+      custom_label,
+      column1,
+      column2
+    FROM
+      `mydataset.mytable`),
+    STRUCT(0.55 AS threshold))</div>
+        <p>Running it needs the <code>bigquery.models.getData</code> permission on the model. Like <code>CREATE MODEL</code>, whether the sandbox runs it is not stated in the documentation read.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>AI functions in SQL, briefly<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>BigQuery ML trains on your labels. AI functions do something different: they send each row to a Gemini model with an instruction. The managed functions return a plain value per row: <code>AI.IF</code> to filter, <code>AI.SCORE</code> to rank, <code>AI.CLASSIFY</code> to sort rows into categories you name. The semantic-analysis tutorial is the one page that speaks to the sandbox: "If you don't want to enable billing or provide a credit card, the steps in this document still work. BigQuery provides you a sandbox to perform the steps." Its example, which Kettle could point at free-text order feedback:</p>
+        <div class="prompt-box good"><span class="label">Shown, from the BigQuery docs (AI.CLASSIFY in the semantic-analysis tutorial)</span>SELECT
+  review_id,
+  review_text,
+  AI.CLASSIFY(
+    review_text,
+    categories =&gt; ['positive', 'negative', 'neutral']) AS sentiment
+FROM
+  my_dataset.customer_feedback;</div>
+        <p>No output is shown here: the tutorial's sample table, not Kettle's. The AI function list, its sandbox status and its prices change fast; everything in this card is as read on 12 December 2026, re-verify. What these functions cost and what a leader asks first is in <a href="a5-ai-in-the-warehouse.html">leader session 5, AI in the warehouse</a>; writing the instructions well is <a href="https://phoebefu6.github.io/learn-prompt-engineering-with-phoebe/">learn-prompt-engineering-with-phoebe ↗</a>.</p>
+      </div>
+    </details>
+
+    <div class="callout example">
+      <span class="ex-pill">Real world</span>
+      <p><strong>The list with no ids.</strong> Constructed, at Kettle &amp; Co: an early draft of the prediction query selected only the features, to keep it short. It returned 588 probabilities and no way to know whose they were. The fix was one column: put <code>customer_id</code> in the input <code>SELECT</code>, and <code>ML.PREDICT</code> carries it through to every output row.</p>
+    </div>
+  </section>
+
+  <section class="section" id="demo-1">
+    <div class="section-kicker">
+      <span class="klabel">Build-along</span>
+      <h2>The reorder model, twice</h2>
+      <span class="tag demo">★ 22 min · everyone builds</span>
+    </div>
+    <p class="lede">Route 1 is BigQuery ML in your sandbox. Route 2 is the same model on a laptop in scikit-learn, really run, with its printed output below. Everyone ends on route 3: writing the reading. If your sandbox answers <code>CREATE MODEL</code> with <code>billingNotEnabled</code>, you lose nothing that matters tonight, because the reading is the skill.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Two routes to the same reading. Route 1 in the sandbox: CREATE MODEL, then ML.EVALUATE, then ML.PREDICT, not stated for the sandbox. If CREATE MODEL returns billingNotEnabled, a dashed path drops to route 2: teaclub_customer.csv into scikit-learn 1.9.0 logistic regression with a random 80 to 20 split, seed 20261212, 470 train and 118 evaluate. Both routes end in the reading you write: base rate 0.212, always-no accuracy 0.788, model accuracy 0.839, precision 0.650 meaning about 13 of every 20 flagged reorder, lift about three times, recall 0.520.">
+        <defs>
+          <filter id="b7dSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="11" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="b7dAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#121317" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .b7dH { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b7dL { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b7dS { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .b7dA { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #004A77; }
+          .b7dR { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #991B1B; }
+          .b7dC { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #8A5A00; }
+        </style>
+
+        <text class="b7dH" x="30" y="26">TWO ROUTES, ONE READING</text>
+
+        <g filter="url(#b7dSk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="62" width="140" height="64" rx="10" fill="#DFF3FF"/>
+          <rect x="200" y="62" width="140" height="64" rx="10" fill="#DFF3FF"/>
+          <rect x="370" y="62" width="140" height="64" rx="10" fill="#DFF3FF"/>
+          <rect x="30" y="212" width="140" height="64" rx="10" fill="#FFFFFF"/>
+          <rect x="200" y="212" width="310" height="64" rx="10" fill="#FFFFFF"/>
+          <rect x="580" y="44" width="270" height="250" rx="12" fill="#FEF7E0"/>
+          <path d="M170 94 L194 94" marker-end="url(#b7dAr)"/>
+          <path d="M340 94 L364 94" marker-end="url(#b7dAr)"/>
+          <path d="M510 94 L574 94" marker-end="url(#b7dAr)"/>
+          <path d="M170 244 L194 244" marker-end="url(#b7dAr)"/>
+          <path d="M510 244 L574 244" marker-end="url(#b7dAr)"/>
+        </g>
+        <g fill="none" stroke="#991B1B" stroke-width="2" stroke-linecap="round" stroke-dasharray="6 5">
+          <path d="M100 126 L100 206"/>
+        </g>
+
+        <text class="b7dA" x="30" y="52">ROUTE 1 · YOUR SANDBOX (SHOWN, FROM THE DOCS)</text>
+        <text class="b7dL" x="44" y="88">CREATE MODEL</text>
+        <text class="b7dS" x="44" y="106">not stated for</text>
+        <text class="b7dS" x="44" y="120">the sandbox</text>
+        <text class="b7dL" x="214" y="88">ML.EVALUATE</text>
+        <text class="b7dS" x="214" y="106">training-time</text>
+        <text class="b7dS" x="214" y="120">metrics</text>
+        <text class="b7dL" x="384" y="88">ML.PREDICT</text>
+        <text class="b7dS" x="384" y="106">one row per</text>
+        <text class="b7dS" x="384" y="120">customer</text>
+
+        <text class="b7dR" x="112" y="164">billingNotEnabled?</text>
+        <text class="b7dS" x="112" y="180">take route 2, and read the docs' examples</text>
+
+        <text class="b7dA" x="200" y="202">ROUTE 2 · LAPTOP STAND-IN (REALLY RUN)</text>
+        <text class="b7dL" x="44" y="238">teaclub_customer</text>
+        <text class="b7dS" x="44" y="256">.csv · 588 rows</text>
+        <text class="b7dL" x="214" y="238">scikit-learn 1.9.0 LogisticRegression</text>
+        <text class="b7dS" x="214" y="256">random 80/20 split, seed 20261212</text>
+        <text class="b7dS" x="214" y="270">470 train, 118 evaluate</text>
+
+        <text class="b7dA" x="596" y="68">THE READING (YOU WRITE IT)</text>
+        <text class="b7dL" x="596" y="94">Base rate 0.212</text>
+        <text class="b7dL" x="596" y="116">Always-no accuracy 0.788</text>
+        <text class="b7dL" x="596" y="138">Model accuracy 0.839: +0.051</text>
+        <text class="b7dL" x="596" y="166">Precision 0.650: about 13</text>
+        <text class="b7dL" x="596" y="184">of every 20 flagged reorder</text>
+        <text class="b7dC" x="596" y="206">lift: 0.650 / 0.212, about 3x</text>
+        <text class="b7dL" x="596" y="234">Recall 0.520: about half</text>
+        <text class="b7dL" x="596" y="252">of reorderers reached</text>
+        <text class="b7dS" x="596" y="278">stand-in numbers, threshold 0.50</text>
+
+        <text class="b7dS" x="30" y="322">Route 2 is a laptop stand-in; BigQuery ML's own split and numbers will differ. Rows and label are constructed.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - whichever route runs for you, the deliverable is the same written reading</figcaption>
+    </figure>
+
+    <div class="steps">
+      <div class="step">
+        <p><strong>Train the model in your sandbox.</strong> The documentation read does not say whether the sandbox runs <code>CREATE MODEL</code>: the sandbox page does not list BigQuery ML as unsupported, and the logistic regression tutorial's setup step says "Verify that billing is enabled for your Google Cloud project." Try it. If it returns <code>billingNotEnabled</code>, skip to step 3 and read the docs' examples for steps 1 and 2. Dry-run it first: the introduction says a dry run on <code>CREATE MODEL</code> for built-in models estimates the data it will process.</p>
+        <div class="prompt-box good"><span class="label">Shown, from the BigQuery docs (CREATE MODEL syntax; table and columns are Kettle's; not stated for the sandbox)</span>CREATE OR REPLACE MODEL `teaclub-sandbox-you.teaclub_mart.reorder_model`
+OPTIONS (
+  MODEL_TYPE = 'LOGISTIC_REG',
+  INPUT_LABEL_COLS = ['reordered_in_october']
+) AS
+SELECT
+  platform,
+  country,
+  media_source,
+  campaign,
+  days_since_signup,
+  sessions,
+  brew_timer_starts,
+  reorder_taps,
+  orders_sept,
+  revenue_gbp_sept,
+  is_subscriber,
+  reordered_in_october
+FROM
+  `teaclub-sandbox-you.teaclub_mart.customer`</div>
+      </div>
+      <div class="step">
+        <p><strong>Evaluate, then predict.</strong> With no input, <code>ML.EVALUATE</code> returns the metrics from the rows the default split held back. <code>ML.PREDICT</code> scores every customer; <code>CREATE TABLE ... AS SELECT</code> saves the list without DML, which the sandbox does not allow. If these ran for you, write down your own six metrics: your numbers will differ from route 2, because the split and the training method are BigQuery ML's own.</p>
+        <div class="prompt-box good"><span class="label">Shown, from the BigQuery docs (ML.EVALUATE and ML.PREDICT syntax; not stated for the sandbox)</span>SELECT
+  *
+FROM
+  ML.EVALUATE(MODEL `teaclub-sandbox-you.teaclub_mart.reorder_model`);
+
+CREATE TABLE `teaclub-sandbox-you.teaclub_mart.october_reorder_scores` AS
+SELECT
+  customer_id,
+  predicted_reordered_in_october,
+  predicted_reordered_in_october_probs
+FROM
+  ML.PREDICT(MODEL `teaclub-sandbox-you.teaclub_mart.reorder_model`,
+    (
+    SELECT
+      *
+    FROM
+      `teaclub-sandbox-you.teaclub_mart.customer`),
+    STRUCT(0.5 AS threshold));</div>
+      </div>
+      <div class="step">
+        <p><strong>Run the laptop stand-in, or read its output.</strong> The same 588 rows, the same label, a logistic regression in scikit-learn. It is not BigQuery ML: the split is a seeded random 80/20, not <code>AUTO_SPLIT</code>, and the preprocessing (one-hot categories, standardised numbers) is scikit-learn's. The metric names match the <code>ML.EVALUATE</code> columns on purpose.</p>
+        <div class="prompt-box good"><span class="label">★ A laptop stand-in, scikit-learn 1.9.0; BigQuery ML's own numbers will differ (Python 3.11.11, 12 December 2026; printed as run)</span>scikit-learn 1.9.0 LogisticRegression (L2, C=1.0, one-hot + standardised), random 80/20 split, seed 20261212
+rows 588 (label true 157), train 470, evaluate 118
+
+threshold 0.50: precision 0.650  recall 0.520  accuracy 0.839  f1_score 0.578  log_loss 0.421  roc_auc 0.798
+threshold 0.35: precision 0.531  recall 0.680  accuracy 0.805  f1_score 0.596  log_loss 0.421  roc_auc 0.798
+
+base rate in the evaluation rows: 0.212 (a model that always says 'no' scores accuracy 0.788)</div>
+      </div>
+      <div class="step">
+        <p><strong>Write the reading.</strong> Five sentences for the marketing lead, using the threshold 0.50 line. Start with the base rate, never with accuracy.</p>
+        <div class="prompt-box good"><span class="label">★ The reading (your words; these numbers are the stand-in's)</span>1. Base rate: 0.212 of customers reorder. Saying "no" to everyone is 0.788 accurate.
+2. The model is 0.839 accurate: 0.051 above that. Accuracy is not the headline.
+3. Precision 0.650: of every 20 customers it flags, about 13 reorder.
+4. Lift: 0.650 against 0.212, about 3x better than a random pick.
+5. Recall 0.520: the list reaches about half of October's reorderers.
+   Lowering the threshold to 0.35 reaches more (0.680) with a noisier list (0.531).</div>
+      </div>
+    </div>
+
+    <div class="prompt-box bad"><span class="label">✗ The reading that ships the wrong thing</span>"Accuracy 84%, ship it."
+(0.788 of that comes free from saying no to everyone; nobody has asked how many on the list will actually reorder)</div>
+
+    <div class="callout tip">
+      <p><strong>Lead with the base rate.</strong> Every classifier write-up starts with "what share say yes", then precision against that share. If a metric would look as good for a model that never says yes, it is not the headline.</p>
+    </div>
+  </section>
+
+  <section class="section" id="exercise">
+    <div class="section-kicker">
+      <span class="klabel">Homework</span>
+      <h2>Before session 8</h2>
+      <span class="tag exercise">30 min</span>
+    </div>
+    <ol>
+      <li><strong>Finish the reading.</strong> Five sentences, base rate first, for whichever route ran for you. If route 1 ran, put your BigQuery ML numbers beside the stand-in's.</li>
+      <li><strong>Pick a threshold and defend it.</strong> Between 0.50 and 0.35 from the stand-in's output, choose one for the October email and write one sentence on the cost of a wasted email against a missed reorder.</li>
+      <li><strong>Read the split rule.</strong> In the <code>CREATE MODEL</code> page for linear and logistic models, find what <code>AUTO_SPLIT</code> does with fewer than 500 rows. Would a 400-customer pilot get an evaluation set?</li>
+      <li><strong>Price your retrain.</strong> Dry-run your <code>CREATE MODEL</code> if your sandbox allows it, or take the bench's 250 MB a run, and work out the weekly cost at $312.50 per TiB. Re-verify the price first.</li>
+    </ol>
+  </section>
+
+  <section class="section" id="quiz">
+    <div class="section-kicker">
+      <span class="klabel">Check yourself</span>
+      <h2>Three questions</h2>
+    </div>
+    <p>Clear all three and builder session 7 gets stamped in your passport.</p>
+
+    <div class="quiz-q" data-answer="2">
+      <p class="qtext">1 · In the stand-in, 0.212 of evaluation rows reorder and the model's accuracy is 0.839. What is the honest headline?</p>
+      <button class="qopt" type="button">A · The model is 84% accurate, so it is ready</button>
+      <button class="qopt" type="button">B · The model is 0.839 better than guessing</button>
+      <button class="qopt" type="button">C · Always-no already scores 0.788; the model adds 0.051, and its precision 0.650 is about 3x the base rate</button>
+      <button class="qopt" type="button">D · Accuracy and precision are the same thing at threshold 0.5</button>
+      <p class="qwhy">With a base rate of 0.212, saying no to everyone is right 0.788 of the time. The gain is in precision against the base rate: 0.650 against 0.212.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="0">
+      <p class="qtext">2 · Kettle's label is <code>reordered_in_october</code>. What does <code>ML.PREDICT</code> add to each input row?</p>
+      <button class="qopt" type="button">A · <code>predicted_reordered_in_october</code> and <code>predicted_reordered_in_october_probs</code></button>
+      <button class="qopt" type="button">B · A single column named <code>prediction</code> and nothing else; input columns are dropped</button>
+      <button class="qopt" type="button">C · <code>precision</code>, <code>recall</code> and <code>accuracy</code> per row</button>
+      <button class="qopt" type="button">D · A <code>label</code> column, because the label defaults to <code>label</code></button>
+      <p class="qwhy">"The output column names for the model are <code>predicted_&lt;label_column_name&gt;</code> and, for classification models, <code>predicted_&lt;label_column_name&gt;_probs</code>." The output also keeps all input columns, so <code>customer_id</code> carries through.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="3">
+      <p class="qtext">3 · Your sandbox answers <code>CREATE MODEL</code> with <code>billingNotEnabled</code>. What do you do tonight?</p>
+      <button class="qopt" type="button">A · Rewrite the model as <code>INSERT</code> statements, which the sandbox allows</button>
+      <button class="qopt" type="button">B · Report that BigQuery ML is unsupported in the sandbox, as the sandbox page states</button>
+      <button class="qopt" type="button">C · Copy someone else's <code>ML.EVALUATE</code> output and present it as yours</button>
+      <button class="qopt" type="button">D · Read the docs' examples for the BigQuery ML steps, run or read the laptop stand-in, and write the reading from its printed numbers</button>
+      <p class="qwhy">The documentation read does not say whether the sandbox runs <code>CREATE MODEL</code>, so "the sandbox page says it is unsupported" is not true either. <code>INSERT</code> is DML, which the sandbox does not allow. The reading is the skill, and the stand-in gives real numbers to read.</p>
+    </div>
+
+    <p class="quiz-score"></p>
+  </section>
+
+  <section class="section" id="official">
+    <div class="section-kicker">
+      <span class="klabel">Sources covered</span>
+      <h2>What this session teaches, and where it came from</h2>
+    </div>
+    <div class="covered">
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Models stored in datasets; built-in model list; 50-label limit; Standard edition not available; dry run on CREATE MODEL</span><span class="note">Introduction to ML in BigQuery, cloud.google.com/bigquery/docs/bqml-introduction, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">CREATE MODEL syntax for LOGISTIC_REG; MODEL_TYPE, INPUT_LABEL_COLS, DATA_SPLIT_METHOD and the AUTO_SPLIT rule</span><span class="note">The CREATE MODEL statement for generalized linear models, cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-create-glm, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Permissions and roles to create a model; label NULL rule; 90 MB model size</span><span class="note">The CREATE MODEL statement, cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-create, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">ML.EVALUATE syntax, threshold default 0.5, classification output columns</span><span class="note">The ML.EVALUATE function, cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-evaluate, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">ML.PREDICT output columns, probabilities array, custom threshold example, getData permission</span><span class="note">The ML.PREDICT function, cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-predict, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">ML.CONFUSION_MATRIX and ML.ROC_CURVE for classification models</span><span class="note">End-to-end user journeys for ML models, cloud.google.com/bigquery/docs/e2e-journey, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">"Verify that billing is enabled" in the tutorial setup; sandbox status not stated (docs disagree on roles with the reference)</span><span class="note">Logistic regression tutorial, cloud.google.com/bigquery/docs/logistic-regression-prediction, and Create a machine learning model in BigQuery ML by using SQL, cloud.google.com/bigquery/docs/create-machine-learning-model, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">CREATE MODEL $312.50 per TiB for built-in models; on-demand $6.25 per TiB; free TiB</span><span class="note">BigQuery pricing, cloud.google.com/bigquery/pricing, read 12 December 2026 (default region Iowa, us-central1)</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">AI.IF, AI.SCORE, AI.CLASSIFY; the tutorial's sandbox sentence; the AI.CLASSIFY example</span><span class="note">Semantic analysis with AI functions tutorial, cloud.google.com/bigquery/docs/semantic-analysis, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">The reorder label, the 588 customers and the laptop stand-in's metrics</span><span class="note">Constructed for Kettle &amp; Co with a fixed seed (20261212), label from a seeded rule; stand-in run in scikit-learn 1.9.0, Python 3.11.11; retrain cost computed by the bench</span></div>
+    </div>
+    <p class="mono" style="margin-top:14px">Every fact on this page, and its verification tier, is recorded in the course's source map.</p>
+  </section>
+
+  <section class="cheat" id="cheatsheet">
+    <h3>Builder session 7 cheat sheet <span>· pin this</span></h3>
+    <div class="grid-2">
+      <div class="cheat-item"><b>CREATE MODEL</b><span>MODEL_TYPE = 'LOGISTIC_REG', INPUT_LABEL_COLS = ['your_label'], AS SELECT features and label. No NULL labels.</span></div>
+      <div class="cheat-item"><b>Default split</b><span>AUTO_SPLIT: 500 to 50,000 rows gives 20% evaluate, 80% train; under 500, no evaluation set.</span></div>
+      <div class="cheat-item"><b>ML.EVALUATE</b><span>precision, recall, accuracy, f1_score, log_loss, roc_auc. Threshold default 0.5; needs a table or query to change.</span></div>
+      <div class="cheat-item"><b>ML.PREDICT</b><span>All input columns plus predicted_&lt;label&gt; and predicted_&lt;label&gt;_probs. Keep the id in the input.</span></div>
+      <div class="cheat-item"><b>Read it right</b><span>Base rate first. Stand-in: 0.212 base, always-no 0.788, precision 0.650 is about 13 of 20 flagged.</span></div>
+      <div class="cheat-item"><b>Cost and sandbox</b><span>Training $312.50 per TiB, no free tier shown (re-verify). Sandbox status not stated; stand-in if billingNotEnabled.</span></div>
+    </div>
+  </section>
+
+  <div class="callout next">
+    <span class="nx-pill">Next session</span>
+    <p>The cost and pruning bench. Every query from the builder track, Kettle's warehouse grown to 18 months, five rungs from <code>SELECT *</code> to materialized views, and the breaks that undo them, with the reorder model's weekly retrain on the same bill.</p>
+  </div>
+
+  <footer class="pagefoot">
+    <span>Builder session 7 of 8 · learn-bigquery-with-phoebe · by Phoebe Fu &nbsp;·&nbsp; 📚 <a href="https://phoebefu6.github.io/learn-with-phoebe/">Learn with Phoebe ↗</a></span>
+    <span><a href="b6-joining-appsflyer-and-firebase.html">← Previous: Joining AppsFlyer and Firebase</a> &nbsp;·&nbsp; <a href="b8-the-cost-and-pruning-bench.html">Next: The cost and pruning bench →</a></span>
+  </footer>
+
+</main>
+
+<script src="../assets/app.js?v=1"></script>
+</body>
+</html>

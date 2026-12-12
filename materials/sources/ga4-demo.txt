@@ -1,0 +1,207 @@
+SOURCE: https://developers.google.com/analytics/bigquery/web-ecommerce-demo-dataset
+TITLE: BigQuery sample dataset for Google Analytics ecommerce web implementation  |  Google for Developers
+READ: 2026-12-12 (curl + bs4)
+
+
+
+ Try the MCP server for Google Analytics. Install from 
+GitHub
+, and see the 
+announcement
+ for more details.
+
+          Home
+
+          Products
+
+          Google Analytics
+
+          Developer documentation
+
+          Libraries & samples
+
+      Send feedback
+
+      BigQuery sample dataset for Google Analytics ecommerce web implementation
+
+      Stay organized with collections
+
+      Save and categorize content based on your preferences.
+
+Page Summary
+
+outlined_flag
+
+The Google Merchandise Store uses Google Analytics standard web ecommerce implementation and enhanced measurement.
+
+A sample of obfuscated Google Analytics BigQuery event export data for three months from the Google Merchandise Store is available as a public dataset in BigQuery.
+
+Access to a Google Cloud project with BigQuery API enabled is required to work with the dataset, with BigQuery Sandbox mode or the Free usage tier sufficient for exploration and sample queries.
+
+The obfuscated dataset emulates a real-world dataset but contains placeholder values and has somewhat limited internal consistency.
+
+The BigQuery UI in the Cloud Console can be used to query the dataset, and sample queries are available to explore the data.
+
+Google Merchandise Store
+ is an online store that sells Google-branded
+merchandise. The site uses Google Analytics's standard web 
+ecommerce
+implementation
+ along with 
+enhanced measurement
+. The
+
+ga4_obfuscated_sample_ecommerce
+ dataset
+ available through the BigQuery
+Public Datasets program contains a sample of obfuscated BigQuery event export
+data for three months from 2020-11-01 to 2021-01-31.
+
+Pre-requisite
+
+You need access to a Google Cloud project with BigQuery API enabled.
+Complete the 
+Before you begin
+ section in the 
+BigQuery Quickstart guide
+ to
+create a new Google Cloud project or to enable the BigQuery API in an
+existing one.
+
+You can use the 
+BigQuery Sandbox mode
+ for free with certain limitations.
+The 
+Free usage tier
+ should be sufficient to explore this dataset and run the
+sample queries. You can optionally 
+Enable Billing
+ to go beyond the Free
+usage tier.
+
+Limitations
+
+This dataset contains obfuscated data that emulates what a real world dataset
+would look like from an actual Google Analytics implementation. Certain fields
+will contain placeholder values including 
+<Other>
+, 
+NULL
+, and 
+''
+. Due to
+obfuscation, internal consistency of the dataset might be somewhat limited.
+
+The dataset can not be compared to the 
+Google Analytics Demo Account
+ for
+Google Merchandise store as the data is different.
+
+Using the dataset
+
+The Cloud Console provides an interface to query tables. You can use the
+
+BigQuery UI
+ to access the 
+ga4_obfuscated_sample_ecommerce
+ dataset.
+
+If the 
+Editor
+ tab isn't visible, then click 
+add_box
+
+Compose new query
+.
+
+Copy and paste the following query into the Editor field. This query will
+show to number of unique events, users, and days in the dataset.
+
+SELECT
+
+COUNT
+(
+*
+)
+
+AS
+
+event_count
+,
+
+COUNT
+(
+DISTINCT
+
+user_pseudo_id
+)
+
+AS
+
+user_count
+,
+
+COUNT
+(
+DISTINCT
+
+event_date
+)
+
+AS
+
+day_count
+
+FROM
+
+`
+bigquery
+-
+public
+-
+data
+.
+ga4_obfuscated_sample_ecommerce
+.
+events_
+*`
+
+For valid queries, a check mark will appear along with the amount of data
+that the query will process. This metric helps you determine the cost of
+running the query.
+
+Click 
+Run
+. The query results page will appear below the query window.
+
+Try running some 
+sample queries
+.
+
+Next steps
+
+Learn more about the schema for 
+Google Analytics BigQuery event export
+schema
+.
+
+Run some of the 
+advanced queries
+ on the dataset.
+
+If you are not familiar with BigQuery, explore 
+BigQuery How-to Guides
+.
+
+Use 
+Connected Sheets
+ to analyze the dataset from Google Sheets
+spreadsheet.
+
+Visualize
+ the dataset using 
+Data Studio Pro
+.
+
+      Send feedback
+

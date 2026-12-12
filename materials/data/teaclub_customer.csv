@@ -1,0 +1,589 @@
+customer_id,platform,country,media_source,campaign,days_since_signup,sessions,brew_timer_starts,reorder_taps,orders_sept,revenue_gbp_sept,is_subscriber,reordered_in_october
+KC-144622,ANDROID,GB,organic,,47,5,3,0,0,0.0,false,false
+KC-144881,IOS,GB,Facebook Ads,uk_subscribe_prospecting,39,6,4,0,0,0.0,false,false
+KC-149173,IOS,GB,organic,,48,4,1,0,0,0.0,false,false
+KC-149210,ANDROID,GB,Facebook Ads,uk_subscribe_prospecting,56,5,3,0,0,0.0,false,false
+KC-150061,IOS,JP,organic,,52,6,3,0,1,10.53,false,false
+KC-153539,ANDROID,GB,organic,,53,4,1,0,1,8.5,false,false
+KC-155389,ANDROID,JP,Facebook Ads,uk_subscribe_prospecting,42,6,1,0,2,30.0,false,false
+KC-155537,IOS,JP,organic,,39,4,1,0,0,0.0,false,false
+KC-156647,ANDROID,JP,organic,,43,7,2,0,0,0.0,false,false
+KC-156906,IOS,GB,Facebook Ads,uk_subscribe_prospecting,58,7,0,0,1,11.0,false,false
+KC-157239,IOS,GB,Facebook Ads,uk_subscribe_prospecting,36,4,0,0,0,0.0,false,false
+KC-157572,ANDROID,JP,organic,,40,5,4,0,3,52.1,false,true
+KC-158571,ANDROID,JP,Facebook Ads,uk_subscribe_prospecting,60,3,0,0,0,0.0,false,false
+KC-159163,IOS,JP,organic,,47,5,1,0,0,0.0,false,false
+KC-159570,ANDROID,JP,organic,,39,5,1,0,2,27.36,true,true
+KC-159718,ANDROID,JP,organic,,39,4,0,0,0,0.0,false,false
+KC-160014,ANDROID,JP,organic,,50,8,3,0,2,27.36,false,true
+KC-160125,IOS,GB,organic,,40,4,1,0,0,0.0,false,false
+KC-160162,ANDROID,GB,organic,,54,5,2,0,0,0.0,false,false
+KC-160458,ANDROID,GB,organic,,37,1,1,0,1,14.0,true,false
+KC-161346,IOS,GB,Facebook Ads,uk_subscribe_prospecting,54,6,1,0,1,9.5,false,false
+KC-162197,ANDROID,GB,organic,,47,3,1,0,0,0.0,false,true
+KC-163899,IOS,JP,organic,,54,2,1,0,0,0.0,false,false
+KC-165046,ANDROID,GB,Facebook Ads,uk_subscribe_prospecting,49,6,3,0,0,0.0,false,false
+KC-165527,ANDROID,JP,Facebook Ads,uk_subscribe_prospecting,39,3,0,0,0,0.0,false,false
+KC-166082,IOS,GB,Facebook Ads,uk_subscribe_prospecting,41,6,2,0,0,0.0,false,false
+KC-166378,ANDROID,JP,organic,,41,7,2,0,0,0.0,false,false
+KC-166452,ANDROID,JP,organic,,50,3,1,0,1,13.68,true,false
+KC-167414,IOS,GB,Facebook Ads,uk_subscribe_prospecting,37,7,1,0,1,14.0,true,false
+KC-169079,ANDROID,JP,Facebook Ads,uk_subscribe_prospecting,51,3,0,0,0,0.0,false,false
+KC-169856,ANDROID,GB,organic,,56,1,0,0,0,0.0,false,false
+KC-170003,IOS,JP,teabox_qr,tin_insert_qr,29,3,0,0,0,0.0,false,false
+KC-170011,ANDROID,JP,organic,,29,4,1,1,0,0.0,false,false
+KC-170019,ANDROID,GB,Email,reorder_reminder,29,8,3,0,1,9.5,false,false
+KC-170022,IOS,JP,Facebook Ads,jp_launch_matcha,29,5,2,0,0,0.0,false,false
+KC-170027,IOS,GB,Facebook Ads,uk_subscribe_prospecting,29,8,1,0,3,34.0,true,true
+KC-170031,IOS,GB,Email,reorder_reminder,29,5,2,0,1,21.0,false,true
+KC-170033,IOS,GB,Facebook Ads,uk_subscribe_prospecting,29,5,1,0,2,21.5,false,false
+KC-170038,IOS,GB,organic,,29,6,0,0,0,0.0,false,false
+KC-170043,IOS,GB,organic,,29,8,3,0,0,0.0,false,false
+KC-170046,ANDROID,GB,Email,reorder_reminder,29,8,4,2,2,25.5,false,false
+KC-170051,IOS,GB,Facebook Ads,uk_subscribe_prospecting,29,5,0,0,0,0.0,false,false
+KC-170057,ANDROID,JP,brewreach_int,jp_launch_cpi,28,2,1,0,0,0.0,false,false
+KC-170064,IOS,JP,teabox_qr,tin_insert_qr,28,9,3,1,3,51.05,true,true
+KC-170066,ANDROID,JP,brewreach_int,jp_launch_cpi,28,5,2,0,4,86.84,true,true
+KC-170067,IOS,JP,organic,,28,1,0,0,0,0.0,false,false
+KC-170074,ANDROID,JP,Facebook Ads,jp_launch_matcha,28,8,2,0,2,23.68,false,true
+KC-170079,ANDROID,JP,brewreach_int,jp_launch_cpi,28,6,2,0,0,0.0,false,false
+KC-170081,IOS,GB,steepmedia_int,uk_autumn_blend_cpi,28,7,2,0,1,14.0,true,false
+KC-170084,IOS,JP,teabox_qr,tin_insert_qr,28,8,2,0,1,27.37,false,false
+KC-170085,IOS,JP,organic,,28,4,1,0,0,0.0,false,false
+KC-170088,ANDROID,GB,Facebook Ads,uk_subscribe_prospecting,28,6,1,0,0,0.0,false,true
+KC-170096,ANDROID,JP,brewreach_int,jp_launch_cpi,28,4,0,0,1,22.11,false,true
+KC-170101,ANDROID,JP,brewreach_int,jp_launch_cpi,28,4,1,0,1,21.05,false,true
+KC-170106,IOS,GB,Apple Search Ads,uk_brand_search,28,9,2,0,2,42.0,false,true
+KC-170109,IOS,JP,organic,,28,3,0,0,0,0.0,false,false
+KC-170111,IOS,GB,Apple Search Ads,uk_brand_search,28,10,1,0,1,11.0,false,false
+KC-170115,IOS,JP,Facebook Ads,uk_subscribe_prospecting,46,7,0,0,0,0.0,false,false
+KC-170118,IOS,GB,teabox_qr,tin_insert_qr,28,4,0,0,0,0.0,false,false
+KC-170120,ANDROID,GB,Facebook Ads,uk_subscribe_prospecting,28,1,0,0,0,0.0,false,false
+KC-170128,IOS,GB,steepmedia_int,uk_autumn_blend_cpi,28,9,3,0,0,0.0,false,false
+KC-170130,IOS,GB,Email,reorder_reminder,28,5,2,1,1,31.5,false,false
+KC-170132,ANDROID,GB,Email,reorder_reminder,28,7,1,1,2,21.5,false,true
+KC-170133,IOS,JP,Facebook Ads,jp_launch_matcha,27,6,5,0,1,18.95,false,false
+KC-170141,ANDROID,JP,brewreach_int,jp_launch_cpi,27,5,1,0,1,10.53,false,false
+KC-170145,ANDROID,GB,teabox_qr,tin_insert_qr,27,7,1,0,2,22.5,true,true
+KC-170150,IOS,GB,steepmedia_int,uk_autumn_blend_cpi,27,3,1,0,0,0.0,false,true
+KC-170156,ANDROID,JP,brewreach_int,jp_launch_cpi,27,8,4,0,0,0.0,false,false
+KC-170162,ANDROID,GB,Facebook Ads,uk_subscribe_prospecting,27,4,0,0,1,28.5,false,false
+KC-170166,ANDROID,JP,brewreach_int,jp_launch_cpi,27,6,3,0,0,0.0,false,false
+KC-170172,ANDROID,JP,organic,,27,9,3,0,2,24.21,true,true
+KC-170177,IOS,GB,Apple Search Ads,uk_brand_search,27,8,3,0,0,0.0,false,true
+KC-170181,IOS,GB,teabox_qr,tin_insert_qr,27,7,1,0,4,52.0,true,true
+KC-170189,ANDROID,JP,Facebook Ads,jp_launch_matcha,27,3,0,0,0,0.0,false,false
+KC-170192,IOS,JP,Facebook Ads,jp_launch_matcha,27,6,3,0,1,10.0,false,false
+KC-170193,ANDROID,JP,organic,,27,4,0,0,0,0.0,false,false
+KC-170198,IOS,GB,organic,,27,5,0,0,1,9.5,false,false
+KC-170203,IOS,GB,Facebook Ads,uk_subscribe_prospecting,27,6,1,1,0,0.0,false,false
+KC-170205,IOS,GB,Facebook Ads,uk_creators_boost,27,6,0,0,0,0.0,false,false
+KC-170210,ANDROID,GB,steepmedia_int,uk_autumn_blend_cpi,27,4,3,0,1,11.0,false,true
+KC-170211,IOS,GB,Apple Search Ads,uk_brand_search,27,3,2,0,1,25.5,false,true
+KC-170213,ANDROID,GB,steepmedia_int,uk_autumn_blend_cpi,27,8,3,0,0,0.0,false,false
+KC-170218,IOS,JP,Facebook Ads,jp_launch_matcha,26,5,1,0,0,0.0,false,false
+KC-170225,ANDROID,JP,brewreach_int,jp_launch_cpi,26,4,1,1,3,37.36,true,true
+KC-170233,ANDROID,JP,brewreach_int,jp_launch_cpi,26,9,4,0,1,13.68,true,true
+KC-170236,ANDROID,JP,brewreach_int,jp_launch_cpi,26,6,2,1,1,13.68,false,true
+KC-170237,IOS,GB,Facebook Ads,uk_subscribe_prospecting,26,8,3,0,2,31.5,false,true
+KC-170242,ANDROID,GB,Facebook Ads,uk_subscribe_prospecting,26,8,3,0,0,0.0,false,false
+KC-170248,ANDROID,GB,steepmedia_int,uk_autumn_blend_cpi,26,7,2,0,1,10.5,false,true
+KC-170256,IOS,JP,Facebook Ads,jp_launch_matcha,26,3,1,0,2,34.73,true,true
+KC-170257,ANDROID,JP,brewreach_int,jp_launch_cpi,26,6,2,0,0,0.0,false,false
+KC-170258,ANDROID,JP,brewreach_int,jp_launch_cpi,26,5,2,0,1,13.68,true,false
+KC-170265,IOS,GB,steepmedia_int,uk_autumn_blend_cpi,26,3,0,0,1,8.5,false,false
+KC-170270,IOS,GB,organic,,26,12,1,1,3,33.0,false,true
+KC-170274,ANDROID,GB,Facebook Ads,uk_creators_boost,26,2,1,0,0,0.0,false,false
+KC-170279,IOS,GB,Facebook Ads,uk_subscribe_prospecting,26,3,1,0,1,9.5,false,true
+KC-170285,IOS,GB,Facebook Ads,uk_creators_boost,26,4,1,1,0,0.0,false,false
+KC-170291,IOS,GB,teabox_qr,tin_insert_qr,26,8,0,0,1,19.0,false,false
+KC-170297,IOS,GB,Facebook Ads,uk_subscribe_prospecting,26,3,0,1,0,0.0,false,false
+KC-170305,IOS,JP,Facebook Ads,jp_launch_matcha,26,5,1,0,3,51.58,true,false
+KC-170311,IOS,GB,Facebook Ads,uk_subscribe_prospecting,26,3,1,0,0,0.0,false,false
+KC-170317,IOS,GB,Facebook Ads,uk_subscribe_prospecting,25,5,2,0,0,0.0,false,false
+KC-170320,IOS,GB,Facebook Ads,uk_creators_boost,25,8,5,0,1,8.5,false,false
+KC-170325,ANDROID,JP,teabox_qr,tin_insert_qr,25,5,1,0,0,0.0,false,false
+KC-170326,IOS,GB,steepmedia_int,uk_autumn_blend_cpi,25,6,1,0,0,0.0,false,false
+KC-170332,ANDROID,JP,brewreach_int,jp_launch_cpi,25,7,1,0,1,10.53,false,false
+KC-170333,ANDROID,JP,Facebook Ads,jp_launch_matcha,25,3,1,0,1,10.53,false,false
+KC-170337,ANDROID,GB,Facebook Ads,uk_subscribe_prospecting,25,6,0,0,1,21.0,false,false
+KC-170343,IOS,GB,Facebook Ads,uk_subscribe_prospecting,25,5,0,0,3,34.5,false,true
+KC-170347,IOS,GB,Facebook Ads,uk_subscribe_prospecting,25,5,2,0,0,0.0,false,false
+KC-170350,ANDROID,GB,steepmedia_int,uk_autumn_blend_cpi,25,4,0,0,0,0.0,false,false
+KC-170358,IOS,GB,Apple Search Ads,uk_brand_search,25,4,1,0,1,13.0,false,true
+KC-170366,ANDROID,JP,brewreach_int,jp_launch_cpi,25,3,0,0,0,0.0,false,false
+KC-170370,ANDROID,JP,brewreach_int,jp_launch_cpi,24,5,0,0,1,22.11,false,false
+KC-170373,ANDROID,JP,brewreach_int,jp_launch_cpi,24,3,1,0,0,0.0,false,false
+KC-170379,IOS,GB,organic,,24,8,2,1,0,0.0,false,false
+KC-170381,IOS,JP,Facebook Ads,jp_launch_matcha,24,7,2,0,1,13.68,false,false
+KC-170384,IOS,JP,Facebook Ads,jp_launch_matcha,24,4,2,0,1,13.68,false,false
+KC-170389,IOS,GB,Apple Search Ads,uk_brand_search,24,4,1,0,0,0.0,false,false
+KC-170395,IOS,GB,steepmedia_int,uk_autumn_blend_cpi,24,7,3,1,1,21.0,false,true
+KC-170400,IOS,GB,organic,,24,9,2,0,1,14.0,true,true
+KC-170405,ANDROID,GB,steepmedia_int,uk_autumn_blend_cpi,24,4,1,0,0,0.0,false,false
+KC-170408,ANDROID,GB,Facebook Ads,uk_creators_boost,24,4,1,0,1,14.0,true,false
+KC-170416,IOS,GB,Facebook Ads,uk_subscribe_prospecting,24,6,2,0,0,0.0,false,false
+KC-170420,IOS,GB,Facebook Ads,uk_subscribe_prospecting,24,8,5,1,0,0.0,false,false
+KC-170423,ANDROID,GB,Facebook Ads,uk_subscribe_prospecting,24,5,3,0,0,0.0,false,true
+KC-170429,IOS,GB,steepmedia_int,uk_autumn_blend_cpi,24,4,1,0,0,0.0,false,false
+KC-170432,ANDROID,GB,steepmedia_int,uk_autumn_blend_cpi,24,3,1,0,1,14.0,true,true
+KC-170433,ANDROID,JP,organic,,23,2,0,0,0,0.0,false,true
+KC-170437,ANDROID,GB,Facebook Ads,uk_subscribe_prospecting,23,6,0,1,0,0.0,false,false
+KC-170439,ANDROID,JP,brewreach_int,jp_launch_cpi,23,6,2,0,0,0.0,false,false
+KC-170446,IOS,JP,Facebook Ads,jp_launch_matcha,23,4,1,0,0,0.0,false,false
+KC-170449,ANDROID,GB,steepmedia_int,uk_autumn_blend_cpi,23,2,0,0,1,11.0,false,false
+KC-170456,IOS,GB,Apple Search Ads,uk_brand_search,23,8,0,0,0,0.0,false,false
+KC-170457,ANDROID,GB,Facebook Ads,uk_subscribe_prospecting,23,5,1,0,1,14.0,true,true
+KC-170462,ANDROID,GB,Facebook Ads,uk_subscribe_prospecting,23,4,3,1,1,8.5,false,true
+KC-170465,ANDROID,GB,Facebook Ads,uk_creators_boost,23,5,1,0,1,9.5,false,true
+KC-170467,IOS,GB,organic,,23,6,1,1,1,22.0,false,true
+KC-170471,ANDROID,JP,brewreach_int,jp_launch_cpi,22,9,2,0,0,0.0,false,false
+KC-170472,IOS,GB,Apple Search Ads,uk_brand_search,22,4,3,0,0,0.0,false,false
+KC-170473,ANDROID,JP,brewreach_int,jp_launch_cpi,22,3,2,0,1,11.05,false,false
+KC-170475,ANDROID,GB,Facebook Ads,uk_subscribe_prospecting,22,4,2,0,1,14.0,true,true
+KC-170481,IOS,GB,Facebook Ads,uk_creators_boost,22,8,4,0,0,0.0,false,false
+KC-170487,IOS,GB,steepmedia_int,uk_autumn_blend_cpi,22,6,1,0,0,0.0,false,false
+KC-170494,ANDROID,JP,brewreach_int,jp_launch_cpi,22,4,1,0,0,0.0,false,false
+KC-170496,IOS,GB,Email,reorder_reminder,22,5,3,0,1,14.0,true,true
+KC-170501,IOS,GB,steepmedia_int,uk_autumn_blend_cpi,22,6,1,0,0,0.0,false,false
+KC-170505,ANDROID,GB,Facebook Ads,uk_subscribe_prospecting,22,3,1,0,0,0.0,false,false
+KC-170507,IOS,GB,steepmedia_int,uk_autumn_blend_cpi,22,5,3,1,1,8.5,false,true
+KC-170508,ANDROID,GB,Email,reorder_reminder,22,8,4,0,0,0.0,false,false
+KC-170511,ANDROID,JP,brewreach_int,jp_launch_cpi,21,5,4,0,0,0.0,false,true
+KC-170515,ANDROID,JP,brewreach_int,jp_launch_cpi,21,5,1,0,2,23.68,false,true
+KC-170516,IOS,JP,teabox_qr,tin_insert_qr,21,4,0,0,1,10.53,false,false
+KC-170522,IOS,GB,steepmedia_int,uk_autumn_blend_cpi,21,8,1,0,0,0.0,false,false
+KC-170528,IOS,GB,Facebook Ads,uk_subscribe_prospecting,21,3,1,0,0,0.0,false,false
+KC-170529,ANDROID,JP,organic,,21,5,2,0,0,0.0,false,false
+KC-170536,IOS,GB,steepmedia_int,uk_autumn_blend_cpi,21,7,4,2,2,33.0,true,true
+KC-170541,IOS,GB,steepmedia_int,uk_autumn_blend_cpi,21,6,2,0,0,0.0,false,false
+KC-170549,IOS,GB,Facebook Ads,uk_subscribe_prospecting,21,5,1,0,1,14.0,true,false
+KC-170557,ANDROID,GB,teabox_qr,tin_insert_qr,21,5,1,0,1,8.5,false,false
+KC-170564,IOS,JP,Facebook Ads,jp_launch_matcha,21,6,2,0,0,0.0,false,true
+KC-170566,IOS,GB,Facebook Ads,uk_subscribe_prospecting,21,6,4,1,0,0.0,false,true
+KC-170570,ANDROID,JP,organic,,21,5,1,0,1,41.05,false,false
+KC-170577,ANDROID,GB,steepmedia_int,uk_autumn_blend_cpi,21,7,1,0,1,11.0,false,true
+KC-170585,IOS,GB,organic,,21,5,1,0,0,0.0,false,false
+KC-170589,IOS,GB,Email,reorder_reminder,21,6,0,0,1,14.0,true,true
+KC-170591,IOS,GB,Apple Search Ads,uk_brand_search,21,3,1,0,0,0.0,false,false
+KC-170593,IOS,GB,Apple Search Ads,uk_brand_search,21,7,4,1,0,0.0,false,true
+KC-170595,IOS,GB,Apple Search Ads,uk_brand_search,21,5,2,0,1,21.0,false,false
+KC-170599,ANDROID,GB,steepmedia_int,uk_autumn_blend_cpi,21,3,1,0,0,0.0,false,false
+KC-170607,ANDROID,GB,Facebook Ads,uk_creators_boost,21,8,4,0,1,9.5,false,false
+KC-170609,ANDROID,JP,organic,,20,7,1,0,0,0.0,false,false
+KC-170616,ANDROID,GB,steepmedia_int,uk_autumn_blend_cpi,20,9,4,1,1,8.5,false,true
+KC-170621,ANDROID,GB,steepmedia_int,uk_autumn_blend_cpi,20,5,0,0,0,0.0,false,false
+KC-170624,ANDROID,GB,Facebook Ads,uk_subscribe_prospecting,20,3,0,0,0,0.0,false,false
+KC-170626,ANDROID,JP,brewreach_int,jp_launch_cpi,20,4,0,0,2,24.73,true,true
+KC-170634,ANDROID,JP,brewreach_int,jp_launch_cpi,20,3,0,0,0,0.0,false,false
+KC-170642,IOS,GB,Facebook Ads,uk_subscribe_prospecting,20,4,1,1,0,0.0,false,false
+KC-170647,ANDROID,GB,steepmedia_int,uk_autumn_blend_cpi,20,6,1,0,0,0.0,false,false
+KC-170648,ANDROID,GB,Email,reorder_reminder,20,9,6,0,0,0.0,false,true
+KC-170652,IOS,GB,Email,reorder_reminder,20,8,3,0,1,14.0,true,true
+KC-170653,IOS,GB,Facebook Ads,uk_subscribe_prospecting,20,4,0,0,0,0.0,false,false
+KC-170655,ANDROID,GB,steepmedia_int,uk_autumn_blend_cpi,20,4,0,0,1,33.0,false,false
+KC-170656,ANDROID,GB,Facebook Ads,uk_subscribe_prospecting,20,10,3,0,1,31.5,false,false
+KC-170662,IOS,GB,organic,,20,5,2,0,0,0.0,false,false
+KC-170669,IOS,GB,Facebook Ads,uk_subscribe_prospecting,20,5,2,0,0,0.0,false,true
+KC-170675,ANDROID,JP,brewreach_int,jp_launch_cpi,19,2,0,0,0,0.0,false,false
+KC-170683,IOS,JP,organic,,19,6,0,0,2,32.11,false,false
+KC-170691,IOS,JP,organic,,19,4,0,0,1,10.0,false,false
+KC-170697,IOS,JP,organic,,19,6,1,1,0,0.0,false,false
+KC-170705,IOS,JP,organic,,19,4,1,0,3,40.0,false,true
+KC-170706,ANDROID,JP,brewreach_int,jp_launch_cpi,19,8,3,0,0,0.0,false,false
+KC-170710,ANDROID,JP,brewreach_int,jp_launch_cpi,19,4,2,0,1,13.68,true,true
+KC-170711,ANDROID,JP,Facebook Ads,jp_launch_matcha,19,2,1,0,0,0.0,false,true
+KC-170716,ANDROID,JP,brewreach_int,jp_launch_cpi,19,4,2,0,0,0.0,false,false
+KC-170723,ANDROID,JP,Facebook Ads,jp_launch_matcha,19,7,1,0,0,0.0,false,false
+KC-170725,ANDROID,JP,organic,,19,4,1,0,1,33.16,false,true
+KC-170726,IOS,JP,Facebook Ads,jp_launch_matcha,19,5,2,0,0,0.0,false,false
+KC-170727,ANDROID,JP,brewreach_int,jp_launch_cpi,19,7,2,1,1,13.68,true,true
+KC-170733,ANDROID,GB,Facebook Ads,uk_subscribe_prospecting,19,5,1,0,1,14.0,true,false
+KC-170741,IOS,GB,organic,,19,6,1,0,1,11.0,false,false
+KC-170747,IOS,GB,Facebook Ads,uk_creators_boost,19,6,2,0,0,0.0,false,false
+KC-170755,IOS,JP,Facebook Ads,jp_launch_matcha,18,5,3,0,0,0.0,false,false
+KC-170758,ANDROID,GB,organic,,18,6,1,1,0,0.0,false,false
+KC-170766,IOS,GB,steepmedia_int,uk_autumn_blend_cpi,18,6,2,0,2,35.0,true,false
+KC-170771,ANDROID,GB,steepmedia_int,uk_autumn_blend_cpi,18,8,4,0,0,0.0,false,false
+KC-170775,ANDROID,GB,steepmedia_int,uk_autumn_blend_cpi,18,3,0,0,0,0.0,false,false
+KC-170777,ANDROID,JP,brewreach_int,jp_launch_cpi,18,5,3,0,2,20.0,false,true
+KC-170779,IOS,GB,Facebook Ads,uk_creators_boost,18,5,2,0,1,26.0,false,true
+KC-170782,ANDROID,GB,steepmedia_int,uk_autumn_blend_cpi,18,5,1,0,0,0.0,false,true
+KC-170788,ANDROID,GB,Facebook Ads,uk_subscribe_prospecting,18,6,1,0,1,14.0,true,false
+KC-170795,ANDROID,GB,Facebook Ads,uk_creators_boost,18,7,2,0,1,8.5,false,false
+KC-170800,IOS,GB,Facebook Ads,uk_subscribe_prospecting,18,4,1,0,1,10.5,false,true
+KC-170802,ANDROID,GB,steepmedia_int,uk_autumn_blend_cpi,18,2,1,0,0,0.0,false,false
+KC-170804,ANDROID,GB,organic,,18,4,2,0,1,14.0,true,true
+KC-170811,ANDROID,GB,Email,reorder_reminder,18,4,1,0,1,14.0,true,true
+KC-170819,IOS,GB,steepmedia_int,uk_autumn_blend_cpi,18,6,3,0,1,8.5,false,true
+KC-170820,IOS,GB,Email,reorder_reminder,18,9,4,0,0,0.0,false,false
+KC-170827,IOS,GB,Facebook Ads,uk_creators_boost,18,6,0,0,0,0.0,false,false
+KC-170828,ANDROID,GB,steepmedia_int,uk_autumn_blend_cpi,18,6,4,0,0,0.0,false,true
+KC-170834,IOS,GB,Apple Search Ads,uk_brand_search,18,4,1,0,2,17.0,false,true
+KC-170840,IOS,GB,steepmedia_int,uk_autumn_blend_cpi,18,5,1,0,0,0.0,false,false
+KC-170843,ANDROID,GB,Facebook Ads,uk_subscribe_prospecting,18,2,1,0,1,11.0,false,true
+KC-170844,ANDROID,GB,Facebook Ads,uk_subscribe_prospecting,18,4,1,0,1,19.0,false,false
+KC-170850,IOS,GB,organic,,17,4,0,0,1,9.5,false,false
+KC-170858,IOS,JP,organic,,17,4,2,0,0,0.0,false,false
+KC-170861,ANDROID,JP,Facebook Ads,jp_launch_matcha,17,5,1,0,0,0.0,false,false
+KC-170866,ANDROID,JP,brewreach_int,jp_launch_cpi,17,6,1,0,2,24.21,true,true
+KC-170871,ANDROID,GB,Facebook Ads,uk_subscribe_prospecting,17,4,2,0,0,0.0,false,false
+KC-170874,IOS,GB,Apple Search Ads,uk_brand_search,17,6,3,0,1,10.5,false,true
+KC-170879,IOS,GB,Apple Search Ads,uk_brand_search,17,7,0,0,1,9.5,false,true
+KC-170886,IOS,GB,Facebook Ads,uk_subscribe_prospecting,17,6,3,0,2,33.0,true,false
+KC-170888,ANDROID,GB,Facebook Ads,uk_subscribe_prospecting,17,5,2,0,0,0.0,false,false
+KC-170890,IOS,GB,Apple Search Ads,uk_brand_search,17,7,2,0,0,0.0,false,false
+KC-170898,ANDROID,GB,organic,,17,3,1,0,0,0.0,false,false
+KC-170900,ANDROID,GB,organic,,17,4,2,0,0,0.0,false,false
+KC-170908,ANDROID,GB,steepmedia_int,uk_autumn_blend_cpi,17,4,0,0,0,0.0,false,true
+KC-170915,ANDROID,GB,organic,,17,3,2,0,0,0.0,false,false
+KC-170918,IOS,GB,Apple Search Ads,uk_brand_search,17,6,1,0,1,8.5,false,false
+KC-170924,ANDROID,JP,Facebook Ads,jp_launch_matcha,16,3,1,0,0,0.0,false,false
+KC-170928,IOS,GB,teabox_qr,tin_insert_qr,16,5,3,0,0,0.0,false,false
+KC-170931,IOS,JP,teabox_qr,tin_insert_qr,16,4,0,0,0,0.0,false,false
+KC-170936,ANDROID,GB,organic,,16,4,3,0,0,0.0,false,true
+KC-170938,IOS,JP,organic,,16,4,2,0,0,0.0,false,false
+KC-170946,ANDROID,JP,Facebook Ads,jp_launch_matcha,16,4,2,0,1,21.05,false,false
+KC-170952,IOS,JP,Facebook Ads,jp_launch_matcha,16,7,3,0,0,0.0,false,false
+KC-170955,IOS,GB,organic,,16,4,2,0,0,0.0,false,false
+KC-170958,ANDROID,JP,brewreach_int,jp_launch_cpi,16,6,2,0,1,13.68,true,true
+KC-170961,IOS,GB,organic,,16,3,0,0,0,0.0,false,false
+KC-170963,IOS,GB,Email,reorder_reminder,16,5,3,0,1,14.0,true,true
+KC-170968,IOS,GB,Apple Search Ads,uk_brand_search,16,6,2,0,1,9.5,false,true
+KC-170971,IOS,GB,Facebook Ads,uk_subscribe_prospecting,16,7,3,0,0,0.0,false,false
+KC-170974,ANDROID,GB,organic,,16,3,0,0,1,14.0,true,false
+KC-170977,ANDROID,GB,steepmedia_int,uk_autumn_blend_cpi,16,5,2,0,1,11.0,false,false
+KC-170980,IOS,GB,organic,,15,4,2,0,2,22.5,true,true
+KC-170981,IOS,JP,organic,,15,2,0,0,0,0.0,false,false
+KC-170989,IOS,JP,Facebook Ads,jp_launch_matcha,15,3,0,0,0,0.0,false,false
+KC-170991,IOS,JP,organic,,15,3,0,0,0,0.0,false,false
+KC-170994,IOS,JP,Facebook Ads,jp_launch_matcha,15,5,1,0,0,0.0,false,false
+KC-171002,ANDROID,GB,steepmedia_int,uk_autumn_blend_cpi,15,6,1,0,1,8.5,false,true
+KC-171010,ANDROID,JP,brewreach_int,jp_launch_cpi,15,8,2,0,2,42.63,false,false
+KC-171012,ANDROID,JP,brewreach_int,jp_launch_cpi,15,5,1,0,0,0.0,false,false
+KC-171013,IOS,JP,organic,,15,3,2,0,0,0.0,false,false
+KC-171016,IOS,GB,steepmedia_int,uk_autumn_blend_cpi,15,6,1,0,1,8.5,false,true
+KC-171017,ANDROID,GB,steepmedia_int,uk_autumn_blend_cpi,15,4,1,0,1,13.0,false,true
+KC-171025,IOS,GB,steepmedia_int,uk_autumn_blend_cpi,15,5,2,0,1,10.5,false,false
+KC-171027,IOS,GB,Apple Search Ads,uk_brand_search,15,7,4,0,0,0.0,false,false
+KC-171035,ANDROID,GB,organic,,15,3,0,0,0,0.0,false,false
+KC-171041,ANDROID,GB,organic,,15,2,0,0,1,14.0,true,true
+KC-171045,IOS,GB,steepmedia_int,uk_autumn_blend_cpi,14,4,1,1,0,0.0,false,false
+KC-171049,IOS,GB,Apple Search Ads,uk_brand_search,14,4,2,0,0,0.0,false,false
+KC-171056,ANDROID,JP,brewreach_int,jp_launch_cpi,14,3,2,0,0,0.0,false,false
+KC-171064,ANDROID,JP,brewreach_int,jp_launch_cpi,14,3,0,0,0,0.0,false,false
+KC-171068,ANDROID,GB,Facebook Ads,uk_subscribe_prospecting,14,4,1,0,0,0.0,false,true
+KC-171072,ANDROID,GB,organic,,14,4,3,0,0,0.0,false,false
+KC-171076,IOS,GB,Facebook Ads,uk_creators_boost,14,6,1,2,0,0.0,false,true
+KC-171079,ANDROID,GB,Facebook Ads,uk_subscribe_prospecting,14,6,2,0,0,0.0,false,true
+KC-171083,ANDROID,JP,brewreach_int,jp_launch_cpi,14,2,0,0,1,9.47,false,false
+KC-171087,IOS,GB,steepmedia_int,uk_autumn_blend_cpi,14,6,3,0,0,0.0,false,false
+KC-171090,ANDROID,GB,Facebook Ads,uk_subscribe_prospecting,14,4,2,0,0,0.0,false,false
+KC-171097,IOS,GB,steepmedia_int,uk_autumn_blend_cpi,14,5,0,0,0,0.0,false,false
+KC-171104,IOS,GB,organic,,14,4,1,0,1,14.0,true,true
+KC-171109,IOS,JP,Facebook Ads,jp_launch_matcha,13,5,1,0,0,0.0,false,false
+KC-171112,IOS,JP,teabox_qr,tin_insert_qr,13,8,2,0,1,11.05,false,false
+KC-171118,ANDROID,JP,brewreach_int,jp_launch_cpi,13,3,0,0,0,0.0,false,false
+KC-171125,IOS,GB,Facebook Ads,uk_subscribe_prospecting,13,4,2,0,0,0.0,false,false
+KC-171127,ANDROID,GB,Facebook Ads,uk_subscribe_prospecting,13,4,0,0,0,0.0,false,false
+KC-171132,ANDROID,JP,Facebook Ads,jp_launch_matcha,13,4,2,0,1,31.58,false,false
+KC-171139,IOS,GB,Facebook Ads,uk_creators_boost,13,4,2,0,1,26.0,false,false
+KC-171143,IOS,GB,Apple Search Ads,uk_brand_search,13,5,3,0,1,11.0,false,false
+KC-171147,ANDROID,GB,Facebook Ads,uk_subscribe_prospecting,13,3,2,0,1,11.0,false,true
+KC-171148,IOS,GB,organic,,13,7,3,1,1,8.5,false,true
+KC-171155,ANDROID,GB,organic,,12,3,1,1,0,0.0,false,true
+KC-171156,IOS,JP,Facebook Ads,jp_launch_matcha,12,1,0,0,0,0.0,false,false
+KC-171158,IOS,JP,Facebook Ads,jp_launch_matcha,12,3,0,0,0,0.0,false,false
+KC-171165,IOS,GB,Facebook Ads,uk_subscribe_prospecting,12,2,0,0,1,14.0,true,true
+KC-171172,IOS,JP,Facebook Ads,jp_launch_matcha,12,4,0,0,0,0.0,false,false
+KC-171180,IOS,GB,Facebook Ads,uk_subscribe_prospecting,12,5,1,0,1,11.0,false,false
+KC-171186,ANDROID,JP,organic,,12,2,1,0,0,0.0,false,false
+KC-171192,IOS,JP,organic,,12,5,2,0,1,13.68,true,true
+KC-171196,ANDROID,JP,brewreach_int,jp_launch_cpi,12,7,2,0,1,13.68,false,true
+KC-171202,ANDROID,GB,Facebook Ads,uk_subscribe_prospecting,12,2,0,0,0,0.0,false,false
+KC-171204,ANDROID,GB,Email,reorder_reminder,12,4,2,0,0,0.0,false,false
+KC-171207,ANDROID,GB,teabox_qr,tin_insert_qr,12,2,0,0,0,0.0,false,false
+KC-171210,ANDROID,GB,organic,,12,4,1,0,0,0.0,false,true
+KC-171214,IOS,GB,Facebook Ads,uk_creators_boost,12,4,1,0,0,0.0,false,false
+KC-171222,ANDROID,GB,Email,reorder_reminder,12,2,0,0,0,0.0,false,false
+KC-171229,IOS,JP,organic,,12,5,2,0,0,0.0,false,true
+KC-171233,ANDROID,JP,brewreach_int,jp_launch_cpi,12,2,2,1,0,0.0,false,true
+KC-171240,ANDROID,JP,Facebook Ads,jp_launch_matcha,11,4,1,0,2,32.1,false,true
+KC-171245,ANDROID,JP,Facebook Ads,jp_launch_matcha,11,2,0,0,0,0.0,false,false
+KC-171253,ANDROID,JP,brewreach_int,jp_launch_cpi,11,3,2,1,0,0.0,false,false
+KC-171254,ANDROID,JP,teabox_qr,tin_insert_qr,11,7,0,0,0,0.0,false,false
+KC-171259,IOS,GB,Email,reorder_reminder,11,5,1,0,1,13.0,false,false
+KC-171264,IOS,GB,steepmedia_int,uk_autumn_blend_cpi,11,5,1,0,0,0.0,false,true
+KC-171269,IOS,GB,Apple Search Ads,uk_brand_search,11,5,1,0,0,0.0,false,false
+KC-171277,ANDROID,JP,brewreach_int,jp_launch_cpi,11,3,0,0,1,22.11,false,false
+KC-171278,ANDROID,GB,steepmedia_int,uk_autumn_blend_cpi,11,2,0,0,0,0.0,false,true
+KC-171286,IOS,GB,Email,reorder_reminder,11,3,0,0,1,22.0,false,true
+KC-171291,IOS,GB,organic,,11,4,1,1,0,0.0,false,true
+KC-171298,ANDROID,GB,steepmedia_int,uk_autumn_blend_cpi,11,4,0,0,0,0.0,false,false
+KC-171302,IOS,GB,Email,reorder_reminder,11,5,2,1,2,25.0,true,true
+KC-171306,IOS,GB,Facebook Ads,uk_subscribe_prospecting,11,3,2,0,0,0.0,false,false
+KC-171308,ANDROID,GB,Facebook Ads,uk_subscribe_prospecting,11,5,2,0,1,10.5,false,false
+KC-171314,ANDROID,GB,steepmedia_int,uk_autumn_blend_cpi,11,6,0,0,0,0.0,false,false
+KC-171319,ANDROID,GB,Facebook Ads,uk_subscribe_prospecting,11,3,0,0,0,0.0,false,false
+KC-171326,ANDROID,JP,organic,,10,7,2,0,0,0.0,false,false
+KC-171329,IOS,JP,Facebook Ads,jp_launch_matcha,10,4,1,0,0,0.0,false,false
+KC-171332,IOS,GB,Apple Search Ads,uk_brand_search,10,4,2,0,0,0.0,false,false
+KC-171334,IOS,GB,Apple Search Ads,uk_brand_search,10,3,0,0,0,0.0,false,false
+KC-171341,IOS,GB,organic,,10,5,2,0,1,8.5,false,false
+KC-171347,ANDROID,GB,Facebook Ads,uk_subscribe_prospecting,10,2,1,0,0,0.0,false,true
+KC-171351,IOS,GB,Facebook Ads,uk_creators_boost,10,4,3,0,0,0.0,false,true
+KC-171354,IOS,GB,Facebook Ads,uk_subscribe_prospecting,10,5,1,0,1,19.0,false,true
+KC-171357,IOS,GB,Apple Search Ads,uk_brand_search,10,3,1,0,1,14.0,true,false
+KC-171365,ANDROID,GB,Facebook Ads,uk_creators_boost,10,5,0,0,1,8.5,false,false
+KC-171367,ANDROID,GB,Facebook Ads,uk_subscribe_prospecting,10,4,0,0,2,22.5,true,true
+KC-171368,IOS,GB,Apple Search Ads,uk_brand_search,10,3,0,0,1,14.0,true,true
+KC-171376,ANDROID,GB,teabox_qr,tin_insert_qr,10,4,1,0,1,11.0,false,false
+KC-171379,IOS,GB,steepmedia_int,uk_autumn_blend_cpi,10,4,2,0,1,13.0,false,false
+KC-171387,IOS,GB,steepmedia_int,uk_autumn_blend_cpi,10,3,0,0,1,11.0,false,false
+KC-171392,IOS,GB,Facebook Ads,uk_subscribe_prospecting,10,2,1,0,0,0.0,false,false
+KC-171400,IOS,GB,Email,reorder_reminder,10,7,2,1,0,0.0,false,true
+KC-171408,ANDROID,JP,brewreach_int,jp_launch_cpi,10,4,0,0,1,27.37,false,false
+KC-171416,IOS,GB,organic,,10,2,0,0,0,0.0,false,false
+KC-171422,IOS,JP,teabox_qr,tin_insert_qr,9,6,2,0,0,0.0,false,false
+KC-171429,ANDROID,JP,Facebook Ads,jp_launch_matcha,9,4,3,0,0,0.0,false,false
+KC-171437,ANDROID,JP,brewreach_int,jp_launch_cpi,9,5,0,0,1,13.68,false,true
+KC-171439,IOS,GB,steepmedia_int,uk_autumn_blend_cpi,9,5,1,0,1,11.0,false,false
+KC-171447,ANDROID,JP,organic,,9,4,0,0,0,0.0,false,false
+KC-171452,IOS,GB,Facebook Ads,uk_subscribe_prospecting,9,4,1,0,1,14.0,true,false
+KC-171454,IOS,JP,Facebook Ads,jp_launch_matcha,9,1,0,0,0,0.0,false,false
+KC-171455,IOS,GB,Facebook Ads,uk_subscribe_prospecting,9,2,0,0,1,13.0,false,false
+KC-171461,IOS,GB,teabox_qr,tin_insert_qr,9,4,0,0,0,0.0,false,false
+KC-171463,IOS,GB,Apple Search Ads,uk_brand_search,9,3,0,0,0,0.0,false,false
+KC-171467,ANDROID,GB,Facebook Ads,uk_creators_boost,9,4,2,0,0,0.0,false,false
+KC-171473,IOS,JP,organic,,8,5,0,0,1,31.58,false,false
+KC-171480,IOS,JP,Facebook Ads,jp_launch_matcha,8,5,4,0,2,34.73,true,true
+KC-171482,ANDROID,JP,brewreach_int,jp_launch_cpi,8,4,2,0,1,13.68,true,true
+KC-171488,IOS,GB,Apple Search Ads,uk_brand_search,8,4,0,0,1,25.5,false,false
+KC-171490,IOS,GB,Facebook Ads,uk_subscribe_prospecting,8,3,1,0,0,0.0,false,false
+KC-171493,ANDROID,GB,Facebook Ads,uk_creators_boost,8,2,1,0,0,0.0,false,false
+KC-171494,ANDROID,GB,Facebook Ads,uk_subscribe_prospecting,8,3,1,0,2,27.0,true,true
+KC-171502,ANDROID,JP,brewreach_int,jp_launch_cpi,8,4,1,0,0,0.0,false,false
+KC-171510,IOS,GB,teabox_qr,tin_insert_qr,8,3,0,0,1,8.5,false,false
+KC-171511,ANDROID,GB,Email,reorder_reminder,8,5,2,0,0,0.0,false,false
+KC-171513,ANDROID,GB,Facebook Ads,uk_subscribe_prospecting,8,0,0,0,0,0.0,false,false
+KC-171521,ANDROID,GB,steepmedia_int,uk_autumn_blend_cpi,8,1,1,0,0,0.0,false,false
+KC-171526,ANDROID,GB,organic,,8,4,0,0,0,0.0,false,false
+KC-171527,IOS,GB,steepmedia_int,uk_autumn_blend_cpi,8,3,1,0,0,0.0,false,true
+KC-171532,ANDROID,GB,organic,,8,2,1,0,1,10.5,false,false
+KC-171534,ANDROID,GB,steepmedia_int,uk_autumn_blend_cpi,8,2,2,0,0,0.0,false,false
+KC-171536,ANDROID,GB,Facebook Ads,uk_subscribe_prospecting,8,1,0,0,0,0.0,false,false
+KC-171540,IOS,JP,teabox_qr,tin_insert_qr,7,2,1,0,0,0.0,false,false
+KC-171542,ANDROID,JP,organic,,7,4,3,0,0,0.0,false,false
+KC-171547,ANDROID,JP,organic,,7,3,2,0,0,0.0,false,false
+KC-171553,ANDROID,JP,brewreach_int,jp_launch_cpi,7,5,1,1,0,0.0,false,false
+KC-171555,IOS,GB,steepmedia_int,uk_autumn_blend_cpi,7,3,0,0,0,0.0,false,false
+KC-171561,IOS,GB,steepmedia_int,uk_autumn_blend_cpi,7,3,1,0,0,0.0,false,false
+KC-171565,ANDROID,GB,steepmedia_int,uk_autumn_blend_cpi,7,3,2,0,1,8.5,false,false
+KC-171570,IOS,GB,steepmedia_int,uk_autumn_blend_cpi,7,6,4,0,0,0.0,false,false
+KC-171574,IOS,GB,steepmedia_int,uk_autumn_blend_cpi,7,4,0,0,1,14.0,true,false
+KC-171578,IOS,GB,steepmedia_int,uk_autumn_blend_cpi,7,5,2,0,1,21.0,false,false
+KC-171586,ANDROID,GB,Email,reorder_reminder,7,6,1,0,0,0.0,false,false
+KC-171594,ANDROID,GB,Facebook Ads,uk_creators_boost,7,4,2,0,1,14.0,true,false
+KC-171598,ANDROID,JP,Facebook Ads,jp_launch_matcha,7,3,2,0,0,0.0,false,false
+KC-171602,ANDROID,GB,steepmedia_int,uk_autumn_blend_cpi,7,3,0,0,0,0.0,false,false
+KC-171603,ANDROID,JP,Facebook Ads,jp_launch_matcha,6,4,1,0,0,0.0,false,false
+KC-171608,ANDROID,JP,Facebook Ads,jp_launch_matcha,6,4,0,0,1,13.68,false,false
+KC-171612,IOS,JP,organic,,6,2,1,0,0,0.0,false,false
+KC-171616,ANDROID,GB,steepmedia_int,uk_autumn_blend_cpi,6,2,0,0,0,0.0,false,false
+KC-171618,ANDROID,GB,organic,,6,3,1,0,1,11.0,false,false
+KC-171620,IOS,GB,organic,,6,3,1,0,0,0.0,false,false
+KC-171623,ANDROID,GB,Facebook Ads,uk_subscribe_prospecting,6,3,2,0,0,0.0,false,false
+KC-171629,IOS,GB,Apple Search Ads,uk_brand_search,5,3,0,0,1,10.5,false,false
+KC-171630,ANDROID,JP,Facebook Ads,jp_launch_matcha,5,2,1,0,0,0.0,false,false
+KC-171638,IOS,GB,teabox_qr,tin_insert_qr,5,3,2,0,0,0.0,false,true
+KC-171641,ANDROID,GB,Facebook Ads,uk_creators_boost,5,5,2,0,0,0.0,false,true
+KC-171642,ANDROID,JP,brewreach_int,jp_launch_cpi,5,4,1,0,1,11.05,false,false
+KC-171643,ANDROID,JP,brewreach_int,jp_launch_cpi,5,4,2,0,1,9.47,false,false
+KC-171644,IOS,GB,steepmedia_int,uk_autumn_blend_cpi,5,5,2,0,2,25.0,true,true
+KC-171647,IOS,GB,organic,,5,3,0,0,0,0.0,false,false
+KC-171653,ANDROID,GB,steepmedia_int,uk_autumn_blend_cpi,5,4,2,0,2,27.0,true,false
+KC-171660,IOS,GB,steepmedia_int,uk_autumn_blend_cpi,5,4,2,0,0,0.0,false,false
+KC-171668,ANDROID,GB,teabox_qr,tin_insert_qr,5,4,2,0,1,14.0,true,true
+KC-171670,ANDROID,GB,steepmedia_int,uk_autumn_blend_cpi,5,2,1,0,0,0.0,false,false
+KC-171677,IOS,JP,organic,,4,2,1,0,0,0.0,false,true
+KC-171683,IOS,GB,Facebook Ads,uk_subscribe_prospecting,4,3,0,0,1,9.5,false,false
+KC-171684,IOS,GB,Facebook Ads,uk_subscribe_prospecting,4,2,0,0,0,0.0,false,false
+KC-171688,IOS,GB,Apple Search Ads,uk_brand_search,4,3,1,0,0,0.0,false,true
+KC-171689,IOS,GB,Apple Search Ads,uk_brand_search,4,3,1,0,0,0.0,false,false
+KC-171697,ANDROID,GB,teabox_qr,tin_insert_qr,4,3,1,0,0,0.0,false,false
+KC-171702,ANDROID,GB,Email,reorder_reminder,4,3,1,0,0,0.0,false,false
+KC-171708,ANDROID,JP,brewreach_int,jp_launch_cpi,4,2,0,0,1,13.68,true,false
+KC-171712,IOS,GB,Apple Search Ads,uk_brand_search,4,3,3,0,0,0.0,false,false
+KC-171720,IOS,GB,Facebook Ads,uk_creators_boost,4,3,0,0,0,0.0,false,false
+KC-171723,ANDROID,GB,Email,reorder_reminder,4,2,2,0,0,0.0,false,false
+KC-171730,IOS,GB,steepmedia_int,uk_autumn_blend_cpi,4,2,1,0,0,0.0,false,false
+KC-171738,IOS,GB,Facebook Ads,uk_subscribe_prospecting,4,4,0,0,0,0.0,false,false
+KC-171745,IOS,GB,Facebook Ads,uk_subscribe_prospecting,4,3,0,0,2,55.0,false,false
+KC-171747,IOS,GB,Apple Search Ads,uk_brand_search,4,2,0,0,1,14.0,true,true
+KC-171753,ANDROID,GB,Facebook Ads,uk_subscribe_prospecting,4,3,1,0,0,0.0,false,false
+KC-171754,IOS,GB,Apple Search Ads,uk_brand_search,3,4,1,0,1,31.5,false,false
+KC-171761,ANDROID,JP,Facebook Ads,jp_launch_matcha,3,3,1,0,0,0.0,false,false
+KC-171767,IOS,JP,organic,,3,2,1,0,0,0.0,false,true
+KC-171774,ANDROID,JP,Facebook Ads,jp_launch_matcha,3,3,1,0,0,0.0,false,false
+KC-171780,IOS,JP,Facebook Ads,jp_launch_matcha,3,2,0,0,0,0.0,false,false
+KC-171784,ANDROID,JP,teabox_qr,tin_insert_qr,3,2,1,0,0,0.0,false,false
+KC-171789,ANDROID,GB,Facebook Ads,uk_subscribe_prospecting,3,2,0,0,0,0.0,false,false
+KC-171794,ANDROID,GB,Facebook Ads,uk_subscribe_prospecting,3,3,0,0,0,0.0,false,false
+KC-171801,ANDROID,JP,brewreach_int,jp_launch_cpi,3,4,0,0,0,0.0,false,true
+KC-171802,IOS,GB,organic,,3,3,0,0,1,14.0,true,false
+KC-171810,ANDROID,GB,Facebook Ads,uk_subscribe_prospecting,3,2,0,0,1,14.0,true,true
+KC-171814,IOS,GB,organic,,3,3,3,0,0,0.0,false,false
+KC-171815,IOS,GB,steepmedia_int,uk_autumn_blend_cpi,3,3,2,0,1,13.0,false,false
+KC-171822,IOS,GB,Email,reorder_reminder,2,3,1,0,0,0.0,false,false
+KC-171825,IOS,GB,Email,reorder_reminder,2,2,0,0,0,0.0,false,false
+KC-171833,ANDROID,GB,Facebook Ads,uk_subscribe_prospecting,2,1,0,0,0,0.0,false,true
+KC-171835,ANDROID,GB,teabox_qr,tin_insert_qr,2,2,1,0,0,0.0,false,false
+KC-171841,ANDROID,GB,steepmedia_int,uk_autumn_blend_cpi,2,1,0,0,0,0.0,false,true
+KC-171844,ANDROID,JP,brewreach_int,jp_launch_cpi,2,1,0,0,0,0.0,false,false
+KC-171849,IOS,GB,steepmedia_int,uk_autumn_blend_cpi,2,2,0,0,0,0.0,false,false
+KC-171853,ANDROID,GB,Facebook Ads,uk_subscribe_prospecting,2,1,0,0,0,0.0,false,false
+KC-171860,ANDROID,GB,steepmedia_int,uk_autumn_blend_cpi,2,1,0,0,0,0.0,false,false
+KC-171864,IOS,GB,steepmedia_int,uk_autumn_blend_cpi,2,1,0,0,0,0.0,false,false
+KC-171868,ANDROID,GB,Email,reorder_reminder,2,2,0,0,1,14.0,true,false
+KC-171874,IOS,GB,Facebook Ads,uk_subscribe_prospecting,2,2,1,0,0,0.0,false,false
+KC-171880,IOS,GB,steepmedia_int,uk_autumn_blend_cpi,2,1,1,0,0,0.0,false,false
+KC-171882,IOS,GB,steepmedia_int,uk_autumn_blend_cpi,2,2,1,0,1,26.0,false,false
+KC-171889,ANDROID,JP,brewreach_int,jp_launch_cpi,1,1,0,0,0,0.0,false,false
+KC-171893,ANDROID,GB,Facebook Ads,uk_subscribe_prospecting,1,1,1,0,0,0.0,false,false
+KC-171897,IOS,JP,Facebook Ads,jp_launch_matcha,1,1,0,0,0,0.0,false,false
+KC-171899,ANDROID,GB,teabox_qr,tin_insert_qr,1,2,0,0,0,0.0,false,false
+KC-171904,ANDROID,GB,organic,,1,2,1,0,0,0.0,false,false
+KC-171912,ANDROID,GB,steepmedia_int,uk_autumn_blend_cpi,1,1,0,0,0,0.0,false,false
+KC-171916,ANDROID,JP,brewreach_int,jp_launch_cpi,1,1,1,0,0,0.0,false,false
+KC-171922,ANDROID,JP,Facebook Ads,jp_launch_matcha,1,2,0,0,0,0.0,false,false
+KC-171928,ANDROID,GB,organic,,1,2,1,0,0,0.0,false,false
+KC-171931,ANDROID,GB,Facebook Ads,uk_creators_boost,1,1,0,0,0,0.0,false,false
+KC-171939,IOS,GB,Facebook Ads,uk_subscribe_prospecting,1,1,0,0,0,0.0,false,false
+KC-171940,IOS,GB,organic,,1,1,0,0,0,0.0,false,false
+KC-171942,IOS,JP,Facebook Ads,jp_launch_matcha,1,2,1,0,0,0.0,false,false
+KC-171944,ANDROID,GB,teabox_qr,tin_insert_qr,1,1,0,0,0,0.0,false,false
+KC-171945,ANDROID,GB,Facebook Ads,uk_subscribe_prospecting,1,1,0,0,1,25.5,false,false
+KC-171946,IOS,GB,Facebook Ads,uk_subscribe_prospecting,1,1,0,0,0,0.0,false,false
+KC-171950,IOS,GB,Apple Search Ads,uk_brand_search,1,1,0,0,0,0.0,false,false
+KC-171955,IOS,GB,organic,,1,1,1,0,1,14.0,true,false
+KC-171957,IOS,GB,Facebook Ads,uk_subscribe_prospecting,1,0,1,0,0,0.0,false,false
+KC-171959,IOS,GB,Apple Search Ads,uk_brand_search,1,2,1,0,0,0.0,false,false
+KC-171963,IOS,GB,Facebook Ads,uk_subscribe_prospecting,0,1,1,0,0,0.0,false,false
+KC-171971,ANDROID,JP,brewreach_int,jp_launch_cpi,0,1,0,0,0,0.0,false,false
+KC-171972,IOS,JP,Facebook Ads,jp_launch_matcha,0,1,0,0,0,0.0,false,false
+KC-171979,ANDROID,JP,brewreach_int,jp_launch_cpi,0,1,1,0,0,0.0,false,true
+KC-171981,ANDROID,JP,brewreach_int,jp_launch_cpi,0,1,0,0,0,0.0,false,true
+KC-171988,IOS,GB,steepmedia_int,uk_autumn_blend_cpi,0,1,0,0,0,0.0,false,false
+KC-171996,ANDROID,GB,Facebook Ads,uk_subscribe_prospecting,0,1,0,0,0,0.0,false,false
+KC-171998,ANDROID,GB,steepmedia_int,uk_autumn_blend_cpi,0,1,0,0,0,0.0,false,false
+KC-172000,ANDROID,GB,teabox_qr,tin_insert_qr,0,1,0,0,0,0.0,false,false
+KC-172001,IOS,GB,Facebook Ads,uk_subscribe_prospecting,0,1,1,0,0,0.0,false,false
+KC-172005,IOS,GB,Email,reorder_reminder,0,1,1,0,0,0.0,false,false
+KC-172013,ANDROID,GB,teabox_qr,tin_insert_qr,0,0,1,0,0,0.0,false,false
+KC-172018,WEB,GB,web,,29,2,0,0,0,0.0,false,false
+KC-172024,WEB,GB,web,,6,2,0,0,0,0.0,false,false
+KC-172028,WEB,GB,web,,17,1,0,0,0,0.0,false,false
+KC-172036,WEB,GB,web,,2,1,0,0,0,0.0,false,true
+KC-172037,WEB,GB,web,,7,4,0,0,0,0.0,false,false
+KC-172045,WEB,GB,web,,13,5,0,0,0,0.0,false,false
+KC-172047,WEB,GB,web,,24,7,0,0,1,10.5,false,false
+KC-172048,WEB,GB,web,,22,5,0,0,1,14.0,true,true
+KC-172052,WEB,GB,web,,10,3,0,0,0,0.0,false,false
+KC-172054,WEB,GB,web,,23,5,0,0,0,0.0,false,false
+KC-172062,WEB,GB,web,,8,1,0,0,0,0.0,false,false
+KC-172067,WEB,GB,web,,28,3,0,0,0,0.0,false,false
+KC-172075,WEB,JP,web,,4,2,0,0,0,0.0,false,false
+KC-172082,WEB,GB,web,,3,1,0,0,0,0.0,false,false
+KC-172089,WEB,GB,web,,26,4,0,0,2,49.5,false,false
+KC-172096,WEB,JP,web,,27,5,0,0,0,0.0,false,false
+KC-172097,WEB,JP,web,,11,5,0,0,3,52.1,false,true
+KC-172104,WEB,GB,web,,29,5,0,0,1,11.0,false,false
+KC-172105,WEB,GB,web,,20,3,0,0,0,0.0,false,false
+KC-172108,WEB,GB,web,,26,6,0,0,0,0.0,false,false
+KC-172113,WEB,JP,web,,2,2,0,0,1,27.37,false,true
+KC-172119,WEB,JP,web,,4,2,0,0,0,0.0,false,false
+KC-172125,WEB,GB,web,,22,5,0,0,3,34.5,false,true
+KC-172133,WEB,GB,web,,2,1,0,0,0,0.0,false,true
+KC-172138,WEB,GB,web,,6,2,0,0,1,33.0,false,false
+KC-172145,WEB,GB,web,,1,2,0,0,1,8.5,false,true
+KC-172149,WEB,GB,web,,27,3,0,0,1,8.5,false,false
+KC-172157,WEB,JP,web,,22,4,0,0,0,0.0,false,false
+KC-172163,WEB,GB,web,,22,10,0,0,1,13.0,false,false
+KC-172168,WEB,GB,web,,9,3,0,0,1,10.5,false,false
+KC-172176,WEB,GB,web,,9,4,0,0,0,0.0,false,false
+KC-172177,WEB,GB,web,,8,4,0,0,1,11.0,false,false
+KC-172178,WEB,GB,web,,6,3,0,0,1,21.0,false,false
+KC-172184,WEB,GB,web,,28,6,0,0,1,8.5,false,true
+KC-172190,WEB,GB,web,,6,3,0,0,0,0.0,false,true
+KC-172193,WEB,GB,web,,29,8,0,0,2,24.5,true,true
+KC-172195,WEB,GB,web,,28,5,0,0,1,14.0,true,true
+KC-172199,WEB,GB,web,,5,1,0,0,0,0.0,false,false
+KC-172207,WEB,JP,web,,15,2,0,0,0,0.0,false,false
+KC-172213,WEB,GB,web,,18,3,0,0,0,0.0,false,true
+KC-172221,WEB,GB,web,,20,3,0,0,0,0.0,false,true
+KC-172224,WEB,GB,web,,11,1,0,0,1,13.0,false,false
+KC-172232,WEB,GB,web,,7,1,0,0,1,22.0,false,false
+KC-172239,WEB,JP,web,,17,5,0,0,0,0.0,false,false
+KC-172244,WEB,GB,web,,8,2,0,0,0,0.0,false,false
+KC-172251,WEB,JP,web,,20,2,0,0,0,0.0,false,false
+KC-172255,WEB,GB,web,,29,4,0,0,0,0.0,false,false
+KC-172256,WEB,JP,web,,24,5,0,0,0,0.0,false,false
+KC-172261,WEB,GB,web,,2,1,0,0,0,0.0,false,false
+KC-172267,WEB,GB,web,,7,3,0,0,2,46.5,false,true
+KC-172268,WEB,GB,web,,7,2,0,0,1,8.5,false,false
+KC-172274,WEB,GB,web,,20,5,0,0,1,14.0,true,true
+KC-172278,WEB,GB,web,,11,6,0,0,1,10.5,false,true
+KC-172284,WEB,GB,web,,28,4,0,0,1,11.0,false,false
+KC-172288,WEB,JP,web,,25,3,0,0,0,0.0,false,false
+KC-172296,WEB,JP,web,,21,4,0,0,1,33.16,false,true
+KC-172302,WEB,GB,web,,29,2,0,0,2,24.5,true,true
+KC-172304,WEB,JP,web,,13,3,0,0,2,30.53,false,false
+KC-172308,WEB,JP,web,,29,2,0,0,0,0.0,false,true
+KC-172316,WEB,JP,web,,24,3,0,0,1,10.0,false,false
+KC-172319,WEB,GB,web,,29,6,0,0,1,9.5,false,true
+KC-172321,WEB,GB,web,,0,1,0,0,0,0.0,false,false
+KC-172328,WEB,GB,web,,2,1,0,0,1,11.0,false,false
+KC-172329,WEB,GB,web,,16,3,0,0,1,9.5,false,false
+KC-172332,WEB,GB,web,,4,3,0,0,0,0.0,false,true
+KC-172333,WEB,JP,web,,5,4,0,0,1,9.47,false,false
+KC-172339,WEB,JP,web,,28,5,0,0,1,22.11,false,false
+KC-172346,WEB,GB,web,,4,1,0,0,0,0.0,false,false
+KC-172347,WEB,GB,web,,8,5,0,0,1,14.0,true,false
+KC-172355,WEB,GB,web,,26,6,0,0,1,14.0,true,true
+KC-172356,WEB,GB,web,,6,3,0,0,1,14.0,true,false
+KC-172362,WEB,GB,web,,24,3,0,0,1,9.5,false,false
+KC-172369,WEB,JP,web,,26,3,0,0,0,0.0,false,false
+KC-172373,WEB,GB,web,,29,7,0,0,1,22.0,false,false
+KC-172377,WEB,GB,web,,25,3,0,0,1,28.5,false,false
+KC-172385,WEB,GB,web,,3,2,0,0,0,0.0,false,false
+KC-172391,WEB,GB,web,,23,3,0,0,0,0.0,false,false
+KC-172393,WEB,JP,web,,23,2,0,0,0,0.0,false,false
+KC-172399,WEB,GB,web,,23,3,0,0,0,0.0,false,false
+KC-172406,WEB,GB,web,,20,5,0,0,0,0.0,false,true
+KC-172409,WEB,GB,web,,26,9,0,0,2,24.5,true,true
+KC-172413,WEB,GB,web,,6,3,0,0,0,0.0,false,false
+KC-172416,WEB,GB,web,,12,2,0,0,1,26.0,false,false
+KC-172420,WEB,GB,web,,6,3,0,0,1,14.0,true,false
+KC-172426,WEB,GB,web,,25,3,0,0,0,0.0,false,false
+KC-172433,WEB,GB,web,,28,2,0,0,0,0.0,false,false
+KC-172435,WEB,GB,web,,14,3,0,0,0,0.0,false,false
+KC-172437,WEB,GB,web,,11,2,0,0,0,0.0,false,false
+KC-172441,WEB,GB,web,,7,3,0,0,0,0.0,false,false
+KC-172447,WEB,GB,web,,4,3,0,0,0,0.0,false,false
+KC-172455,WEB,JP,web,,12,3,0,0,0,0.0,false,false
+KC-172461,WEB,GB,web,,5,4,0,0,1,9.5,false,false
+KC-172465,WEB,JP,web,,0,1,0,0,1,9.47,false,false
+KC-172472,WEB,GB,web,,3,1,0,0,0,0.0,false,false
+KC-172473,WEB,GB,web,,27,7,0,0,0,0.0,false,false
+KC-172477,WEB,GB,web,,24,6,0,0,0,0.0,false,true
+KC-172485,WEB,JP,web,,4,2,0,0,1,18.95,false,true
+KC-172492,WEB,GB,web,,29,4,0,0,1,11.0,false,true
+KC-172500,WEB,GB,web,,25,6,0,0,1,8.5,false,false
+KC-172503,WEB,GB,web,,16,4,0,0,0,0.0,false,true
+KC-172508,WEB,JP,web,,3,1,0,0,1,13.68,true,false
+KC-172515,WEB,GB,web,,15,3,0,0,0,0.0,false,false
+KC-172523,WEB,GB,web,,16,4,0,0,1,14.0,true,false
+KC-172524,WEB,GB,web,,21,3,0,0,0,0.0,false,false
+KC-172527,WEB,GB,web,,17,4,0,0,1,14.0,true,true
+KC-172533,WEB,GB,web,,17,3,0,0,1,11.0,false,false
+KC-172534,WEB,GB,web,,29,3,0,0,0,0.0,false,false

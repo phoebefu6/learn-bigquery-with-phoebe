@@ -1,0 +1,599 @@
+{
+ "read": "2026-12-12",
+ "seed": 20261212,
+ "counts": {
+  "raw_daily_rows": 9779,
+  "mart_rows": 9122,
+  "installs_rows": 891,
+  "cost_rows": 180,
+  "customers_rows": 594,
+  "orders_rows": 594,
+  "orders_test": 118,
+  "orders_no_customer": 174,
+  "mart_customer_rows": 588,
+  "label_true": 157,
+  "mart_dropped_duplicates": 183,
+  "mart_dropped_debug": 474,
+  "ev_counts": {
+   "add_to_cart": 943,
+   "begin_checkout": 563,
+   "brew_timer_started": 1075,
+   "first_open": 891,
+   "first_visit": 150,
+   "purchase": 476,
+   "reorder_tapped": 91,
+   "session_start": 4313,
+   "sign_up": 556,
+   "trial_start": 64
+  }
+ },
+ "tables": {
+  "raw": {
+   "name": "kettle-teaclub-prod.analytics_412000042.events_*",
+   "sharded": true,
+   "partition": "_TABLE_SUFFIX",
+   "cluster": [],
+   "base_rows": 9779,
+   "cumulative": false,
+   "cols": [
+    [
+     "event_date",
+     "STRING",
+     10.0
+    ],
+    [
+     "event_timestamp",
+     "INT64",
+     8.0
+    ],
+    [
+     "event_name",
+     "STRING",
+     14.4396
+    ],
+    [
+     "event_params.key",
+     "STRING",
+     24.6349
+    ],
+    [
+     "event_params.value.string_value",
+     "STRING",
+     3.8768
+    ],
+    [
+     "event_params.value.int_value",
+     "INT64",
+     9.2721
+    ],
+    [
+     "event_params.value.float_value",
+     "FLOAT64",
+     0.0
+    ],
+    [
+     "event_params.value.double_value",
+     "FLOAT64",
+     1.8873
+    ],
+    [
+     "event_bundle_sequence_id",
+     "INT64",
+     8.0
+    ],
+    [
+     "user_id",
+     "STRING",
+     5.5141
+    ],
+    [
+     "user_pseudo_id",
+     "STRING",
+     31.0187
+    ],
+    [
+     "privacy_info.analytics_storage",
+     "STRING",
+     4.9478
+    ],
+    [
+     "privacy_info.ads_storage",
+     "STRING",
+     4.9478
+    ],
+    [
+     "user_properties.key",
+     "STRING",
+     21.5739
+    ],
+    [
+     "user_properties.value.string_value",
+     "STRING",
+     7.0664
+    ],
+    [
+     "device.category",
+     "STRING",
+     8.1098
+    ],
+    [
+     "device.operating_system",
+     "STRING",
+     6.7409
+    ],
+    [
+     "geo.country",
+     "STRING",
+     13.3071
+    ],
+    [
+     "app_info.id",
+     "STRING",
+     21.3641
+    ],
+    [
+     "app_info.version",
+     "STRING",
+     6.2312
+    ],
+    [
+     "traffic_source.source",
+     "STRING",
+     11.8356
+    ],
+    [
+     "platform",
+     "STRING",
+     6.7409
+    ],
+    [
+     "stream_id",
+     "STRING",
+     12.0
+    ]
+   ]
+  },
+  "flat": {
+   "name": "kettle-teaclub-prod.teaclub_mart.events_flat",
+   "sharded": false,
+   "partition": "event_date",
+   "cluster": [
+    "event_name"
+   ],
+   "base_rows": 9122,
+   "cumulative": false,
+   "cols": [
+    [
+     "event_date",
+     "DATE",
+     8.0
+    ],
+    [
+     "event_timestamp",
+     "TIMESTAMP",
+     8.0
+    ],
+    [
+     "event_name",
+     "STRING",
+     14.4876
+    ],
+    [
+     "user_pseudo_id",
+     "STRING",
+     30.8338
+    ],
+    [
+     "user_id",
+     "STRING",
+     5.2214
+    ],
+    [
+     "platform",
+     "STRING",
+     6.7663
+    ],
+    [
+     "app_version",
+     "STRING",
+     6.7645
+    ],
+    [
+     "country",
+     "STRING",
+     4.0
+    ],
+    [
+     "traffic_source",
+     "STRING",
+     11.9585
+    ],
+    [
+     "transaction_id",
+     "STRING",
+     0.4696
+    ],
+    [
+     "currency",
+     "STRING",
+     1.0502
+    ],
+    [
+     "value",
+     "FLOAT64",
+     1.6803
+    ],
+    [
+     "value_gbp",
+     "FLOAT64",
+     1.6803
+    ],
+    [
+     "item_id",
+     "STRING",
+     3.5694
+    ],
+    [
+     "quantity",
+     "INT64",
+     1.7382
+    ],
+    [
+     "firebase_exp_3",
+     "STRING",
+     1.2951
+    ]
+   ],
+   "cluster_shares": [
+    [
+     "add_to_cart",
+     0.1033764525323394
+    ],
+    [
+     "begin_checkout",
+     0.061718921289190966
+    ],
+    [
+     "brew_timer_started",
+     0.11784696338522253
+    ],
+    [
+     "first_open",
+     0.09767594825696119
+    ],
+    [
+     "first_visit",
+     0.01644376233282175
+    ],
+    [
+     "purchase",
+     0.05218153913615435
+    ],
+    [
+     "reorder_tapped",
+     0.009975882481911861
+    ],
+    [
+     "session_start",
+     0.47281297960973473
+    ],
+    [
+     "sign_up",
+     0.06095154571365929
+    ],
+    [
+     "trial_start",
+     0.007016005262003947
+    ]
+   ]
+  },
+  "installs": {
+   "name": "kettle-teaclub-prod.appsflyer_raw.installs",
+   "sharded": false,
+   "partition": "DATE(install_time)",
+   "cluster": [
+    "media_source"
+   ],
+   "base_rows": 891,
+   "cumulative": false,
+   "cols": [
+    [
+     "appsflyer_id",
+     "STRING",
+     23.0
+    ],
+    [
+     "event_name",
+     "STRING",
+     9.0718
+    ],
+    [
+     "install_time",
+     "TIMESTAMP",
+     8.0
+    ],
+    [
+     "media_source",
+     "STRING",
+     11.7632
+    ],
+    [
+     "campaign",
+     "STRING",
+     16.2088
+    ],
+    [
+     "platform",
+     "STRING",
+     7.0112
+    ],
+    [
+     "country_code",
+     "STRING",
+     4.0
+    ],
+    [
+     "customer_user_id",
+     "STRING",
+     0.3951
+    ],
+    [
+     "install_app_store",
+     "STRING",
+     0.3838
+    ]
+   ]
+  },
+  "cost": {
+   "name": "kettle-teaclub-prod.appsflyer_raw.cost",
+   "sharded": false,
+   "partition": "date",
+   "cluster": [],
+   "base_rows": 180,
+   "cumulative": false,
+   "cols": [
+    [
+     "date",
+     "DATE",
+     8.0
+    ],
+    [
+     "media_source",
+     "STRING",
+     15.1667
+    ],
+    [
+     "campaign",
+     "STRING",
+     19.3333
+    ],
+    [
+     "cost",
+     "NUMERIC",
+     13.3333
+    ],
+    [
+     "cost_currency",
+     "STRING",
+     4.1667
+    ],
+    [
+     "clicks",
+     "INT64",
+     8.0
+    ]
+   ]
+  },
+  "orders": {
+   "name": "kettle-teaclub-prod.kettle_ops.orders",
+   "sharded": false,
+   "partition": "DATE(created_at)",
+   "cluster": [
+    "customer_id"
+   ],
+   "base_rows": 594,
+   "cumulative": false,
+   "cols": [
+    [
+     "order_id",
+     "STRING",
+     9.0
+    ],
+    [
+     "customer_id",
+     "STRING",
+     7.7778
+    ],
+    [
+     "created_at",
+     "TIMESTAMP",
+     8.0
+    ],
+    [
+     "currency",
+     "STRING",
+     5.0
+    ],
+    [
+     "value",
+     "NUMERIC",
+     16.0
+    ],
+    [
+     "value_gbp",
+     "NUMERIC",
+     16.0
+    ],
+    [
+     "item_id",
+     "STRING",
+     16.4848
+    ],
+    [
+     "quantity",
+     "INT64",
+     8.0
+    ],
+    [
+     "platform",
+     "STRING",
+     6.7374
+    ],
+    [
+     "is_test",
+     "BOOL",
+     1.0
+    ]
+   ]
+  },
+  "customers": {
+   "name": "kettle-teaclub-prod.kettle_ops.customers",
+   "sharded": false,
+   "partition": null,
+   "cluster": [],
+   "base_rows": 594,
+   "cumulative": true,
+   "cols": [
+    [
+     "customer_id",
+     "STRING",
+     11.0
+    ],
+    [
+     "created_at",
+     "TIMESTAMP",
+     8.0
+    ],
+    [
+     "platform",
+     "STRING",
+     6.6498
+    ],
+    [
+     "country",
+     "STRING",
+     4.0
+    ],
+    [
+     "appsflyer_id",
+     "STRING",
+     18.6246
+    ],
+    [
+     "is_test",
+     "BOOL",
+     1.0
+    ]
+   ]
+  },
+  "customer": {
+   "name": "kettle-teaclub-prod.teaclub_mart.customer",
+   "sharded": false,
+   "partition": null,
+   "cluster": [],
+   "base_rows": 588,
+   "cumulative": true,
+   "cols": [
+    [
+     "customer_id",
+     "STRING",
+     11.0
+    ],
+    [
+     "platform",
+     "STRING",
+     6.6463
+    ],
+    [
+     "country",
+     "STRING",
+     4.0
+    ],
+    [
+     "media_source",
+     "STRING",
+     11.7058
+    ],
+    [
+     "campaign",
+     "STRING",
+     13.1378
+    ],
+    [
+     "days_since_signup",
+     "INT64",
+     8.0
+    ],
+    [
+     "sessions",
+     "INT64",
+     8.0
+    ],
+    [
+     "brew_timer_starts",
+     "INT64",
+     8.0
+    ],
+    [
+     "reorder_taps",
+     "INT64",
+     8.0
+    ],
+    [
+     "orders_sept",
+     "INT64",
+     8.0
+    ],
+    [
+     "revenue_gbp_sept",
+     "NUMERIC",
+     16.0
+    ],
+    [
+     "is_subscriber",
+     "BOOL",
+     1.0
+    ],
+    [
+     "reordered_in_october",
+     "BOOL",
+     1.0
+    ]
+   ]
+  }
+ },
+ "mv": {
+  "mv_daily_revenue": {
+   "base": "flat",
+   "rows_per_day": 2.966666666666667,
+   "row_bytes": 25,
+   "base_cols": [
+    "event_date",
+    "event_name",
+    "platform",
+    "value_gbp"
+   ]
+  },
+  "mv_user_day": {
+   "base": "flat",
+   "rows_per_day": 165.16666666666666,
+   "row_bytes": 56,
+   "base_cols": [
+    "event_date",
+    "event_name",
+    "user_pseudo_id"
+   ]
+  },
+  "mv_campaign_daily": {
+   "base": "installs",
+   "rows_per_day": 8.366666666666667,
+   "row_bytes": 76.6678,
+   "base_cols": [
+    "install_time",
+    "media_source",
+    "campaign",
+    "appsflyer_id"
+   ]
+  }
+ }
+}

@@ -1,0 +1,14 @@
+# b4_unnest
+# tool: Python 3.11.11, DuckDB 1.5.3
+# run: 2026-12-12, from a scratch directory, on materials/data (constructed)
+
+rows in events: 9779
+event_params elements (CROSS JOIN UNNEST rows): 18218
+rows with an empty user_properties array: 510
+events kept by CROSS JOIN UNNEST(user_properties): 9094
+events kept by LEFT JOIN UNNEST(user_properties) ON TRUE: 9596
+
+purchase revenue by currency, value read from event_params (scalar subquery per row):
+  GBP     396 purchases  value 6119.5
+  JPY     138 purchases  value 407000.0
+  None     66 purchases  value None

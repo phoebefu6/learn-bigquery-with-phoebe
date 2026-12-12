@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- social:start -->
+<meta name="description" content="Builder session 3 of 8. Build Kettle's event mart with PARTITION BY event_date and CLUSTER BY event_name, learn the pruning rules word for word, and see which filters look right and still read every day.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Learn with Phoebe">
+<meta property="og:title" content="Partitioning and clustering, measured - learn bigquery with phoebe">
+<meta property="og:description" content="Builder session 3 of 8. Thirty day partitions, rows sorted inside each day, and the filters that defeat both: 1493 MB, 18 MB and 10 MB for the same tile at 18 months, computed.">
+<meta property="og:url" content="https://phoebefu6.github.io/learn-bigquery-with-phoebe/courses/b3-partitioning-and-clustering.html">
+<meta property="og:image" content="https://phoebefu6.github.io/learn-bigquery-with-phoebe/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Partitioning and clustering, measured - learn bigquery with phoebe">
+<meta name="twitter:description" content="Builder session 3 of 8. Partition by day, cluster by event name, and learn which filters really prune.">
+<meta name="twitter:image" content="https://phoebefu6.github.io/learn-bigquery-with-phoebe/assets/og-cover.png">
+<!-- social:end -->
+<title>Builder session 3 · Partitioning and clustering, measured - learn bigquery with phoebe</title>
+<link rel="stylesheet" href="../assets/style.css?v=1">
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="wrap">
+    <span class="crumb"><a href="../index.html">learn-bigquery-with-phoebe</a> / Builder session 3 of 8</span>
+    <button class="btn" id="toggle-all" type="button">Expand all</button>
+    <button class="btn primary" id="zoom-toggle" type="button">Projector zoom: off</button>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="eyebrow">Learn BigQuery with Phoebe · Builder track · Session 3 of 8</div>
+    <h1>Partitioning and clustering, <span class="accent">measured</span></h1>
+    <p class="sub">Builder session 2 showed what a query costs. Tonight you change what it has to read. You build Kettle's event mart the way production has it, one partition per day and rows sorted by event name inside each day, then run the revenue tile three ways and compare the bytes. You also learn the filters that look like they prune and do not, because those are the ones that quietly put the bill back where it started.</p>
+    <div class="chip-row">
+      <span class="chip level">🟡 Intermediate</span>
+      <span class="chip audience">Analysts and analytics engineers</span>
+      <span class="chip audience">Your sandbox from session 1</span>
+      <span class="chip time">45 min</span>
+    </div>
+    <div class="agenda">
+      <span class="a1" style="flex:1">0-3 · Welcome</span>
+      <span class="a2" style="flex:4">3-18 · Partitions, clusters, what defeats them</span>
+      <span class="a3" style="flex:5">18-40 · Build-along: the tile three ways</span>
+      <span class="a4" style="flex:1">40-45 · Q&amp;A</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="section" id="intro">
+    <div class="section-kicker">
+      <span class="klabel">Part 0</span>
+      <h2>Where we start</h2>
+    </div>
+    <p class="lede">Kettle &amp; Co, a constructed tea brand, has one dashboard tile everyone looks at: yesterday's revenue by platform, refreshed every 15 minutes. It reads <code>teaclub_mart.events_flat</code>, the data team's flat copy of the Firebase export. In production that table is <code>PARTITION BY event_date</code> and <code>CLUSTER BY event_name</code>, and the finance partner has asked the data team of three analysts a fair question: does that design really change the bill, or is it a nice idea on a slide? Tonight you answer it with the documented rules and the bench's computed numbers, and you see why your own September copy cannot answer it alone.</p>
+
+    <div class="legend">
+      <span class="pill">🎫 Clear all three quiz questions to stamp your passport</span>
+      <span class="pill">Live = presented in the 45 minutes</span>
+      <span class="pill">Self-study = the full depth, after class</span>
+      <span class="pill">★ Build-along = you build and run</span>
+    </div>
+
+    <div class="callout win">
+      <p><strong>★ What you walk out with tonight.</strong> A partitioned and clustered <code>teaclub_mart.events_flat</code> in your sandbox, built with one <code>CREATE TABLE ... AS SELECT</code>; the revenue tile run three ways with your bytes billed written down; and a one-line answer for the finance partner: at 18 months of constructed history the tile bills 1493 MB a run with no date filter, 18 MB with one, and the 10 MB minimum with the cluster filter too (computed).</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-1">
+    <div class="section-kicker">
+      <span class="klabel">Part 1 · covers PARTITION BY</span>
+      <h2>One table, thirty days, each its own box</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">A partitioned table is split into segments by one column, and a query that filters on that column can skip the rest. The query page puts the money part in one sentence: "The pruned partitions are not included when calculating the bytes scanned by the query." Kettle partitions the mart by <code>event_date</code>, so September is thirty boxes, one per day, and a query about yesterday opens one of them.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The CREATE TABLE statement for teaclub_mart.events_flat with PARTITION BY event_date and CLUSTER BY event_name, and an arrow down to thirty bars, one per September day partition. Bar height is the rows delivered that day: the smallest partition, 1 September, holds 159 rows; the largest, 26 September, holds 452; 15 September, used in Part 2, holds 330. 9,779 daily rows in all, constructed.">
+        <defs>
+          <filter id="b3Sk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="b3Ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#121317" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .b3H { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b3L { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b3S { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .b3A { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #004A77; }
+          .b3M { font: 500 11px "JetBrains Mono", ui-monospace, Menlo, monospace; fill: #121317; }
+        </style>
+
+        <text class="b3H" x="30" y="26">EVENTS_FLAT: ONE TABLE, THIRTY DAY PARTITIONS (SEPTEMBER, CONSTRUCTED)</text>
+
+        <g filter="url(#b3Sk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="44" width="380" height="96" rx="10" fill="#F1F9FF"/>
+          <rect x="450" y="44" width="400" height="96" rx="10" fill="#DFF3FF"/>
+          <path d="M220 140 L220 198" marker-end="url(#b3Ar)"/>
+          <rect x="50" y="248" width="20" height="42" fill="#3998D3"/>
+          <rect x="76" y="238" width="20" height="52" fill="#C2E7FF"/>
+          <rect x="102" y="231" width="20" height="59" fill="#C2E7FF"/>
+          <rect x="128" y="227" width="20" height="63" fill="#C2E7FF"/>
+          <rect x="154" y="224" width="20" height="66" fill="#C2E7FF"/>
+          <rect x="180" y="222" width="20" height="68" fill="#C2E7FF"/>
+          <rect x="206" y="218" width="20" height="72" fill="#C2E7FF"/>
+          <rect x="232" y="228" width="20" height="62" fill="#C2E7FF"/>
+          <rect x="258" y="213" width="20" height="77" fill="#C2E7FF"/>
+          <rect x="284" y="197" width="20" height="93" fill="#C2E7FF"/>
+          <rect x="310" y="208" width="20" height="82" fill="#C2E7FF"/>
+          <rect x="336" y="198" width="20" height="92" fill="#C2E7FF"/>
+          <rect x="362" y="196" width="20" height="94" fill="#C2E7FF"/>
+          <rect x="388" y="203" width="20" height="87" fill="#C2E7FF"/>
+          <rect x="414" y="202" width="20" height="88" fill="#FBBC04"/>
+          <rect x="440" y="203" width="20" height="87" fill="#C2E7FF"/>
+          <rect x="466" y="203" width="20" height="87" fill="#C2E7FF"/>
+          <rect x="492" y="197" width="20" height="93" fill="#C2E7FF"/>
+          <rect x="518" y="192" width="20" height="98" fill="#C2E7FF"/>
+          <rect x="544" y="192" width="20" height="98" fill="#C2E7FF"/>
+          <rect x="570" y="179" width="20" height="111" fill="#C2E7FF"/>
+          <rect x="596" y="191" width="20" height="99" fill="#C2E7FF"/>
+          <rect x="622" y="180" width="20" height="110" fill="#C2E7FF"/>
+          <rect x="648" y="189" width="20" height="101" fill="#C2E7FF"/>
+          <rect x="674" y="193" width="20" height="97" fill="#C2E7FF"/>
+          <rect x="700" y="170" width="20" height="120" fill="#3998D3"/>
+          <rect x="726" y="185" width="20" height="105" fill="#C2E7FF"/>
+          <rect x="752" y="199" width="20" height="91" fill="#C2E7FF"/>
+          <rect x="778" y="188" width="20" height="102" fill="#C2E7FF"/>
+          <rect x="804" y="192" width="20" height="98" fill="#C2E7FF"/>
+        </g>
+        <g fill="none" stroke="#45474D" stroke-width="1.4" stroke-linecap="round">
+          <path d="M40 290 L836 290"/>
+        </g>
+
+        <text class="b3A" x="44" y="64">THE DDL (SHAPE FROM THE DOCS)</text>
+        <text class="b3M" x="44" y="84">CREATE TABLE teaclub_mart.events_flat</text>
+        <text class="b3M" x="44" y="100">PARTITION BY event_date</text>
+        <text class="b3M" x="44" y="116">CLUSTER BY event_name</text>
+        <text class="b3M" x="44" y="132">AS ( SELECT ... )</text>
+
+        <text class="b3A" x="466" y="64">WHAT THE DDL DECIDES</text>
+        <text class="b3L" x="466" y="86">One partition per event_date value</text>
+        <text class="b3L" x="466" y="106">Rows inside each day sorted by event_name</text>
+        <text class="b3S" x="466" y="126">Set at creation: no in-place conversion later</text>
+
+        <text class="b3A" x="50" y="214">1 Sep: 159 rows</text>
+        <text class="b3A" x="374" y="190">15 Sep: 330 rows</text>
+        <text class="b3A" x="670" y="160">26 Sep: 452 rows</text>
+
+        <text class="b3S" x="50" y="306">1 Sep</text>
+        <text class="b3S" x="410" y="306">15 Sep</text>
+        <text class="b3S" x="796" y="306">30 Sep</text>
+
+        <text class="b3S" x="30" y="328">One bar per partition; height = rows that day. 9,779 daily rows, counted in DuckDB 1.5.3 on the same files.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the partition column turns one table into one box per day, and a date filter opens only the boxes it names</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>The statement, copied from the docs' shape<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>The partitioned-table page says how to build one from a query: "In SQL, use a <code>CREATE TABLE ... AS SELECT</code> statement. You can use this approach to create a table that is partitioned by time-unit column or integer range, but not ingestion time." The clustered-table page shows partitioning and clustering in the same statement. Kettle's version keeps that order: table name, <code>PARTITION BY</code>, <code>CLUSTER BY</code>, then the query in brackets.</p>
+        <div class="prompt-box good"><span class="label">Shown, from the BigQuery docs (CREATE TABLE ... PARTITION BY ... CLUSTER BY ... AS; Kettle's names)</span>CREATE TABLE
+  `kettle-teaclub-prod.teaclub_mart.events_flat`
+PARTITION BY
+  event_date
+CLUSTER BY
+  event_name
+AS (
+  SELECT
+    event_date, event_timestamp, event_name, user_pseudo_id, user_id,
+    platform, country, value_gbp
+  FROM
+    `kettle-teaclub-prod.teaclub_mart.events_staged`
+);</div>
+        <p><code>events_staged</code> stands for whatever step the data team uses to deduplicate and flatten the export; the production mart holds 9,122 September rows after 183 duplicates and 474 debug rows are dropped (constructed). What matters tonight is the clause order and the rule behind it: "You cannot directly convert an existing non-partitioned table to a partitioned table. The partitioning strategy is defined when the table is created."</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode live">Live</span>Three kinds of partition, one column each<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>The partitioned-tables page lists three types. <strong>Time-unit column</strong>: "You can partition a table on a <code>DATE</code>,<code>TIMESTAMP</code>, or <code>DATETIME</code> column in the table." <strong>Ingestion time</strong>: "BigQuery automatically assigns rows to partitions based on the time when BigQuery ingests the data", with a pseudocolumn named <code>_PARTITIONTIME</code>. <strong>Integer range</strong>: "ranges of values in a specific <code>INTEGER</code> column", written as <code>PARTITION BY RANGE_BUCKET(customer_id, GENERATE_ARRAY(0, 100, 10))</code> in the creation page's example.</p>
+        <p>Two limits frame the choice. "BigQuery does not support partitioning by multiple columns. Only one column can be used to partition a table." And the page names "a system limit of 10,000 partitions per table". Daily partitions over 18 months are about 550, far inside it. Kettle picks a time-unit column because the event date is already in every row and every dashboard filters on it.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>require_partition_filter and partition expiration<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>The creation page's example sets two table options in one <code>OPTIONS</code> list:</p>
+        <div class="prompt-box good"><span class="label">Shown, from the BigQuery docs (creating partitioned tables, verbatim)</span>CREATE TABLE
+  mydataset.newtable (transaction_id INT64, transaction_date DATE)
+PARTITION BY
+  transaction_date
+  OPTIONS (
+    partition_expiration_days = 3,
+    require_partition_filter = TRUE);</div>
+        <p><code>require_partition_filter</code> is the console's <strong>Require partition filter</strong> option. With it on, a query with no usable filter fails with <code>Cannot query over table 'project_id.dataset.table' without a filter that can be used for partition elimination</code>, and "This requirement also applies to queries on views and materialized views that reference the partitioned table." The filter must stand on its own: "There must be at least one predicate that only references a partitioning column". The page's example: <code>WHERE partition_id = "20221231" AND f = "20221130"</code> passes, and the same with <code>OR</code> "is not sufficient, and will result in an error".</p>
+        <p><code>partition_expiration_days</code> deletes whole partitions after that many days. In your sandbox you do not need it: "all tables, views, and partitions automatically expire after 60 days" already, so keep the files and the SQL, not the table.</p>
+      </div>
+    </details>
+
+    <div class="callout example">
+      <span class="ex-pill">Real world</span>
+      <p><strong>The guardrail that paid for itself in a week.</strong> Constructed for Kettle: the data team turned on <strong>Require partition filter</strong> for <code>events_flat</code> on a Monday. By Friday two ad hoc queries had failed with the partition elimination error instead of reading every day. Both authors added a date and reran. A failed query is free; the pricing page says errors are not charged.</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-2">
+    <div class="section-kicker">
+      <span class="klabel">Part 2 · covers CLUSTER BY and block pruning</span>
+      <h2>Sorted inside the day</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">Partitioning chooses which days to open. Clustering decides what order the rows sit in once a day is open, so a filter on the clustered column can skip storage blocks that hold nothing it wants. The clustered-tables page: "When a block is pruned, it is not scanned. Only the scanned blocks are used to calculate the bytes of data processed by the query." Kettle sorts each day by <code>event_name</code>, and the revenue tile only wants <code>purchase</code>.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 372" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The 15 September partition of events_flat, 330 rows sorted by event_name with the count for each: add_to_cart 39, begin_checkout 29, brew_timer_started 36, first_open 31, first_visit 5, purchase 20, reorder_tapped 7, session_start 144, sign_up 17, trial_start 2. The 20 purchase rows are highlighted as the only rows the revenue tile needs. All 330 rows fit inside one modelled 50,000-row block, so at September size nothing can be skipped. At 18 months the bench's month is 2,000 times September and the tile drops from 18 MB to the 10 MB minimum.">
+        <defs>
+          <filter id="b3bSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="5" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="b3bAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#121317" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .b3bH { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b3bL { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b3bS { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .b3bA { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #004A77; }
+          .b3bN { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+        </style>
+
+        <text class="b3bH" x="30" y="26">ONE DAY OPENED: 15 SEPTEMBER, ROWS SORTED BY EVENT_NAME</text>
+
+        <g filter="url(#b3bSk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="44" width="520" height="296" rx="12" fill="#FFFFFF"/>
+          <rect x="244" y="68" width="65" height="14" fill="#C2E7FF"/>
+          <rect x="244" y="92" width="48" height="14" fill="#C2E7FF"/>
+          <rect x="244" y="116" width="60" height="14" fill="#C2E7FF"/>
+          <rect x="244" y="140" width="52" height="14" fill="#C2E7FF"/>
+          <rect x="244" y="164" width="8" height="14" fill="#C2E7FF"/>
+          <rect x="244" y="188" width="33" height="14" fill="#FBBC04"/>
+          <rect x="244" y="212" width="12" height="14" fill="#C2E7FF"/>
+          <rect x="244" y="236" width="240" height="14" fill="#C2E7FF"/>
+          <rect x="244" y="260" width="28" height="14" fill="#C2E7FF"/>
+          <rect x="244" y="284" width="3" height="14" fill="#C2E7FF"/>
+          <rect x="580" y="44" width="270" height="140" rx="12" fill="#DFF3FF"/>
+          <rect x="580" y="200" width="270" height="140" rx="12" fill="#FEF7E0"/>
+          <path d="M290 195 L572 120" marker-end="url(#b3bAr)"/>
+        </g>
+
+        <text class="b3bL" x="50" y="80">add_to_cart</text><text class="b3bN" x="228" y="80" text-anchor="end">39</text>
+        <text class="b3bL" x="50" y="104">begin_checkout</text><text class="b3bN" x="228" y="104" text-anchor="end">29</text>
+        <text class="b3bL" x="50" y="128">brew_timer_started</text><text class="b3bN" x="228" y="128" text-anchor="end">36</text>
+        <text class="b3bL" x="50" y="152">first_open</text><text class="b3bN" x="228" y="152" text-anchor="end">31</text>
+        <text class="b3bL" x="50" y="176">first_visit</text><text class="b3bN" x="228" y="176" text-anchor="end">5</text>
+        <text class="b3bL" x="50" y="200">purchase</text><text class="b3bN" x="228" y="200" text-anchor="end">20</text>
+        <text class="b3bL" x="50" y="224">reorder_tapped</text><text class="b3bN" x="228" y="224" text-anchor="end">7</text>
+        <text class="b3bL" x="50" y="248">session_start</text><text class="b3bN" x="228" y="248" text-anchor="end">144</text>
+        <text class="b3bL" x="50" y="272">sign_up</text><text class="b3bN" x="228" y="272" text-anchor="end">17</text>
+        <text class="b3bL" x="50" y="296">trial_start</text><text class="b3bN" x="228" y="296" text-anchor="end">2</text>
+        <text class="b3bS" x="50" y="326">All 330 rows fit in one modelled 50,000-row block: nothing to skip yet.</text>
+
+        <text class="b3bA" x="596" y="68">WHAT THE TILE'S FILTERS DO</text>
+        <text class="b3bL" x="596" y="92">Partition filter: keep 1 day</text>
+        <text class="b3bL" x="596" y="114">Cluster filter: keep purchase</text>
+        <text class="b3bL" x="596" y="136">Rows wanted: 20 of 330</text>
+        <text class="b3bS" x="596" y="160">blocks, not rows, are what get skipped</text>
+
+        <text class="b3bA" x="596" y="224">AT 18 MONTHS (BENCH, COMPUTED)</text>
+        <text class="b3bL" x="596" y="248">Month 18 = 2,000 x September</text>
+        <text class="b3bL" x="596" y="270">One day spans many blocks</text>
+        <text class="b3bL" x="596" y="292">Tile: 18 MB to 10 MB minimum</text>
+        <text class="b3bS" x="596" y="316">block size is our model</text>
+
+        <text class="b3bS" x="30" y="362">Counts from the b3 laptop run (DuckDB 1.5.3, constructed rows); BigQuery does not publish its block size.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - clustering sorts the day so a filter can skip blocks; on a day this small there is only one block, so the saving waits for scale</figcaption>
+    </figure>
+
+    <details class="card">
+      <summary><span class="mode live">Live</span>Up to four columns, and the order matters<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>The clustered-tables page lists the limit plainly: "You can only specify up to four clustering columns." The creation page explains the order: "if the table is clustered by columns a, b and c, the data is sorted in the same order: first by column a, then by column b, and then by column c. As a best practice, place the most frequently filtered or aggregated column first."</p>
+        <p>The query page draws the consequence: "To get the benefits of clustering, include one or more of the clustered columns in left-to-right sort order, starting with the first column." A second or third column alone still works, "but block pruning probably won't be as effective." Clustering columns "must be top-level, non-repeated columns", so <code>event_params</code> from the nested export can never be one; flattening it first is part of why the mart exists.</p>
+        <p>Size matters too: "Unpartitioned tables larger than 64 MB are likely to benefit from clustering. Similarly, table partitions larger than 64 MB are also likely to benefit from clustering. Clustering smaller tables or partitions is possible, but the performance improvement is usually negligible." Your September day is a few hundred rows. That is why tonight's build-along cannot show the saving on your own table, and why the bench scales it up.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Our block model, and why the estimate is an upper bound<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>BigQuery does not publish its block size, so the bench models clustering as rows sorted into 50,000-row blocks and credits a cluster filter with the blocks it can skip. That is a model, stated on the bench, not a BigQuery fact. The real number comes only after a run, and two pages say so. The clustered-tables page: "Because the number of blocks to scan isn't known until a query runs, you don't receive an accurate cost estimate before execution." The cost best-practices page: "For clustered tables, the estimation of the number of bytes billed for a query is an upper bound, and can be higher than the actual number of bytes billed after running the query."</p>
+        <p>So a dry run on a clustered table tells you the most a query could bill, and partitioning is the part you can promise in advance. The clustered-tables page lists "You need a strict query cost estimate before you run a query" as a reason to partition as well as cluster. The partitioned-tables page balances it: if partitioning "results in a small amount of data per partition (approximately less than 10 GB)", consider clustering instead. Kettle's whole 18-month mart is 5.07 GiB on the bench, so every one of its days is far below that line; the team partitions anyway for the strict estimate and for the guardrail in Part 1. That is a judgement call, and a fair one to argue about.</p>
+      </div>
+    </details>
+
+    <div class="callout example">
+      <span class="ex-pill">Real world</span>
+      <p><strong>"We clustered it and nothing changed."</strong> A constructed but familiar scene: an analyst clusters a 2 MB lookup table, reruns the query, and the bytes billed do not move. Nothing went wrong. The table is one block, and the 10 MB minimum was all it ever billed. The clustered-tables page warned about exactly this: on small tables the improvement "is usually negligible". Cluster the tables that grow, not the ones that do not.</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-3">
+    <div class="section-kicker">
+      <span class="klabel">Part 3 · covers what defeats pruning</span>
+      <h2>Filters that look right and are not</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">Pruning happens before BigQuery reads any data, so it can only use what it can work out from the filter alone. The query page's rule: "isolate the partitioning column on one side of a comparison operator, or wrap the column only in a supported built-in function." Break that and the query still returns the right answer. It just reads every day to get there.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 394" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Three WHERE clauses on events_flat and the partitions each one reads. First, event_date equals DATE_SUB of CURRENT_DATE in Europe/London minus one day: a constant expression with a supported function, one partition read and the rest pruned. Second, FORMAT_DATE wrapped around event_date compared to a string: an unsupported function, every partition read. Third, event_date equal to a subquery that selects the maximum date: a dynamic value, every partition read. On the bench at 18 months, wrapping the partition column moves the month from 0.46 dollars to 37.96 dollars.">
+        <defs>
+          <filter id="b3cSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="9" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+        </defs>
+        <style>
+          .b3cH { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b3cL { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b3cS { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .b3cA { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #004A77; }
+          .b3cR { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #991B1B; }
+          .b3cM { font: 500 11px "JetBrains Mono", ui-monospace, Menlo, monospace; fill: #121317; }
+        </style>
+
+        <text class="b3cH" x="30" y="26">THREE FILTERS ON EVENTS_FLAT, AND THE DAYS EACH ONE READS</text>
+
+        <g filter="url(#b3cSk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="44" width="820" height="96" rx="12" fill="#DFF3FF"/>
+          <rect x="30" y="154" width="820" height="96" rx="12" fill="#FEF2F2" stroke="#991B1B"/>
+          <rect x="30" y="264" width="820" height="96" rx="12" fill="#FEF2F2" stroke="#991B1B"/>
+          <rect x="520" y="72" width="18" height="18" fill="#FFFFFF"/>
+          <rect x="542" y="72" width="18" height="18" fill="#FFFFFF"/>
+          <rect x="564" y="72" width="18" height="18" fill="#FFFFFF"/>
+          <rect x="586" y="72" width="18" height="18" fill="#FFFFFF"/>
+          <rect x="608" y="72" width="18" height="18" fill="#FFFFFF"/>
+          <rect x="630" y="72" width="18" height="18" fill="#FFFFFF"/>
+          <rect x="652" y="72" width="18" height="18" fill="#FFFFFF"/>
+          <rect x="674" y="72" width="18" height="18" fill="#FFFFFF"/>
+          <rect x="696" y="72" width="18" height="18" fill="#FFFFFF"/>
+          <rect x="718" y="72" width="18" height="18" fill="#FFFFFF"/>
+          <rect x="740" y="72" width="18" height="18" fill="#FFFFFF"/>
+          <rect x="762" y="72" width="18" height="18" fill="#FFFFFF"/>
+          <rect x="784" y="72" width="18" height="18" fill="#FFFFFF"/>
+          <rect x="806" y="72" width="18" height="18" fill="#00639B"/>
+          <rect x="520" y="182" width="18" height="18" fill="#FCA5A5"/>
+          <rect x="542" y="182" width="18" height="18" fill="#FCA5A5"/>
+          <rect x="564" y="182" width="18" height="18" fill="#FCA5A5"/>
+          <rect x="586" y="182" width="18" height="18" fill="#FCA5A5"/>
+          <rect x="608" y="182" width="18" height="18" fill="#FCA5A5"/>
+          <rect x="630" y="182" width="18" height="18" fill="#FCA5A5"/>
+          <rect x="652" y="182" width="18" height="18" fill="#FCA5A5"/>
+          <rect x="674" y="182" width="18" height="18" fill="#FCA5A5"/>
+          <rect x="696" y="182" width="18" height="18" fill="#FCA5A5"/>
+          <rect x="718" y="182" width="18" height="18" fill="#FCA5A5"/>
+          <rect x="740" y="182" width="18" height="18" fill="#FCA5A5"/>
+          <rect x="762" y="182" width="18" height="18" fill="#FCA5A5"/>
+          <rect x="784" y="182" width="18" height="18" fill="#FCA5A5"/>
+          <rect x="806" y="182" width="18" height="18" fill="#FCA5A5"/>
+          <rect x="520" y="292" width="18" height="18" fill="#FCA5A5"/>
+          <rect x="542" y="292" width="18" height="18" fill="#FCA5A5"/>
+          <rect x="564" y="292" width="18" height="18" fill="#FCA5A5"/>
+          <rect x="586" y="292" width="18" height="18" fill="#FCA5A5"/>
+          <rect x="608" y="292" width="18" height="18" fill="#FCA5A5"/>
+          <rect x="630" y="292" width="18" height="18" fill="#FCA5A5"/>
+          <rect x="652" y="292" width="18" height="18" fill="#FCA5A5"/>
+          <rect x="674" y="292" width="18" height="18" fill="#FCA5A5"/>
+          <rect x="696" y="292" width="18" height="18" fill="#FCA5A5"/>
+          <rect x="718" y="292" width="18" height="18" fill="#FCA5A5"/>
+          <rect x="740" y="292" width="18" height="18" fill="#FCA5A5"/>
+          <rect x="762" y="292" width="18" height="18" fill="#FCA5A5"/>
+          <rect x="784" y="292" width="18" height="18" fill="#FCA5A5"/>
+          <rect x="806" y="292" width="18" height="18" fill="#FCA5A5"/>
+        </g>
+        <g fill="none" stroke="#C4C7C5" stroke-width="1.4" stroke-linecap="round">
+          <path d="M490 54 L490 130"/><path d="M490 164 L490 240"/><path d="M490 274 L490 350"/>
+        </g>
+
+        <text class="b3cA" x="46" y="66">PRUNES · CONSTANT EXPRESSION, SUPPORTED FUNCTION</text>
+        <text class="b3cM" x="46" y="88">WHERE event_date = DATE_SUB(</text>
+        <text class="b3cM" x="46" y="104">  CURRENT_DATE('Europe/London'), INTERVAL 1 DAY)</text>
+        <text class="b3cS" x="46" y="126">DATE_SUB is on the docs' list of functions that still prune</text>
+        <text class="b3cA" x="520" y="64">DAYS READ</text>
+        <text class="b3cL" x="520" y="114">Yesterday only; every other day pruned</text>
+
+        <text class="b3cR" x="46" y="176">READS EVERY DAY · UNSUPPORTED FUNCTION</text>
+        <text class="b3cM" x="46" y="198">WHERE FORMAT_DATE('%Y-%m-%d', event_date)</text>
+        <text class="b3cM" x="46" y="214">  = '2026-09-15'</text>
+        <text class="b3cS" x="46" y="236">the column is wrapped, so BigQuery cannot tell which day</text>
+        <text class="b3cR" x="520" y="174">DAYS READ</text>
+        <text class="b3cL" x="520" y="224">All of them; same answer, full bill</text>
+
+        <text class="b3cR" x="46" y="286">READS EVERY DAY · DYNAMIC VALUE</text>
+        <text class="b3cM" x="46" y="308">WHERE event_date = (SELECT MAX(event_date)</text>
+        <text class="b3cM" x="46" y="324">  FROM teaclub_mart.events_flat)</text>
+        <text class="b3cS" x="46" y="346">the date is only known after a query runs</text>
+        <text class="b3cR" x="520" y="284">DAYS READ</text>
+        <text class="b3cL" x="520" y="334">All of them, plus the subquery's read</text>
+
+        <text class="b3cS" x="30" y="384">Rules from the partitioned-table query page. Bench, 18 months: a wrapped filter moves $0.46 to $37.96.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the filter must name the day before any data is read; wrap the column or ask a subquery and every day is read again</figcaption>
+    </figure>
+
+    <details class="card">
+      <summary><span class="mode live">Live</span>The docs' own examples, word for word<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p><strong>Wrapped columns.</strong> "Queries with the following predicates don't prune partitions because they manipulate the partitioning column with unsupported functions":</p>
+        <div class="prompt-box good"><span class="label">Shown, from the BigQuery docs (querying partitioned tables, verbatim)</span>WHERE FORMAT_DATE('%Y-%m-%d %H', ts) = '2025-03-28 20';
+
+WHERE EXTRACT(MONTH FROM ts) = 3 AND EXTRACT(HOUR FROM ts) = 20</div>
+        <p>Arithmetic does the same: <code>WHERE ts + INTERVAL 1 DAY &gt; CURRENT_TIMESTAMP()</code> "doesn't prune partitions because it manipulates the partitioning column with an arithmetic operation." Move the arithmetic to the other side and it prunes.</p>
+        <p><strong>Not every function breaks it.</strong> The same page lists functions that still prune "if their additional arguments are constant": <code>DATE_ADD</code>, <code>DATE_DIFF</code>, <code>DATE_SUB</code>, <code>DATE_TRUNC</code>, <code>EXTRACT</code> with <code>YEAR</code>, the <code>TIMESTAMP_</code> equivalents, and <code>FORMAT_TIMESTAMP</code> with <code>%F</code>, <code>%Y-%m-%d</code> and <code>%Y%m%d</code>. <code>DATE(datehour) = '2025-03-30'</code> is among its pruning examples. "Other functions and complex mathematical operations will require a full table scan." So the rule is not "never touch the column"; it is "only the listed functions, with constant arguments".</p>
+        <p><strong>Dynamic values.</strong> "filter the partitioning column using a constant expression, rather than a dynamic expression." The page's own pair: <code>WHERE t1.ts = CURRENT_TIMESTAMP()</code> prunes; <code>WHERE t1.ts = (SELECT timestamp FROM table3 WHERE key = 2)</code> does not, because it "compares the partitioning column to a dynamic value".</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>AND, OR, and how to check before you trust it<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Other conditions can sit beside the partition filter, but the joining word matters: "If <code>AND</code> is changed to <code>OR</code>, partition pruning won't work, as even if a partition doesn't match the predicate on the partitioning column, it still cannot be pruned." Clustering has a twin rule: <code>CAST(customer_id AS STRING) = "10000"</code> on a clustered column "won't prune blocks because a clustered column ... is used in a function".</p>
+        <p>To check a filter before it runs every 15 minutes, the page points at the dry run: "You can use dry run to verify if partition pruning is supported on your particular query." Builder session 2 shows where the dry run lives; whether it works in the sandbox is not stated either way on the sandbox page, so try it, and if it does not, compare the bytes after a real run.</p>
+      </div>
+    </details>
+
+    <div class="callout example">
+      <span class="ex-pill">Real world</span>
+      <p><strong>The dashboard that wrote its own date filter.</strong> A constructed but familiar scene: a BI tool turns a date picker into <code>FORMAT_DATE('%Y-%m-%d', event_date) = '2028-02-14'</code>. The tile still shows yesterday's revenue, and every refresh reads every day. On the bench at 18 months, that one wrapped filter takes Kettle's month from $0.46 to $37.96 on demand. Pull the SQL the tool really sends from the job history before you trust its filter. The full break is on the <a href="b8-the-cost-and-pruning-bench.html">cost and pruning bench</a>.</p>
+    </div>
+  </section>
+
+  <section class="section" id="demo-1">
+    <div class="section-kicker">
+      <span class="klabel">Build-along</span>
+      <h2>Measure the tile three ways</h2>
+      <span class="tag demo">★ 22 min · everyone builds</span>
+    </div>
+    <p class="lede">You load the flat event file, build <code>events_flat</code> with one statement, and run the revenue tile three times: no date filter, a date filter, and a date plus <code>event_name</code> filter. Then you hold your three bytes-billed figures against the bench's computed figures for the same three steps at 18 months. Expect a surprise: yours will barely move, and that is the lesson.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Three runs of the revenue tile side by side. Run 1, no date filter: 1493 MB billed at 18 months, computed. Run 2, a date filter: 18 MB. Run 3, date filter plus event_name equals purchase: 10 MB, the minimum. Under each, your September table: the 10 MB minimum every time, because the whole table is smaller than the minimum billed per query.">
+        <defs>
+          <filter id="b3dSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="11" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+        </defs>
+        <style>
+          .b3dH { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b3dL { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b3dS { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .b3dA { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #004A77; }
+          .b3dW { font: 700 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #FFFFFF; }
+          .b3dN { font: 800 20px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b3dM { font: 500 11px "JetBrains Mono", ui-monospace, Menlo, monospace; fill: #121317; }
+        </style>
+
+        <text class="b3dH" x="30" y="26">THE SAME TILE, THREE FILTERS: BYTES BILLED PER RUN</text>
+
+        <g filter="url(#b3dSk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="44" width="260" height="246" rx="12" fill="#FFFFFF"/>
+          <rect x="310" y="44" width="260" height="246" rx="12" fill="#FFFFFF"/>
+          <rect x="590" y="44" width="260" height="246" rx="12" fill="#FFFFFF"/>
+          <rect x="30" y="44" width="260" height="36" rx="12" fill="#00639B"/>
+          <rect x="310" y="44" width="260" height="36" rx="12" fill="#00639B"/>
+          <rect x="590" y="44" width="260" height="36" rx="12" fill="#00639B"/>
+          <rect x="46" y="134" width="228" height="62" rx="10" fill="#DFF3FF"/>
+          <rect x="326" y="134" width="228" height="62" rx="10" fill="#DFF3FF"/>
+          <rect x="606" y="134" width="228" height="62" rx="10" fill="#DFF3FF"/>
+          <rect x="46" y="210" width="228" height="62" rx="10" fill="#FEF7E0"/>
+          <rect x="326" y="210" width="228" height="62" rx="10" fill="#FEF7E0"/>
+          <rect x="606" y="210" width="228" height="62" rx="10" fill="#FEF7E0"/>
+        </g>
+
+        <text class="b3dW" x="46" y="67">RUN 1 · NO DATE FILTER</text>
+        <text class="b3dW" x="326" y="67">RUN 2 · DATE FILTER</text>
+        <text class="b3dW" x="606" y="67">RUN 3 · DATE + EVENT_NAME</text>
+
+        <text class="b3dM" x="46" y="104">(no WHERE)</text>
+        <text class="b3dS" x="46" y="122">every day, every block</text>
+        <text class="b3dM" x="326" y="104">WHERE event_date = '2026-09-15'</text>
+        <text class="b3dS" x="326" y="122">one day, every block in it</text>
+        <text class="b3dM" x="606" y="104">... AND event_name = 'purchase'</text>
+        <text class="b3dS" x="606" y="122">one day, purchase blocks only</text>
+
+        <text class="b3dA" x="60" y="154">AT 18 MONTHS (COMPUTED)</text>
+        <text class="b3dN" x="60" y="184">1493 MB</text>
+        <text class="b3dA" x="340" y="154">AT 18 MONTHS (COMPUTED)</text>
+        <text class="b3dN" x="340" y="184">18 MB</text>
+        <text class="b3dA" x="620" y="154">AT 18 MONTHS (COMPUTED)</text>
+        <text class="b3dN" x="620" y="184">10 MB</text>
+
+        <text class="b3dA" x="60" y="230">YOUR SEPTEMBER TABLE</text>
+        <text class="b3dL" x="60" y="256">10 MB minimum</text>
+        <text class="b3dA" x="340" y="230">YOUR SEPTEMBER TABLE</text>
+        <text class="b3dL" x="340" y="256">10 MB minimum</text>
+        <text class="b3dA" x="620" y="230">YOUR SEPTEMBER TABLE</text>
+        <text class="b3dL" x="620" y="256">10 MB minimum</text>
+
+        <text class="b3dS" x="30" y="312">18-month figures: the bench, computed from documented sizes. Your figures depend on your run; they will differ.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - at scale the filters take the tile from 1493 MB to 10 MB; on one small month every run hits the same floor</figcaption>
+    </figure>
+
+    <div class="steps">
+      <div class="step">
+        <p><strong>Load the flat event file.</strong> <code>events_flat.csv</code> is in the same <a href="https://github.com/phoebefu6/learn-bigquery-with-phoebe/tree/main/materials/data">data folder ↗</a> as session 1's files. Its <code>event_date</code> is written <code>20260915</code>, and the CSV loading page says <code>DATE</code> values must be "in the following format: <code>YYYY-MM-DD</code>" unless you set <code>--date_format</code>. Load jobs are free and work in the sandbox.</p>
+        <div class="prompt-box good"><span class="label">Shown, from the BigQuery docs (bq load flags and inline schema shape; the format string YYYYMMDD uses the format elements the loading page links to, check them there)</span>bq load \
+  --source_format=CSV \
+  --skip_leading_rows=1 \
+  --date_format=YYYYMMDD \
+  teaclub_raw.events_flat_csv \
+  ./events_flat.csv \
+  source_table:STRING,event_date:DATE,event_timestamp:INTEGER,event_name:STRING,user_pseudo_id:STRING,user_id:STRING,platform:STRING,app_version:STRING,country:STRING,traffic_source:STRING,analytics_storage:STRING,debug_mode:INTEGER,previous_first_open_count:INTEGER,transaction_id:STRING,currency:STRING,value:FLOAT,item_id:STRING,quantity:INTEGER,firebase_exp_3:STRING,event_bundle_sequence_id:INTEGER</div>
+        <p>The first column holds the source table name; the schema calls it <code>source_table</code>. Console route: <strong>Create table</strong>, <strong>Upload</strong>, <strong>CSV</strong> then enter the schema and fill the <strong>Date Format</strong> field the loading page describes.</p>
+      </div>
+      <div class="step">
+        <p><strong>Build the mart with one statement.</strong> Sandbox status: <code>CREATE TABLE ... PARTITION BY ... CLUSTER BY ... AS SELECT</code> is DDL, not DML, and it is not on the sandbox's unsupported list; the sandbox page names partitions among the things that expire after 60 days. So it works by implication, not by an explicit statement. If you see <code>billingNotEnabled</code>, read the laptop output in step 5 instead. The <code>WHERE</code> keeps the 30 daily tables and leaves out the 30 September intraday copies; <code>value_gbp</code> converts JPY at the constructed 190 yen to the pound.</p>
+        <div class="prompt-box good"><span class="label">★ Build events_flat (BigQuery SQL; your project name; shape from the creating-clustered page)</span>CREATE TABLE
+  `teaclub-sandbox-you.teaclub_mart.events_flat`
+PARTITION BY
+  event_date
+CLUSTER BY
+  event_name
+AS (
+  SELECT
+    event_date, event_timestamp, event_name, user_pseudo_id, user_id,
+    platform, country, currency,
+    CASE WHEN currency = 'JPY' THEN value / 190 ELSE value END AS value_gbp
+  FROM
+    `teaclub-sandbox-you.teaclub_raw.events_flat_csv`
+  WHERE
+    source_table LIKE 'events_2%'
+);</div>
+        <p>Open the new table's details: they should show partitioning on <code>event_date</code> and clustering on <code>event_name</code>. Count it: 9,779 rows, the daily rows before the production mart's dedup and debug filter.</p>
+      </div>
+      <div class="step">
+        <p><strong>Run 1: no date filter.</strong> Revenue by event and platform across the month. Write down the bytes billed from the job's information (builder session 2 shows where; the sandbox page does not say either way whether every panel shows there).</p>
+        <div class="prompt-box good"><span class="label">★ Run 1 (BigQuery SQL)</span>SELECT event_name, platform, SUM(value_gbp) AS revenue_gbp
+FROM `teaclub-sandbox-you.teaclub_mart.events_flat`
+GROUP BY event_name, platform</div>
+      </div>
+      <div class="step">
+        <p><strong>Run 2 and run 3: add the filters one at a time.</strong> Run 2 keeps one day. Run 3 is the real tile: one day, purchases only. Note the bytes billed for each.</p>
+        <div class="prompt-box good"><span class="label">★ Run 2, then run 3 (BigQuery SQL)</span>-- Run 2: the partition filter
+SELECT event_name, platform, SUM(value_gbp) AS revenue_gbp
+FROM `teaclub-sandbox-you.teaclub_mart.events_flat`
+WHERE event_date = '2026-09-15'
+GROUP BY event_name, platform;
+
+-- Run 3: partition filter plus cluster filter, the tile itself
+SELECT platform, SUM(value_gbp) AS revenue_gbp
+FROM `teaclub-sandbox-you.teaclub_mart.events_flat`
+WHERE event_date = '2026-09-15'
+  AND event_name = 'purchase'
+GROUP BY platform;</div>
+      </div>
+      <div class="step">
+        <p><strong>Read all three against the laptop run and the bench.</strong> Your three figures will almost certainly be the same: the minimum. The pricing page bills "a minimum 10 MB data processed per table referenced by the query", and the six files from session 1 total about 7 MB on disk, so every run on your table is below the floor before any pruning. The docs disagree on the unit, and both readings are worth knowing: the pricing page says "10 MB"; the cost best-practices page says the minimum "is 10 MiB, regardless of the actual size of the table". The bench reads it as 2<sup>20</sup> bytes. To see what the filters do, the bench scales September to 18 months.</p>
+        <div class="prompt-box good"><span class="label">★ Computed from documented sizes; partition sizes counted in DuckDB 1.5.3 on the same files (Python 3.11.11, 12 December 2026)</span>delivered daily rows: 9779 in 30 day partitions (smallest 159 rows, largest 452 rows)
+one day (2026-09-15) by event_name, the clustered order:
+  add_to_cart            39
+  begin_checkout         29
+  brew_timer_started     36
+  first_open             31
+  first_visit             5
+  purchase               20
+  reorder_tapped          7
+  session_start         144
+  sign_up                17
+  trial_start             2
+
+revenue tile at 18 months, rung cols  processed   1,564,881,594 B  billed   1493 MB
+revenue tile at 18 months, rung part  processed      18,812,118 B  billed     18 MB
+revenue tile at 18 months, rung clus  processed       3,093,420 B  billed     10 MB</div>
+        <p>Two dialect notes. DuckDB has no partitioned or clustered tables, so the laptop run counts what each partition would hold with <code>GROUP BY event_date</code> and what the clustered order would be with <code>ORDER BY event_name</code>. And the three byte lines are not a DuckDB measurement: they are the bench's arithmetic for the tile's four columns at 18 months, with block pruning modelled as 50,000-row blocks. Rung <code>cols</code> credits no pruning at all; rung <code>clus</code> processes about 3 MB and is billed the 10 MB minimum. Your own numbers will differ.</p>
+      </div>
+    </div>
+
+    <div class="prompt-box bad"><span class="label">✗ The conclusion that sounds measured and is not</span>"We partitioned and clustered events_flat and bytes billed stayed at 10 MB, so the design does nothing."
+(the table is below the 10 MB floor before any pruning; the saving appears when a day is bigger than the floor, which the bench shows at 18 months)</div>
+
+    <div class="callout tip">
+      <p><strong>Measure where the floor is not in the way.</strong> On a table smaller than the minimum, every query costs the same and every design looks equal. Judge partitioning and clustering on the size the table will be, with the bench or a dry run on the real table, and keep tonight's runs as proof that the SQL is right.</p>
+    </div>
+  </section>
+
+  <section class="section" id="exercise">
+    <div class="section-kicker">
+      <span class="klabel">Homework</span>
+      <h2>Before session 4</h2>
+      <span class="tag exercise">30 min</span>
+    </div>
+    <ol>
+      <li><strong>Write the finance partner's answer.</strong> Three lines: the tile at 18 months with no date filter, with a date filter, and with both filters (1493 MB, 18 MB, 10 MB, computed), and one sentence on why your September runs could not show it.</li>
+      <li><strong>Break it on purpose.</strong> Rewrite run 3 with <code>FORMAT_DATE('%Y-%m-%d', event_date) = '2026-09-15'</code>. The answer must not change. Then find the same break on the <a href="b8-the-cost-and-pruning-bench.html">bench</a> and write down what it does to the month.</li>
+      <li><strong>Sort the filters.</strong> For each of these, write "prunes" or "reads every day", with the docs' reason: <code>DATE_TRUNC(event_date, MONTH) = '2026-09-01'</code>, <code>event_date + 1 = '2026-09-16'</code>, <code>event_date = '2026-09-15' OR event_name = 'purchase'</code>.</li>
+      <li><strong>Pick a second clustering column.</strong> Kettle's analysts often filter by <code>platform</code> after <code>event_name</code>. Write the <code>CLUSTER BY</code> line you would use and one sentence on the order, quoting the creation page's best practice.</li>
+    </ol>
+  </section>
+
+  <section class="section" id="quiz">
+    <div class="section-kicker">
+      <span class="klabel">Check yourself</span>
+      <h2>Three questions</h2>
+    </div>
+    <p>Clear all three and builder session 3 gets stamped in your passport.</p>
+
+    <div class="quiz-q" data-answer="2">
+      <p class="qtext">1 · <code>events_flat</code> is <code>PARTITION BY event_date</code>. Which filter lets BigQuery prune partitions?</p>
+      <button class="qopt" type="button">A · <code>WHERE FORMAT_DATE('%Y-%m-%d', event_date) = '2026-09-15'</code></button>
+      <button class="qopt" type="button">B · <code>WHERE event_date = (SELECT MAX(event_date) FROM teaclub_mart.events_flat)</code></button>
+      <button class="qopt" type="button">C · <code>WHERE event_date = DATE_SUB(CURRENT_DATE('Europe/London'), INTERVAL 1 DAY)</code></button>
+      <button class="qopt" type="button">D · <code>WHERE event_date = '2026-09-15' OR event_name = 'purchase'</code></button>
+      <p class="qwhy"><code>DATE_SUB</code> with constant arguments is on the list of functions that still prune. A wraps the column in an unsupported function, B compares it to a dynamic value, and D joins with <code>OR</code>, which the docs say stops pruning.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="0">
+      <p class="qtext">2 · All three of your September runs bill the same 10 MB. What is the right conclusion?</p>
+      <button class="qopt" type="button">A · The table is smaller than the per-query minimum, so the floor hides the pruning; judge the design at the size it will reach</button>
+      <button class="qopt" type="button">B · Partitioning does not work in the sandbox</button>
+      <button class="qopt" type="button">C · The cluster filter cancelled out the partition filter</button>
+      <button class="qopt" type="button">D · BigQuery ignores filters on tables under 64 MB</button>
+      <p class="qwhy">The pricing page bills a minimum of 10 MB per table referenced and per query; the whole September table is below it. At 18 months the bench computes 1493 MB, 18 MB and 10 MB for the same three filters.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="3">
+      <p class="qtext">3 · The table is <code>CLUSTER BY event_name, platform</code>. Which filter gives the best block pruning?</p>
+      <button class="qopt" type="button">A · <code>platform = 'IOS'</code> on its own</button>
+      <button class="qopt" type="button">B · No filter, with <code>LIMIT 10</code></button>
+      <button class="qopt" type="button">C · Adding a fifth clustering column first</button>
+      <button class="qopt" type="button">D · <code>event_name = 'purchase'</code>, the first clustering column</button>
+      <p class="qwhy">Filter in "left-to-right sort order, starting with the first column". The second column alone still works, but pruning "probably won't be as effective". Four clustering columns is the limit.</p>
+    </div>
+
+    <p class="quiz-score"></p>
+  </section>
+
+  <section class="section" id="official">
+    <div class="section-kicker">
+      <span class="klabel">Sources covered</span>
+      <h2>What this session teaches, and where it came from</h2>
+    </div>
+    <div class="covered">
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Partition types, one partitioning column, no in-place conversion, 10,000 partitions, the 10 GB guidance</span><span class="note">Introduction to partitioned tables, cloud.google.com/bigquery/docs/partitioned-tables, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">CREATE TABLE ... AS SELECT with PARTITION BY; partition_expiration_days; require_partition_filter; RANGE_BUCKET</span><span class="note">Create partitioned tables, cloud.google.com/bigquery/docs/creating-partitioned-tables, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Pruned partitions not billed; constant vs dynamic filters; supported functions; FORMAT_DATE, arithmetic and OR break pruning; dry run check; the filter-required error</span><span class="note">Query partitioned tables, cloud.google.com/bigquery/docs/querying-partitioned-tables, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Block pruning billing, no accurate estimate before execution, 64 MB guidance, up to four columns, top-level non-repeated columns</span><span class="note">Introduction to clustered tables, cloud.google.com/bigquery/docs/clustered-tables, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">CLUSTER BY with PARTITION BY in one CTAS; column order best practice</span><span class="note">Create clustered tables, cloud.google.com/bigquery/docs/creating-clustered-tables, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Left-to-right filter order; functions on a clustered column stop block pruning</span><span class="note">Query clustered tables, cloud.google.com/bigquery/docs/querying-clustered-tables, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Clustered estimate is an upper bound; 10 MiB minimum (disagrees with pricing's 10 MB)</span><span class="note">Estimate and control costs, cloud.google.com/bigquery/docs/best-practices-costs, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">10 MB minimum per table and per query; errors not charged</span><span class="note">BigQuery pricing, cloud.google.com/bigquery/pricing, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">bq load flags, --date_format, inline schema, YYYY-MM-DD default for DATE</span><span class="note">Load CSV data from Cloud Storage, cloud.google.com/bigquery/docs/loading-data-cloud-storage-csv, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Partitions expire after 60 days; DML unsupported, DDL not listed</span><span class="note">Try BigQuery using the sandbox, cloud.google.com/bigquery/docs/sandbox, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">The 1493 MB, 18 MB and 10 MB tile figures; 50,000-row block model; $0.46 to $37.96 wrapped-filter break</span><span class="note">Computed by the bench from documented sizes and prices; block size is our model, BigQuery does not publish one</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">Kettle &amp; Co, events_flat and every row and count</span><span class="note">Constructed with a fixed seed (20261212); partition sizes counted in DuckDB 1.5.3 on the same files</span></div>
+    </div>
+    <p class="mono" style="margin-top:14px">Every fact on this page, and its verification tier, is recorded in the course's source map.</p>
+  </section>
+
+  <section class="cheat" id="cheatsheet">
+    <h3>Builder session 3 cheat sheet <span>· pin this</span></h3>
+    <div class="grid-2">
+      <div class="cheat-item"><b>Partition</b><span>One column, set at creation. Pruned partitions are not billed. Up to 10,000 per table.</span></div>
+      <div class="cheat-item"><b>Cluster</b><span>Up to four columns, most-filtered first. Skipped blocks are not billed; the estimate is an upper bound.</span></div>
+      <div class="cheat-item"><b>Prunes</b><span>Constant expressions; the column alone, or inside DATE_SUB, DATE_TRUNC and the other listed functions.</span></div>
+      <div class="cheat-item"><b>Reads every day</b><span>FORMAT_DATE on the column, arithmetic on the column, a subquery value, OR with another column.</span></div>
+      <div class="cheat-item"><b>The floor</b><span>10 MB per table and per query (10 MiB on another page). Small tables hit it whatever you do.</span></div>
+      <div class="cheat-item"><b>The tile at 18 months</b><span>1493 MB no date filter · 18 MB with one · 10 MB with event_name too (computed).</span></div>
+    </div>
+  </section>
+
+  <div class="callout next">
+    <span class="nx-pill">Next session</span>
+    <p>Nested and repeated data. The Firebase export keeps every parameter inside the event row; you unnest it with <code>UNNEST</code>, see why <code>CROSS JOIN UNNEST</code> and <code>LEFT JOIN UNNEST</code> keep different rows, and count the 18,218 <code>event_params</code> elements you loaded in session 1.</p>
+  </div>
+
+  <footer class="pagefoot">
+    <span>Builder session 3 of 8 · learn-bigquery-with-phoebe · by Phoebe Fu &nbsp;·&nbsp; 📚 <a href="https://phoebefu6.github.io/learn-with-phoebe/">Learn with Phoebe ↗</a></span>
+    <span><a href="b2-reading-what-a-query-costs.html">← Previous: Reading what a query costs</a> &nbsp;·&nbsp; <a href="b4-nested-and-repeated-data.html">Next: Nested and repeated data →</a></span>
+  </footer>
+
+</main>
+
+<script src="../assets/app.js?v=1"></script>
+</body>
+</html>

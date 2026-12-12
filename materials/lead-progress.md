@@ -1,0 +1,17 @@
+# Lead progress: learn-bigquery-with-phoebe (one line per finished file)
+- 2026-12-12 scaffold: assets/app.js, style.css, mindmap.js copied from learn-firebase (retheme pending); donor scripts copied as materials/_donor-*
+- 2026-12-12 materials/sources: 64+ official pages (fetch_docs.py, docs' own .md.txt export) + digest-cost.md, digest-govern.md, digest-ml-nested.md (3 digest agents)
+- 2026-12-12 materials/palette_check.py (exit 0) + assets/style.css retheme (GM3 secondary blues #00639B/#004A77, sky band #7FCFFF, Google yellow warm) + app.js identity (PASSPORT_KEY lwp-passport:bigquery, journey arrays set by hand)
+- 2026-12-12 materials/build_firebase_rows.py (sibling rows, identical events_flat.csv) + build_warehouse.py -> data/*.csv/jsonl, warehouse-stats.json, assets/bigquery-bench-data.js
+- 2026-12-12 materials/bench_ref.py + assets/bigquery-bench.js (engine, b8 UI, a2 mini) + run-bench-node.js + compare-canon.py (2,156 values agree; planted 0.1% fault exits 1) + print-canon.py -> canon.md
+- 2026-12-12 materials/official-course-map.md (sections 0-11, canon in section 5) + buildalong/run_buildalong.py + outputs b1-b7 (Python 3.11.11, DuckDB 1.5.3, scikit-learn 1.9.0)
+- 2026-12-12 courses/a1-what-you-are-paying-for.html (hand-authored; gate.sh alone: 0 defects) + materials/agent-brief.md + outlines a2-a6
+- 2026-12-12 courses/a2-where-the-bill-comes-from.html (agent)
+- 2026-12-12 courses/a3-one-warehouse-three-sources.html (agent)
+- 2026-12-12 courses/a4-who-can-see-what.html (agent)
+- 2026-12-12 courses/a5, a6 (agents); courses/b8-the-cost-and-pruning-bench.html (hand-authored); bench renderMini usd_run fix, bench js ?v=3
+- 2026-12-12 courses/b1-sandbox-datasets-and-loading.html (hand-authored); index.html via materials/build-index.py
+- 2026-12-12 outlines b2-b7 written; gate on 8 pages exit 0
+- 2026-12-12 courses b2-b7 (agents); all 14 pages exist
+- 2026-12-12 README.md; gate 0, pre-publish 1 (og-cover only), contrast 0, svg-text-on-fill 0 on 15 pages x 2 widths
+- 2026-12-12 materials/lead-report.md; final gate rerun

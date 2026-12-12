@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- social:start -->
+<meta name="description" content="Builder session 4 of 8. ARRAY and STRUCT in the Firebase export, UNNEST, why CROSS JOIN UNNEST drops events with empty arrays, and Google's public GA4 sample behind a wildcard, with the unnest really run in DuckDB on the same constructed files.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Learn with Phoebe">
+<meta property="og:title" content="Nested and repeated data - learn bigquery with phoebe">
+<meta property="og:description" content="Builder session 4 of 8. One row, many parameters: 18,218 event_params in 9,779 rows, and the join that quietly loses 502 events.">
+<meta property="og:url" content="https://phoebefu6.github.io/learn-bigquery-with-phoebe/courses/b4-nested-and-repeated-data.html">
+<meta property="og:image" content="https://phoebefu6.github.io/learn-bigquery-with-phoebe/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Nested and repeated data - learn bigquery with phoebe">
+<meta name="twitter:description" content="Builder session 4 of 8. ARRAY, STRUCT, UNNEST, CROSS vs LEFT JOIN UNNEST, and the public GA4 sample behind a wildcard.">
+<meta name="twitter:image" content="https://phoebefu6.github.io/learn-bigquery-with-phoebe/assets/og-cover.png">
+<!-- social:end -->
+<title>Builder session 4 · Nested and repeated data - learn bigquery with phoebe</title>
+<link rel="stylesheet" href="../assets/style.css?v=1">
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="wrap">
+    <span class="crumb"><a href="../index.html">learn-bigquery-with-phoebe</a> / Builder session 4 of 8</span>
+    <button class="btn" id="toggle-all" type="button">Expand all</button>
+    <button class="btn primary" id="zoom-toggle" type="button">Projector zoom: off</button>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="eyebrow">Learn BigQuery with Phoebe · Builder track · Session 4 of 8</div>
+    <h1>Nested and <span class="accent">repeated</span> data</h1>
+    <p class="sub">The Firebase export does not hand you one row per parameter. It hands you one row per event, with every parameter folded inside it as a list of key and value pairs. Tonight you read that shape, flatten it with <code>UNNEST</code>, and learn the one join choice that silently drops events. Then you practise on Google's own public GA4 sample, where a wildcard and <code>_TABLE_SUFFIX</code> decide how many daily tables you read. Every unnest is also run in DuckDB on the same constructed files, so you have numbers to match.</p>
+    <div class="chip-row">
+      <span class="chip level">🟡 Intermediate</span>
+      <span class="chip audience">Analysts and analytics engineers</span>
+      <span class="chip audience">Your sandbox from session 1</span>
+      <span class="chip time">45 min</span>
+    </div>
+    <div class="agenda">
+      <span class="a1" style="flex:1">0-3 · Welcome</span>
+      <span class="a2" style="flex:4">3-18 · ARRAY, STRUCT, UNNEST, wildcards</span>
+      <span class="a3" style="flex:5">18-40 · Build-along: purchases by currency</span>
+      <span class="a4" style="flex:1">40-45 · Q&amp;A</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="section" id="intro">
+    <div class="section-kicker">
+      <span class="klabel">Part 0</span>
+      <h2>Where we start</h2>
+    </div>
+    <p class="lede">The marketing lead at Kettle &amp; Co, a constructed tea brand, wants one number: September revenue from the Tea Club app, split by currency, because the UK storefront sells in GBP and the Japan storefront in JPY. The number sits in <code>teaclub_raw.events</code>, the table you loaded in session 1. But the currency is not a column. It is one entry in a list called <code>event_params</code>, and so is the purchase value. Before anyone can sum anything, someone has to open the list. That someone is you, tonight.</p>
+
+    <div class="legend">
+      <span class="pill">🎫 Clear all three quiz questions to stamp your passport</span>
+      <span class="pill">Live = presented in the 45 minutes</span>
+      <span class="pill">Self-study = the full depth, after class</span>
+      <span class="pill">★ Build-along = you unnest and count</span>
+    </div>
+
+    <div class="callout win">
+      <p><strong>★ What you walk out with tonight.</strong> A purchases-by-currency query on the nested export that matches the laptop run (GBP 396 purchase rows worth 6,119.50; JPY 138 worth 407,000; 66 with no currency), a two-line check that shows how many events a <code>CROSS JOIN UNNEST</code> drops, and one query on Google's public GA4 sample that reads only the days you asked for.</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-1">
+    <div class="section-kicker">
+      <span class="klabel">Part 1 · covers ARRAY and STRUCT</span>
+      <h2>One row, many parameters</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">Open any purchase row in <code>teaclub_raw.events</code>. The flat columns are what you expect: <code>event_date</code>, <code>event_name</code>, <code>user_pseudo_id</code>. Then comes <code>event_params</code>: a list, and each item in it is a small record with a <code>key</code> and a <code>value</code>. The value is itself a record with three slots, <code>int_value</code>, <code>string_value</code> and <code>double_value</code>, and only one of them is filled. That is an ARRAY of STRUCT, and it is the shape you will meet in every Firebase or GA4 export.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 380" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="One constructed purchase row from the Tea Club export. Its flat columns are event_date 20260901, event_name purchase and a user_pseudo_id. Its event_params column is a list of four key and value structs: ga_session_id with an int_value, transaction_id with string_value T000005, currency with string_value GBP, and value with double_value 9.5; the other value slots are NULL. Its user_properties column is a list with one struct, tea_club_tier equal to free. A second row is shown with an empty user_properties list, the case for 510 of the 9,779 rows.">
+        <defs>
+          <filter id="b4Sk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="b4Ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#121317" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .b4H { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b4L { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b4S { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .b4A { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #004A77; }
+          .b4M { font: 500 11px "JetBrains Mono", ui-monospace, Menlo, monospace; fill: #121317; }
+          .b4W { font: 700 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #FFFFFF; }
+        </style>
+
+        <text class="b4H" x="30" y="26">ONE PURCHASE EVENT, AS THE EXPORT STORES IT</text>
+
+        <g filter="url(#b4Sk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="40" width="820" height="44" rx="10" fill="#00639B"/>
+          <rect x="30" y="100" width="520" height="240" rx="12" fill="#F1F9FF"/>
+          <rect x="44" y="160" width="492" height="38" rx="8" fill="#FFFFFF"/>
+          <rect x="44" y="204" width="492" height="38" rx="8" fill="#FFFFFF"/>
+          <rect x="44" y="248" width="492" height="38" rx="8" fill="#C2E7FF"/>
+          <rect x="44" y="292" width="492" height="38" rx="8" fill="#C2E7FF"/>
+          <rect x="580" y="100" width="270" height="110" rx="12" fill="#F1F9FF"/>
+          <rect x="594" y="152" width="242" height="38" rx="8" fill="#FFFFFF"/>
+          <rect x="580" y="228" width="270" height="112" rx="12" fill="#FEF7E0"/>
+        </g>
+
+        <text class="b4W" x="46" y="67">ROW · event_date 20260901 · event_name purchase · user_pseudo_id ad12e2b8...</text>
+
+        <text class="b4A" x="44" y="124">EVENT_PARAMS · ARRAY&lt;STRUCT&lt;key, value STRUCT&lt;...&gt;&gt;&gt;</text>
+        <text class="b4S" x="58" y="150">key</text>
+        <text class="b4S" x="220" y="150">int_value</text>
+        <text class="b4S" x="330" y="150">string_value</text>
+        <text class="b4S" x="448" y="150">double_value</text>
+
+        <text class="b4L" x="58" y="184">ga_session_id</text>
+        <text class="b4L" x="220" y="184">1788248383</text>
+        <text class="b4S" x="330" y="184">NULL</text>
+        <text class="b4S" x="448" y="184">NULL</text>
+
+        <text class="b4L" x="58" y="228">transaction_id</text>
+        <text class="b4S" x="220" y="228">NULL</text>
+        <text class="b4L" x="330" y="228">T000005</text>
+        <text class="b4S" x="448" y="228">NULL</text>
+
+        <text class="b4L" x="58" y="272">currency</text>
+        <text class="b4S" x="220" y="272" style="fill:#121317">NULL</text>
+        <text class="b4L" x="330" y="272">GBP</text>
+        <text class="b4S" x="448" y="272" style="fill:#121317">NULL</text>
+
+        <text class="b4L" x="58" y="316">value</text>
+        <text class="b4S" x="220" y="316" style="fill:#121317">NULL</text>
+        <text class="b4S" x="330" y="316" style="fill:#121317">NULL</text>
+        <text class="b4L" x="448" y="316">9.5</text>
+
+        <text class="b4A" x="594" y="124">USER_PROPERTIES · ARRAY</text>
+        <text class="b4S" x="594" y="142">same key and value shape</text>
+        <text class="b4L" x="606" y="176">tea_club_tier</text>
+        <text class="b4L" x="744" y="176">free</text>
+
+        <text class="b4A" x="594" y="252">ANOTHER ROW</text>
+        <text class="b4M" x="594" y="276">user_properties = [ ]</text>
+        <text class="b4S" x="594" y="300">510 of the 9,779 rows carry</text>
+        <text class="b4S" x="594" y="316">an empty list here</text>
+
+        <text class="b4S" x="30" y="362">Constructed row (seed 20261212); field names from the export schema. 9,779 rows hold 18,218 params.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the currency and the value are not columns; they are two items in a list inside the row</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>What the docs call these two shapes<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>The nested and repeated columns page gives both definitions in schema terms. Nested: "To create a column with nested data, set the data type of the column to <code>RECORD</code> in the schema. A <code>RECORD</code> can be accessed as a <code>STRUCT</code> type in GoogleSQL." Repeated is a mode, and the combination is the one the export uses: "A <code>RECORD</code> column can have <code>REPEATED</code> mode, which is represented as an array of <code>STRUCT</code> types."</p>
+        <p>The arrays page adds the plain-language version: an array is "an ordered list consisting of zero or more values of the same data type." Hold on to "zero or more". Zero is allowed, and zero is what Part 2 is about.</p>
+        <p>Why would Google store events this way rather than as a parameters table you join? The nested page puts it as a design choice: it lets you "store related data, such as a book and its authors, in a single BigQuery table instead of in separate tables that you join." And "BigQuery performs best when your data is denormalized." The performance page says nested data lets you "reduce or eliminate expensive table joins and network shuffling", and "With repeated data, shuffling is not necessary." It also adds the honest caveat: "star schemas are typically optimized schemas for analytics, and as a result, performance might not be significantly different if you attempt to denormalize further."</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Counting what is inside<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>The laptop run counts the constructed September export two ways. There are 9,779 rows in <code>events</code>, and 18,218 <code>event_params</code> elements across them: a <code>first_open</code> carries two, a <code>session_start</code> one, a purchase four. And 510 rows have an empty <code>user_properties</code> list. Those two numbers are the ones to remember: one tells you that flattening multiplies rows, the other tells you that flattening can also lose them.</p>
+        <p>The export schema page says the same about Google's real export: "some RECORDS such as items and event_params are repeatable", and "The event_params RECORD is repeated for each key that is associated with an event." It also warns: "The set of parameters stored in the event_params RECORD is unique to each implementation." Kettle's keys are Kettle's. What each export field means is taught in <a href="https://phoebefu6.github.io/learn-firebase-with-phoebe/">Learn Firebase with Phoebe ↗</a>; here we only query it.</p>
+        <p>Two limits from the nested page worth pinning: "A schema cannot contain more than 15 levels of nested <code>RECORD</code> types." And "<code>RECORD</code> type is incompatible with <code>UNION</code>, <code>INTERSECT</code>, <code>EXCEPT DISTINCT</code>, and <code>SELECT DISTINCT</code>." So a <code>SELECT DISTINCT *</code> to remove duplicate events will not run on this table; deduplicate on scalar columns instead.</p>
+      </div>
+    </details>
+
+    <div class="callout example">
+      <span class="ex-pill">Real world</span>
+      <p><strong>The revenue column that was not there.</strong> A constructed but familiar scene: a new analyst opens the export, searches the schema for <code>revenue</code>, finds nothing, and tells the marketing lead the app "does not track purchase value". It does. The value is the <code>double_value</code> of the item whose <code>key</code> is <code>value</code>, one level down. Ten minutes with the schema tab and a single <code>UNNEST</code> would have found it.</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-2">
+    <div class="section-kicker">
+      <span class="klabel">Part 2 · covers UNNEST and CROSS vs LEFT JOIN UNNEST</span>
+      <h2>Unnesting can drop rows</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">The arrays page says it in one line: "<code>UNNEST</code> takes an <code>ARRAY</code> and returns a table with a single row for each element in the <code>ARRAY</code>." Join that table back to its row and one event becomes as many rows as it has elements. Which raises the question nobody asks until a count is wrong: what happens to a row whose list has no elements at all?</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 410" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Three events on the left: A with one user property, B with two, C with an empty user_properties list. Arrows lead to two result tables. CROSS JOIN UNNEST gives rows for A, B and B, and no row at all for C; on the constructed export it keeps 9,094 distinct events. LEFT JOIN UNNEST gives the same rows plus one row for C with the user property NULL; it keeps 9,596 distinct events.">
+        <defs>
+          <filter id="b4bSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="5" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="b4bAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#121317" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .b4bH { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b4bL { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b4bS { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .b4bA { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #004A77; }
+          .b4bR { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #991B1B; }
+          .b4bN { font: 800 13px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b4bM { font: 500 11px "JetBrains Mono", ui-monospace, Menlo, monospace; fill: #121317; }
+        </style>
+
+        <text class="b4bH" x="30" y="26">THE SAME THREE EVENTS, TWO WAYS TO UNNEST</text>
+
+        <g filter="url(#b4bSk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="44" width="260" height="200" rx="12" fill="#F1F9FF"/>
+          <rect x="44" y="80" width="232" height="44" rx="8" fill="#FFFFFF"/>
+          <rect x="44" y="132" width="232" height="44" rx="8" fill="#FFFFFF"/>
+          <rect x="44" y="184" width="232" height="44" rx="8" fill="#FEF7E0"/>
+          <rect x="360" y="44" width="490" height="150" rx="12" fill="#FFFFFF"/>
+          <rect x="360" y="214" width="490" height="160" rx="12" fill="#DFF3FF"/>
+          <rect x="640" y="84" width="190" height="56" rx="10" fill="#FFFFFF"/>
+          <rect x="640" y="256" width="190" height="56" rx="10" fill="#C2E7FF"/>
+          <path d="M290 120 L354 110" marker-end="url(#b4bAr)"/>
+          <path d="M290 200 L354 290" marker-end="url(#b4bAr)"/>
+        </g>
+        <g fill="none" stroke="#991B1B" stroke-width="2.4" stroke-linecap="round">
+          <path d="M376 162 L612 162" stroke-dasharray="6 6"/>
+        </g>
+
+        <text class="b4bA" x="44" y="66">EVENTS (3 OF 9,779)</text>
+        <text class="b4bL" x="56" y="98">event A</text>
+        <text class="b4bS" x="56" y="115">user_properties: 1 element</text>
+        <text class="b4bL" x="56" y="150">event B</text>
+        <text class="b4bS" x="56" y="167">user_properties: 2 elements</text>
+        <text class="b4bL" x="56" y="202">event C</text>
+        <text class="b4bS" x="56" y="219">user_properties: [ ] empty</text>
+
+        <text class="b4bA" x="376" y="66">CROSS JOIN UNNEST(user_properties) AS up</text>
+        <text class="b4bM" x="376" y="92">A | tea_club_tier</text>
+        <text class="b4bM" x="376" y="112">B | firebase_exp_3</text>
+        <text class="b4bM" x="376" y="132">B | tea_club_tier</text>
+        <text class="b4bR" x="376" y="182">C: no row; nothing to pair it with</text>
+        <text class="b4bN" x="654" y="108">9,094</text>
+        <text class="b4bS" x="654" y="126">distinct events kept</text>
+
+        <text class="b4bA" x="376" y="236">LEFT JOIN UNNEST(user_properties) AS up</text>
+        <text class="b4bM" x="376" y="262">A | tea_club_tier</text>
+        <text class="b4bM" x="376" y="282">B | firebase_exp_3</text>
+        <text class="b4bM" x="376" y="302">B | tea_club_tier</text>
+        <text class="b4bM" x="376" y="322">C | NULL</text>
+        <text class="b4bS" x="376" y="352">the event stays, its property is NULL</text>
+        <text class="b4bN" x="654" y="280" style="fill:#121317">9,596</text>
+        <text class="b4bS" x="654" y="298" style="fill:#121317">distinct events kept</text>
+
+        <text class="b4bS" x="30" y="396">Run locally in DuckDB on the constructed export; events counted by event_bundle_sequence_id.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - a cross join pairs each row with its elements, so a row with no elements has nothing to pair with and disappears</figcaption>
+    </figure>
+
+    <details class="card">
+      <summary><span class="mode live">Live</span>The rule, in the docs' words<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>The nested page shows the everyday form: to read every element, "use the <code>UNNEST</code> operator with a <code>CROSS JOIN</code>", as in <code>FROM mydataset.mytable CROSS JOIN UNNEST(addresses) AS a</code>. The arrays page explains that this is the same join as an inner one: "for correlated joins the <code>UNNEST</code> operator is optional and the <code>INNER JOIN</code> can be expressed as a <code>CROSS JOIN</code> or a comma cross join." Then comes the line that matters:</p>
+        <p>"Flattening arrays with <code>INNER JOIN</code> excludes rows that have empty or <code>NULL</code> arrays. If you want to include these rows, use <code>LEFT JOIN</code>." The page's own example proves it: two runners, one with an empty list of laps and one with a <code>NULL</code> list, come back with a <code>NULL</code> finish time under <code>LEFT JOIN</code>, instead of vanishing.</p>
+        <p>On Kettle's constructed export the difference is not theoretical. Counted by <code>event_bundle_sequence_id</code>, <code>CROSS JOIN UNNEST(user_properties)</code> keeps 9,094 distinct events and <code>LEFT JOIN UNNEST(user_properties)</code> keeps 9,596. The 502 events in between are the ones with nothing in the list.</p>
+        <div class="prompt-box good"><span class="label">★ BigQuery SQL (sandbox works): both counts, side by side</span>SELECT COUNT(DISTINCT e.event_bundle_sequence_id) AS kept
+FROM `teaclub-sandbox-you.teaclub_raw.events` AS e
+CROSS JOIN UNNEST(e.user_properties) AS up;
+
+SELECT COUNT(DISTINCT e.event_bundle_sequence_id) AS kept
+FROM `teaclub-sandbox-you.teaclub_raw.events` AS e
+LEFT JOIN UNNEST(e.user_properties) AS up;</div>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>One parameter, no join at all<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Often you do not want one row per parameter. You want one row per event with a single parameter beside it, the way a flat table would have it. A scalar subquery does that: it unnests the list inside the row, picks the one element with the key you want, and returns its value. The arrays page uses the same pattern, <code>(SELECT x * 2 FROM UNNEST(some_numbers) AS x WHERE x &lt; 5)</code>, inside its examples.</p>
+        <div class="prompt-box good"><span class="label">★ BigQuery SQL (sandbox works): currency as a column, one row per event</span>SELECT
+  event_bundle_sequence_id,
+  (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'currency') AS currency
+FROM `teaclub-sandbox-you.teaclub_raw.events`
+WHERE event_name = 'purchase';</div>
+        <p>Because no join happens, no row is dropped: an event without a <code>currency</code> key gets <code>NULL</code> and stays. That is exactly what the build-along relies on. The flip side: if a key ever appeared twice in one event's list, the subquery would return more than one value and the query would fail, which is a check worth having.</p>
+      </div>
+    </details>
+
+    <div class="callout example">
+      <span class="ex-pill">Real world</span>
+      <p><strong>Users who were never counted.</strong> A constructed but familiar scene: the data team of three analysts builds a "users by Tea Club tier" table with <code>CROSS JOIN UNNEST(user_properties)</code>. The finance partner compares it with the plain event count and finds the totals disagree. Nobody deleted anything; every event with an empty property list simply had nothing to join to. One word, <code>LEFT</code>, puts them back as a visible <code>NULL</code> tier.</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-3">
+    <div class="section-kicker">
+      <span class="klabel">Part 3 · covers the public GA4 sample and wildcard tables</span>
+      <h2>Practise on Google's own export</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">Kettle's file is small and constructed. Google publishes a real-shaped one: "a sample of obfuscated BigQuery event export data for three months from 2020-11-01 to 2021-01-31", from the Google Merchandise Store, at <code>bigquery-public-data.ga4_obfuscated_sample_ecommerce</code>. Like any GA4 export it is date-sharded: one <code>events_YYYYMMDD</code> table a day. To query many days at once you use a wildcard table, and the wildcard is where the cost decision hides.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 350" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The public dataset bigquery-public-data.ga4_obfuscated_sample_ecommerce drawn as three month blocks of daily tables, November 2020, December 2020 and January 2021. A query on events_* with the constant filter _TABLE_SUFFIX BETWEEN 20201201 AND 20201231 points only at the December block, which is shaded. A red panel says a filter on _TABLE_SUFFIX built from a non-constant expression does not limit the tables scanned, so every block is read.">
+        <defs>
+          <filter id="b4cSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="9" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="b4cAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#121317" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .b4cH { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b4cL { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b4cS { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .b4cA { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #004A77; }
+          .b4cR { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #991B1B; }
+          .b4cM { font: 500 11px "JetBrains Mono", ui-monospace, Menlo, monospace; fill: #121317; }
+        </style>
+
+        <text class="b4cH" x="30" y="26">ONE WILDCARD, MANY DAILY TABLES, ONLY SOME READ</text>
+
+        <g filter="url(#b4cSk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="44" width="820" height="128" rx="12" fill="#F1F9FF"/>
+          <rect x="44" y="78" width="250" height="56" rx="8" fill="#FFFFFF"/>
+          <rect x="314" y="78" width="250" height="56" rx="8" fill="#C2E7FF"/>
+          <rect x="584" y="78" width="252" height="56" rx="8" fill="#FFFFFF"/>
+          <rect x="30" y="190" width="500" height="120" rx="12" fill="#FFFFFF"/>
+          <rect x="560" y="190" width="290" height="120" rx="12" fill="#FEF2F2" stroke="#991B1B"/>
+          <path d="M440 190 L440 142" marker-end="url(#b4cAr)"/>
+        </g>
+
+        <text class="b4cA" x="44" y="66">bigquery-public-data.ga4_obfuscated_sample_ecommerce</text>
+        <text class="b4cL" x="58" y="102">events_20201101 .. 1130</text>
+        <text class="b4cS" x="58" y="120">November: one table a day</text>
+        <text class="b4cL" x="328" y="102">events_20201201 .. 1231</text>
+        <text class="b4cS" x="328" y="120" style="fill:#121317">December: the only tables read</text>
+        <text class="b4cL" x="598" y="102">events_20210101 .. 0131</text>
+        <text class="b4cS" x="598" y="120">January: one table a day</text>
+        <text class="b4cS" x="44" y="152">events_* matches every table starting events_;</text>
+        <text class="b4cS" x="44" y="166">_TABLE_SUFFIX holds the rest of the name.</text>
+
+        <text class="b4cA" x="44" y="212">CONSTANT FILTER: DECEMBER ONLY</text>
+        <text class="b4cM" x="44" y="236">SELECT event_name, COUNT(*) AS n</text>
+        <text class="b4cM" x="44" y="254">FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*`</text>
+        <text class="b4cM" x="44" y="272">WHERE _TABLE_SUFFIX BETWEEN '20201201' AND '20201231'</text>
+        <text class="b4cM" x="44" y="290">GROUP BY event_name</text>
+
+        <text class="b4cR" x="574" y="212">NOT CONSTANT: EVERY TABLE READ</text>
+        <text class="b4cS" x="574" y="236">A _TABLE_SUFFIX filter built from a</text>
+        <text class="b4cS" x="574" y="252">subquery or another non-constant</text>
+        <text class="b4cS" x="574" y="268">expression does not limit the</text>
+        <text class="b4cS" x="574" y="284">tables scanned.</text>
+
+        <text class="b4cS" x="30" y="334">Date range from Google's sample dataset page, read 12 December 2026; that page does not state the location.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the wildcard names every day; a constant filter on _TABLE_SUFFIX decides which days you actually read</figcaption>
+    </figure>
+
+    <details class="card">
+      <summary><span class="mode live">Live</span>Wildcard rules that cost money<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>The wildcard page's rules, in the order they bite. Syntax: the table name goes in backticks, and "The wildcard character can appear only as the final character of a wildcard table name." The pseudocolumn: "This column contains the values matched by the wildcard character, so that queries can filter which tables are accessed." The saving: "Using <code>_TABLE_SUFFIX</code> can greatly reduce the number of bytes scanned, which helps reduce the cost of running your queries." And the trap, the next sentence: "filters on <code>_TABLE_SUFFIX</code> that include conditions without constant expressions don't limit the number of tables scanned in a wildcard table."</p>
+        <p>Two more lines from the same page. On caching: "Cached results are not supported for queries against multiple tables using a wildcard even if the <strong>Use Cached Results</strong> option is checked", so a rerun is billed again. On schema: "BigQuery uses the schema for the most recently created table that matches the wildcard as the schema for the wildcard table."</p>
+        <p>The sample's own page says "You can use the BigQuery Sandbox mode for free with certain limitations", and notes that before you run, "For valid queries, a check mark will appear along with the amount of data that the query will process." Read that number before every run. It is your sandbox's 1 TiB a month being spent. The page does not state which location the sample lives in, so query it on its own; do not join it to your EU datasets.</p>
+        <div class="prompt-box good"><span class="label">★ BigQuery SQL (sandbox works): the page's first query, then December only</span>SELECT
+  COUNT(*) AS event_count,
+  COUNT(DISTINCT user_pseudo_id) AS user_count,
+  COUNT(DISTINCT event_date) AS day_count
+FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*`;
+
+SELECT event_name, COUNT(*) AS n
+FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*`
+WHERE _TABLE_SUFFIX BETWEEN '20201201' AND '20201231'
+GROUP BY event_name
+ORDER BY n DESC;</div>
+        <p>Run both and compare the estimates the console shows. No output is printed here, because none was run for this page; your numbers come from your own console. The page also warns that "Certain fields will contain placeholder values including &lt;Other&gt; , NULL , and '' .", so expect odd values.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>What SELECT * costs on nested data<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>On-demand billing reads columns, and "the total data per column is calculated based on the types of data in the column." The data types page sizes a STRUCT as "0 logical bytes + the size of the contained fields" and an ARRAY as "The sum of the size of its elements". So a nested column costs everything inside it: every key, every value slot, in every element of every row.</p>
+        <p>The bench in builder session 8 puts numbers on that, computed from documented sizes on Kettle's constructed tables grown to 18 months (2,000 times September). The daily nested event flatten reads <strong>12.20 GiB</strong> a run as <code>SELECT *</code> on the raw export, and <strong>60 MB</strong> once it names its parameters and filters on the partition. Switch on the <code>SELECT *</code> on nested events break alone and that job goes from <strong>60 MB to 151 MB</strong> a run. Computed, not measured: your numbers will differ.</p>
+        <p>Two things the documentation read does not say: whether selecting one STRUCT field (say <code>device.category</code>) bills only that field, and whether <code>UNNEST</code> of a repeated column bills the whole array column. If you need either answer, check the estimate in your own console rather than assuming.</p>
+        <p>Daily tables also change after the day ends, and two Google pages disagree on for how long. The export schema page: Analytics "will update the daily tables ( events_YYYYMMDD ) with events for those dates for up to three days after the dates of the events." The BigQuery Export page: Analytics will "update daily tables for up to 2 calendar days, plus today beyond the date of the table". Whichever is right for your property, re-query the most recent days before you trust them.</p>
+      </div>
+    </details>
+
+    <div class="callout example">
+      <span class="ex-pill">Real world</span>
+      <p><strong>The "last seven days" filter that read three months.</strong> A constructed but familiar scene: an analyst writes <code>_TABLE_SUFFIX &gt;= (SELECT MAX(...) ...)</code> to get the latest week automatically. It returns the right rows. The estimate shows the whole sample being read, because the filter is not a constant. Rewriting the dates as literal strings, and checking the estimate again, brings the read back to seven tables.</p>
+    </div>
+  </section>
+
+  <section class="section" id="demo-1">
+    <div class="section-kicker">
+      <span class="klabel">Build-along</span>
+      <h2>Purchases by currency from the nested export</h2>
+      <span class="tag demo">★ 22 min · everyone builds</span>
+    </div>
+    <p class="lede">The marketing lead's question, answered from the nested table you loaded in session 1. You run the BigQuery SQL in your sandbox; the same logic ran in DuckDB on the same constructed file, and its printed output is below, so you know the answer before you get it. Plain queries, <code>UNNEST</code> and scalar subqueries all work in the sandbox; nothing tonight needs billing.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Three stages. Purchase rows: 600 in the raw export, 396 plus 138 plus 66, duplicates and debug rows still in; the mart keeps 476. Two scalar subqueries per row read currency from string_value and value from double_value, so one row stays one row. Group by currency: GBP 396 rows worth 6,119.50, JPY 138 rows worth 407,000, no currency 66 rows with NULL value. Never add GBP to JPY. Underneath, the check: LEFT JOIN UNNEST keeps 9,596 distinct events, CROSS JOIN UNNEST 9,094.">
+        <defs>
+          <filter id="b4dSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="11" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="b4dAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#121317" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .b4dH { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b4dL { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b4dS { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .b4dA { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #004A77; }
+          .b4dN { font: 800 13px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b4dM { font: 500 11px "JetBrains Mono", ui-monospace, Menlo, monospace; fill: #121317; }
+        </style>
+
+        <text class="b4dH" x="30" y="26">FROM NESTED ROWS TO ONE ANSWER PER CURRENCY</text>
+
+        <g filter="url(#b4dSk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="44" width="220" height="206" rx="12" fill="#FFFFFF"/>
+          <rect x="290" y="44" width="250" height="206" rx="12" fill="#FBBC04"/>
+          <rect x="580" y="44" width="270" height="206" rx="12" fill="#DFF3FF"/>
+          <rect x="30" y="266" width="820" height="40" rx="10" fill="#F1F9FF"/>
+          <path d="M250 147 L284 147" marker-end="url(#b4dAr)"/>
+          <path d="M540 147 L574 147" marker-end="url(#b4dAr)"/>
+        </g>
+
+        <text class="b4dA" x="44" y="68">PURCHASE ROWS</text>
+        <text class="b4dM" x="44" y="94">event_name = 'purchase'</text>
+        <text class="b4dL" x="44" y="122">600 in the raw export</text>
+        <text class="b4dS" x="44" y="140">(396 + 138 + 66)</text>
+        <text class="b4dS" x="44" y="168">duplicates and debug rows</text>
+        <text class="b4dS" x="44" y="184">are still in; the cleaned</text>
+        <text class="b4dS" x="44" y="200">mart keeps 476 purchases</text>
+
+        <text class="b4dL" x="304" y="68" style="fill:#121317">Two scalar subqueries a row</text>
+        <text class="b4dM" x="304" y="94">(SELECT value.string_value</text>
+        <text class="b4dM" x="304" y="110"> FROM UNNEST(event_params)</text>
+        <text class="b4dM" x="304" y="126"> WHERE key = 'currency')</text>
+        <text class="b4dS" x="304" y="154" style="fill:#121317">and the same for double_value</text>
+        <text class="b4dS" x="304" y="170" style="fill:#121317">where key = 'value'</text>
+        <text class="b4dL" x="304" y="204" style="fill:#121317">One row stays one row:</text>
+        <text class="b4dS" x="304" y="222" style="fill:#121317">no join, nothing dropped</text>
+
+        <text class="b4dA" x="596" y="68">GROUP BY CURRENCY</text>
+        <text class="b4dL" x="596" y="100">GBP</text>
+        <text class="b4dN" x="660" y="100">396</text>
+        <text class="b4dS" x="716" y="100">value 6,119.50</text>
+        <text class="b4dL" x="596" y="130">JPY</text>
+        <text class="b4dN" x="660" y="130">138</text>
+        <text class="b4dS" x="716" y="130">value 407,000</text>
+        <text class="b4dL" x="596" y="160">none</text>
+        <text class="b4dN" x="660" y="160">66</text>
+        <text class="b4dS" x="716" y="160">value NULL</text>
+        <text class="b4dS" x="596" y="196">Never add GBP to JPY. The mart</text>
+        <text class="b4dS" x="596" y="212">converts at 190 JPY to 1 GBP</text>
+        <text class="b4dS" x="596" y="228">(constructed rate).</text>
+
+        <text class="b4dL" x="44" y="291">Check: LEFT JOIN UNNEST keeps 9,596 distinct events; CROSS JOIN UNNEST keeps 9,094.</text>
+
+        <text class="b4dS" x="30" y="328">Run locally in DuckDB on the same constructed file, 12 December 2026; your BigQuery rows must match.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - read each parameter where it lives, keep one row per event, and only then group</figcaption>
+    </figure>
+
+    <div class="steps">
+      <div class="step">
+        <p><strong>Count what is inside before you flatten.</strong> Two numbers to match from Part 1: 18,218 parameter elements, and 510 rows with an empty <code>user_properties</code> list. <code>ARRAY_LENGTH</code> "returns the number of elements in the array", says the arrays page.</p>
+        <div class="prompt-box good"><span class="label">★ BigQuery SQL (sandbox works): expect 18,218, then 510</span>SELECT COUNT(*) AS params
+FROM `teaclub-sandbox-you.teaclub_raw.events` AS e
+CROSS JOIN UNNEST(e.event_params) AS p;
+
+SELECT COUNT(*) AS empty_user_properties
+FROM `teaclub-sandbox-you.teaclub_raw.events`
+WHERE ARRAY_LENGTH(user_properties) = 0;</div>
+      </div>
+      <div class="step">
+        <p><strong>Flatten <code>event_params</code> for purchase rows, and look.</strong> Each purchase becomes four rows, one per key. You can see currency and value now, but on different rows, so summing <code>double_value</code> here would be wrong the moment another key carried a number.</p>
+        <div class="prompt-box good"><span class="label">★ BigQuery SQL (sandbox works): one row per parameter</span>SELECT
+  e.event_bundle_sequence_id,
+  p.key,
+  p.value.string_value,
+  p.value.double_value
+FROM `teaclub-sandbox-you.teaclub_raw.events` AS e
+CROSS JOIN UNNEST(e.event_params) AS p
+WHERE e.event_name = 'purchase'
+ORDER BY e.event_bundle_sequence_id;</div>
+      </div>
+      <div class="step">
+        <p><strong>Pivot currency and value back onto the event, then group.</strong> Two scalar subqueries read the two keys into columns; the outer query still has one row per purchase event, so <code>COUNT(*)</code> counts purchases, not parameters.</p>
+        <div class="prompt-box good"><span class="label">★ BigQuery SQL (sandbox works): purchases by currency</span>SELECT
+  (SELECT p.value.string_value FROM UNNEST(event_params) AS p WHERE p.key = 'currency') AS currency,
+  COUNT(*) AS purchases,
+  ROUND(SUM((SELECT p.value.double_value FROM UNNEST(event_params) AS p WHERE p.key = 'value')), 2) AS value
+FROM `teaclub-sandbox-you.teaclub_raw.events`
+WHERE event_name = 'purchase'
+GROUP BY currency
+ORDER BY purchases DESC;</div>
+      </div>
+      <div class="step">
+        <p><strong>Match the laptop run.</strong> The same query ran in DuckDB. One dialect difference: DuckDB aliases the unnested element as a table with a column, <code>UNNEST(event_params) AS t(p)</code>; BigQuery names the element directly, <code>UNNEST(event_params) AS p</code>. DuckDB also calls the type a list, not an ARRAY, and its Python printout shows a missing value as <code>None</code> where BigQuery shows <code>NULL</code>.</p>
+        <div class="prompt-box good"><span class="label">★ Run locally in DuckDB 1.5.3 on the same files (Python 3.11.11, 12 December 2026); trimmed to this query and its output</span>SELECT (SELECT p.value.string_value FROM UNNEST(event_params) AS t(p) WHERE p.key = 'currency') AS currency,
+       COUNT(*) AS purchases,
+       ROUND(SUM((SELECT p.value.double_value FROM UNNEST(event_params) AS t(p) WHERE p.key = 'value')), 2) AS value
+FROM events WHERE event_name = 'purchase' GROUP BY 1 ORDER BY 1 NULLS LAST
+
+purchase revenue by currency, value read from event_params (scalar subquery per row):
+  GBP     396 purchases  value 6119.5
+  JPY     138 purchases  value 407000.0
+  None     66 purchases  value None</div>
+        <p>66 purchase rows carry no <code>currency</code> key and no value. Do not quietly drop them: write them on your sheet as "no currency" and ask the mobile developer why. Also note these are raw export rows, duplicates and debug rows included; the cleaned mart table in later sessions keeps 476 purchases.</p>
+      </div>
+      <div class="step">
+        <p><strong>Run the LEFT vs CROSS check.</strong> Use the two count queries from Part 2. Expect 9,094 for <code>CROSS JOIN UNNEST(user_properties)</code> and 9,596 for <code>LEFT JOIN UNNEST(user_properties)</code>. In the DuckDB stand-in, the left join was written as a join to a subquery on <code>event_bundle_sequence_id</code>, because DuckDB spells the lateral left join differently; the counts are what matter.</p>
+        <div class="prompt-box good"><span class="label">★ Run locally in DuckDB 1.5.3 on the same files (Python 3.11.11, 12 December 2026); trimmed to the counts</span>rows in events: 9779
+event_params elements (CROSS JOIN UNNEST rows): 18218
+rows with an empty user_properties array: 510
+events kept by CROSS JOIN UNNEST(user_properties): 9094
+events kept by LEFT JOIN UNNEST(user_properties) ON TRUE: 9596</div>
+      </div>
+    </div>
+
+    <div class="prompt-box bad"><span class="label">✗ The user count that loses people</span>SELECT COUNT(DISTINCT e.user_pseudo_id) AS users
+FROM `teaclub-sandbox-you.teaclub_raw.events` AS e
+CROSS JOIN UNNEST(e.user_properties) AS up;
+(every user whose events all have an empty user_properties list is missing; you only needed the
+property list if you were filtering on it, and even then LEFT JOIN keeps the rest visible)</div>
+
+    <div class="callout tip">
+      <p><strong>Count before and after every unnest.</strong> Write the distinct event count of the table, then the distinct event count after your join. If the second is smaller and you did not filter, an empty array ate the difference. Choose <code>LEFT JOIN</code> unless you mean to drop those rows.</p>
+    </div>
+  </section>
+
+  <section class="section" id="exercise">
+    <div class="section-kicker">
+      <span class="klabel">Homework</span>
+      <h2>Before session 5</h2>
+      <span class="tag exercise">30 min</span>
+    </div>
+    <ol>
+      <li><strong>Finish the currency sheet.</strong> Three rows: currency, purchase rows, value, and whether your BigQuery result matched the DuckDB run.</li>
+      <li><strong>List Kettle's parameter keys.</strong> Flatten <code>event_params</code> and group by <code>key</code> and <code>event_name</code>. Which keys appear on purchase rows only?</li>
+      <li><strong>Read one day of the public sample.</strong> Pick one date between 2020-11-01 and 2021-01-31, filter <code>_TABLE_SUFFIX</code> to it as a constant, and write down the console's estimate before you run. Then try a non-constant filter and compare the estimates.</li>
+      <li><strong>Find one empty-array trap of your own.</strong> In the public sample, does <code>items</code> stay empty on events that are not ecommerce? Count distinct events with <code>CROSS JOIN UNNEST(items)</code> and with <code>LEFT JOIN UNNEST(items)</code> for one day.</li>
+    </ol>
+  </section>
+
+  <section class="section" id="quiz">
+    <div class="section-kicker">
+      <span class="klabel">Check yourself</span>
+      <h2>Three questions</h2>
+    </div>
+    <p>Clear all three and builder session 4 gets stamped in your passport.</p>
+
+    <div class="quiz-q" data-answer="2">
+      <p class="qtext">1 · You count users with <code>CROSS JOIN UNNEST(user_properties)</code> and get fewer than a plain count. Why?</p>
+      <button class="qopt" type="button">A · <code>UNNEST</code> deduplicates users automatically</button>
+      <button class="qopt" type="button">B · The sandbox caps unnested rows</button>
+      <button class="qopt" type="button">C · Rows with an empty or NULL array have no element to join to, so they are excluded</button>
+      <button class="qopt" type="button">D · <code>user_properties</code> is only filled on purchase events</button>
+      <p class="qwhy">"Flattening arrays with <code>INNER JOIN</code> excludes rows that have empty or <code>NULL</code> arrays. If you want to include these rows, use <code>LEFT JOIN</code>." A correlated <code>CROSS JOIN</code> is the same inner join. On Kettle's export: 9,094 events kept versus 9,596.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="3">
+      <p class="qtext">2 · Which filter limits the tables a wildcard query on <code>events_*</code> scans?</p>
+      <button class="qopt" type="button">A · <code>WHERE _TABLE_SUFFIX &gt;= (SELECT MAX(...) ...)</code></button>
+      <button class="qopt" type="button">B · <code>LIMIT 100</code></button>
+      <button class="qopt" type="button">C · Any filter on <code>event_date</code> inside the rows</button>
+      <button class="qopt" type="button">D · <code>WHERE _TABLE_SUFFIX BETWEEN '20201201' AND '20201231'</code></button>
+      <p class="qwhy">A constant filter on <code>_TABLE_SUFFIX</code> picks the tables. The wildcard page warns that "filters on <code>_TABLE_SUFFIX</code> that include conditions without constant expressions don't limit the number of tables scanned in a wildcard table."</p>
+    </div>
+
+    <div class="quiz-q" data-answer="1">
+      <p class="qtext">3 · You need the currency next to each purchase event, one row per event. What is the cleanest way?</p>
+      <button class="qopt" type="button">A · <code>SELECT DISTINCT *</code> after a cross join</button>
+      <button class="qopt" type="button">B · A scalar subquery: <code>(SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'currency')</code></button>
+      <button class="qopt" type="button">C · <code>event_params.currency</code> with the dot operator</button>
+      <button class="qopt" type="button">D · A separate parameters table joined on <code>key</code></button>
+      <p class="qwhy">The subquery unnests inside the row and returns one value, so the event stays one row and an event without the key gets <code>NULL</code> instead of vanishing. <code>currency</code> is a key's value, not a field, and <code>SELECT DISTINCT</code> is incompatible with <code>RECORD</code> columns.</p>
+    </div>
+
+    <p class="quiz-score"></p>
+  </section>
+
+  <section class="section" id="official">
+    <div class="section-kicker">
+      <span class="klabel">Sources covered</span>
+      <h2>What this session teaches, and where it came from</h2>
+    </div>
+    <div class="covered">
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">RECORD as STRUCT, REPEATED as ARRAY, CROSS JOIN UNNEST, why nest, nesting limits</span><span class="note">Specify nested and repeated columns in table schemas, cloud.google.com/bigquery/docs/nested-repeated, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Array definition, UNNEST, INNER vs LEFT JOIN and empty arrays, ARRAY_LENGTH, subqueries over UNNEST</span><span class="note">Work with arrays, cloud.google.com/bigquery/docs/arrays, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Denormalization, joins and shuffling; the star schema caveat</span><span class="note">Use nested and repeated fields, cloud.google.com/bigquery/docs/best-practices-performance-nested, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">event_params and user_properties as repeated records; late updates to daily tables</span><span class="note">BigQuery Export schema, support.google.com/analytics/answer/7029846, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Late updates, the other wording</span><span class="note">BigQuery Export, support.google.com/analytics/answer/9358801, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Public GA4 sample: path, date range, placeholders, sandbox use, the first query</span><span class="note">BigQuery sample dataset for Google Analytics ecommerce web implementation, developers.google.com/analytics/bigquery/web-ecommerce-demo-dataset, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Wildcard syntax, _TABLE_SUFFIX, constant-filter rule, no cache, schema choice</span><span class="note">Query multiple tables using a wildcard table, cloud.google.com/bigquery/docs/querying-wildcard-tables, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">STRUCT and ARRAY logical sizes; billing by columns selected</span><span class="note">Data types, cloud.google.com/bigquery/docs/reference/standard-sql/data-types; BigQuery pricing, cloud.google.com/bigquery/pricing; both read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">Whether one STRUCT field or one UNNEST bills only part of a nested column</span><span class="note">The documentation read does not say; check your own console's estimate</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">The flatten job at 18 months: 12.20 GiB, 60 MB, 151 MB</span><span class="note">Computed by the bench from documented sizes on constructed tables; not measured</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">The export file and every count on this page</span><span class="note">Constructed for Kettle &amp; Co with a fixed seed (20261212); unnested in DuckDB 1.5.3</span></div>
+    </div>
+    <p class="mono" style="margin-top:14px">Every fact on this page, and its verification tier, is recorded in the course's source map.</p>
+  </section>
+
+  <section class="cheat" id="cheatsheet">
+    <h3>Builder session 4 cheat sheet <span>· pin this</span></h3>
+    <div class="grid-2">
+      <div class="cheat-item"><b>Shape</b><span>event_params is ARRAY&lt;STRUCT&lt;key, value&gt;&gt;; value has int_value, string_value, double_value. RECORD, REPEATED in the console.</span></div>
+      <div class="cheat-item"><b>UNNEST</b><span>One row per element. 9,779 rows become 18,218 parameter rows.</span></div>
+      <div class="cheat-item"><b>CROSS vs LEFT</b><span>CROSS JOIN UNNEST drops empty arrays (9,094 events); LEFT JOIN UNNEST keeps them (9,596).</span></div>
+      <div class="cheat-item"><b>One parameter</b><span>(SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'currency'): one row stays one row.</span></div>
+      <div class="cheat-item"><b>Wildcards</b><span>events_* plus a constant _TABLE_SUFFIX filter. A non-constant filter reads every table; no cache.</span></div>
+      <div class="cheat-item"><b>DuckDB vs BigQuery</b><span>UNNEST(event_params) AS t(p) vs UNNEST(event_params) AS p; list vs ARRAY.</span></div>
+    </div>
+  </section>
+
+  <div class="callout next">
+    <span class="nx-pill">Next session</span>
+    <p>Views, materialized views and scheduled queries. The revenue tile saved as a view, what a materialized view stores and refreshes, what a scheduled query needs, and which of the three your sandbox allows.</p>
+  </div>
+
+  <footer class="pagefoot">
+    <span>Builder session 4 of 8 · learn-bigquery-with-phoebe · by Phoebe Fu &nbsp;·&nbsp; 📚 <a href="https://phoebefu6.github.io/learn-with-phoebe/">Learn with Phoebe ↗</a></span>
+    <span><a href="b3-partitioning-and-clustering.html">← Previous: Partitioning and clustering, measured</a> &nbsp;·&nbsp; <a href="b5-views-materialized-views-and-scheduled-queries.html">Next: Views, materialized views and scheduled queries →</a></span>
+  </footer>
+
+</main>
+
+<script src="../assets/app.js?v=1"></script>
+</body>
+</html>

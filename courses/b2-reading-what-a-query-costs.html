@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- social:start -->
+<meta name="description" content="Builder session 2 of 8. The dry run and the query validator, bytes processed against bytes billed, the 10 MB minimum, the job's execution details and INFORMATION_SCHEMA.JOBS, with Kettle's own queries computed from documented sizes.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Learn with Phoebe">
+<meta property="og:title" content="Reading what a query costs - learn bigquery with phoebe">
+<meta property="og:description" content="Builder session 2 of 8. Ask the price before you run: a 282,182-byte query bills 10 MB, and the same query at 18 months bills 1493 MB.">
+<meta property="og:url" content="https://phoebefu6.github.io/learn-bigquery-with-phoebe/courses/b2-reading-what-a-query-costs.html">
+<meta property="og:image" content="https://phoebefu6.github.io/learn-bigquery-with-phoebe/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Reading what a query costs - learn bigquery with phoebe">
+<meta name="twitter:description" content="Builder session 2 of 8. Dry run, bytes processed against bytes billed, and the receipt in INFORMATION_SCHEMA.JOBS.">
+<meta name="twitter:image" content="https://phoebefu6.github.io/learn-bigquery-with-phoebe/assets/og-cover.png">
+<!-- social:end -->
+<title>Builder session 2 · Reading what a query costs - learn bigquery with phoebe</title>
+<link rel="stylesheet" href="../assets/style.css?v=1">
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="wrap">
+    <span class="crumb"><a href="../index.html">learn-bigquery-with-phoebe</a> / Builder session 2 of 8</span>
+    <button class="btn" id="toggle-all" type="button">Expand all</button>
+    <button class="btn primary" id="zoom-toggle" type="button">Projector zoom: off</button>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="eyebrow">Learn BigQuery with Phoebe · Builder track · Session 2 of 8</div>
+    <h1>Reading what a query <span class="accent">costs</span></h1>
+    <p class="sub">On demand, BigQuery bills the bytes a query reads, and it tells you that number three times: as an estimate before you run, as bytes processed and bytes billed after, and as a row in a log you can query. Tonight you read all three for Kettle's own queries, learn why a 282,182-byte query bills 10 MB, and build a cost sheet that puts the estimate, the computed figure and the billed figure side by side.</p>
+    <div class="chip-row">
+      <span class="chip level">🟢 Foundations</span>
+      <span class="chip audience">Analysts and analytics engineers</span>
+      <span class="chip audience">Your sandbox from session 1</span>
+      <span class="chip time">45 min</span>
+    </div>
+    <div class="agenda">
+      <span class="a1" style="flex:1">0-3 · Welcome</span>
+      <span class="a2" style="flex:4">3-18 · Estimate, billed bytes, the receipt</span>
+      <span class="a3" style="flex:5">18-40 · Build-along: a cost sheet</span>
+      <span class="a4" style="flex:1">40-45 · Q&amp;A</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="section" id="intro">
+    <div class="section-kicker">
+      <span class="klabel">Part 0</span>
+      <h2>Where we start</h2>
+    </div>
+    <p class="lede">Kettle &amp; Co, a constructed tea brand, has a revenue tile on its dashboard that reads four columns of <code>teaclub_mart.events_flat</code>: <code>event_date</code>, <code>event_name</code>, <code>platform</code> and <code>value_gbp</code>. The finance partner asked the data team of three analysts a fair question: what does one refresh of that tile cost, today and when the app is bigger? The team answered it without spending a penny, by asking BigQuery for the price first, and then checked the answer against the job's own receipt. You will do the same with your sandbox tables.</p>
+
+    <div class="legend">
+      <span class="pill">🎫 Clear all three quiz questions to stamp your passport</span>
+      <span class="pill">Live = presented in the 45 minutes</span>
+      <span class="pill">Self-study = the full depth, after class</span>
+      <span class="pill">★ Build-along = you estimate, run and record</span>
+    </div>
+
+    <div class="callout win">
+      <p><strong>★ What you walk out with tonight.</strong> A cost sheet for three Kettle queries: <code>SELECT *</code> on the flat events, the tile's four columns, and <code>SELECT *</code> on the nested export. For each, the validator's estimate from your console, the figure computed from documented type sizes (980,754 B, 282,182 B and 2,361,717 B on the constructed September rows), and the bytes billed you read after the run.</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-1">
+    <div class="section-kicker">
+      <span class="klabel">Part 1 · covers the dry run and the query validator</span>
+      <h2>Ask the price before you run</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">A dry run sends the query to BigQuery without executing it. The run-a-query page lists what comes back: an "estimate of charges in on-demand mode", "validation of your query" and "approximate bytes processed by your query in capacity mode". Then the line that makes it a habit: "Dry runs don't use query slots, and you are not charged for performing a dry run." In the console you do not even press a button; the query validator does it as you type.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Three boxes left to right. The query editor holds the tile query on the flat events table, with the validator line under it: a check mark and This query will process N when run. An arrow leads to the dry run job, which returns an estimate of charges, validation and approximate bytes, uses no query slots and is not charged. A second arrow leads to the real job after Run, which records bytes processed, bytes billed and slot milliseconds; on demand the billed bytes are what you pay. A band underneath: the estimate is an upper bound and can be higher than the bytes billed after the run, for example on clustered tables.">
+        <defs>
+          <filter id="b2Sk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="b2Ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#121317" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .b2H { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b2L { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b2S { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .b2A { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #004A77; }
+          .b2M { font: 500 11px "JetBrains Mono", ui-monospace, Menlo, monospace; fill: #121317; }
+        </style>
+
+        <text class="b2H" x="30" y="26">ASK THE PRICE, THEN PAY IT</text>
+
+        <g filter="url(#b2Sk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="48" width="300" height="196" rx="12" fill="#FFFFFF"/>
+          <rect x="44" y="160" width="272" height="68" rx="8" fill="#C2E7FF"/>
+          <rect x="370" y="48" width="220" height="196" rx="12" fill="#DFF3FF"/>
+          <rect x="386" y="192" width="188" height="36" rx="8" fill="#00AF57"/>
+          <rect x="630" y="48" width="220" height="196" rx="12" fill="#FFFFFF"/>
+          <rect x="30" y="264" width="820" height="56" rx="10" fill="#FEF7E0"/>
+          <path d="M330 110 L364 110" marker-end="url(#b2Ar)"/>
+          <path d="M590 110 L624 110" marker-end="url(#b2Ar)"/>
+        </g>
+
+        <text class="b2A" x="44" y="70">QUERY EDITOR</text>
+        <text class="b2M" x="44" y="94">SELECT event_date, event_name,</text>
+        <text class="b2M" x="44" y="112">  platform, value</text>
+        <text class="b2M" x="44" y="130">FROM teaclub_raw.events_flat_file</text>
+        <text class="b2L" x="56" y="184">✓ This query will process</text>
+        <text class="b2L" x="56" y="202">N when run.</text>
+        <text class="b2S" x="56" y="220" style="fill:#121317">the validator, before you click Run</text>
+
+        <text class="b2A" x="386" y="70">DRY RUN</text>
+        <text class="b2L" x="386" y="94">estimate of charges</text>
+        <text class="b2L" x="386" y="114">validation of the query</text>
+        <text class="b2L" x="386" y="134">approximate bytes</text>
+        <text class="b2S" x="386" y="160">no query slots used</text>
+        <text class="b2L" x="400" y="215" style="fill:#121317">not charged: $0</text>
+
+        <text class="b2A" x="646" y="70">THE REAL JOB, AFTER RUN</text>
+        <text class="b2L" x="646" y="94">bytes processed</text>
+        <text class="b2L" x="646" y="114">bytes billed</text>
+        <text class="b2L" x="646" y="134">slot milliseconds</text>
+        <text class="b2S" x="646" y="158">cache_hit, job_id, ...</text>
+        <text class="b2S" x="646" y="190">On demand, bytes billed</text>
+        <text class="b2S" x="646" y="206">are what you pay.</text>
+
+        <text class="b2L" x="46" y="287">The estimate is an upper bound: it can be higher than the bytes billed after the run.</text>
+        <text class="b2S" x="46" y="307">Clustered tables: the blocks to scan are not known until the query runs.</text>
+
+        <text class="b2S" x="30" y="344">Validator wording from the docs' own example (623.1 KiB there); your N is your own query's estimate.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the price arrives before the bill, free, as long as you read it before clicking Run</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Three ways to ask, as the docs show them<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p><strong>The console validator.</strong> "When you enter a query in the Google Cloud console, the query validator verifies the query syntax and provides an estimate of the number of bytes read." The cost page's example of a valid query reads <code>This query will process 623.1 KiB when run.</code> An invalid one shows an error instead, such as a table that "was not found in location US". The run-a-query page says the same in console terms: "If the query is valid, then a check mark automatically appears along with the amount of data that the query will process."</p>
+        <p><strong>The bq tool.</strong> Add <code>--dry_run</code>. The page's documented response for a valid query is below; the table name is the docs' placeholder.</p>
+        <div class="prompt-box good"><span class="label">Shown, from the BigQuery docs (bq dry run and its documented response)</span>bq query \
+  --use_legacy_sql=false \
+  --dry_run \
+  'SELECT COUNTRY, AIRPORT, IATA FROM `project_id`.dataset.airports LIMIT 1000'
+
+Query successfully validated. Assuming the tables are not modified, running this query will process 10918 bytes of data.</div>
+        <p><strong>The API.</strong> "submit a query job with <code>dryRun</code> set to <code>true</code>". In the sandbox: the sandbox page's own walkthrough shows the validator's check mark and the amount of data, so the console estimate is there for you. Whether <code>bq --dry_run</code> needs billing, the documentation read does not say: try it, and if you see <code>billingNotEnabled</code>, the console validator gives you the same number.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Why the estimate is an upper bound, and when it is not<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>The cost page is plain about it: "The estimate of the number of bytes that is billed for a query is an upper bound, and can be higher than the actual number of bytes billed after running the query." The clearest case is a clustered table: "Because the number of blocks to scan isn't known until a query runs, you don't receive an accurate cost estimate before execution." Builder session 3 builds one and watches the gap.</p>
+        <p>Wildcard tables carry their own trap. Filtering on <code>_TABLE_SUFFIX</code> narrows the tables scanned, "However, filters on <code>_TABLE_SUFFIX</code> that include conditions without constant expressions don't limit the number of tables scanned in a wildcard table." Firebase's daily <code>events_*</code> tables are a wildcard target, so this one matters at Kettle.</p>
+        <p>Three cases where the estimate runs low or blank instead. "A dry run of a federated query that uses an external data source might report a lower bound of 0 bytes of data, even if rows are returned." "Dry runs on tables that are masked by row-level security always return 0 bytes to prevent side channel attacks." And a dry run of a query on <code>INFORMATION_SCHEMA.JOBS</code> goes the other way: "the estimated bytes processed might be significantly higher than the actual bytes processed during query execution." Read the estimate as a ceiling for plain tables, and as a hint everywhere else.</p>
+      </div>
+    </details>
+
+    <div class="callout example">
+      <span class="ex-pill">Real world</span>
+      <p><strong>The question the finance partner asked first.</strong> Constructed, at Kettle &amp; Co: before the revenue tile went on a 15-minute refresh, the finance partner wanted a number. One analyst pasted the tile query into the editor and read the validator line aloud before anyone clicked Run. That reading cost nothing and settled the meeting; the job history later confirmed it.</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-2">
+    <div class="section-kicker">
+      <span class="klabel">Part 2 · covers bytes processed against bytes billed</span>
+      <h2>Processed is what it read, billed is what you pay</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">The two numbers usually differ, and the pricing page says why in one sentence: "Charges are rounded up to the nearest MB, with a minimum 10 MB data processed per table referenced by the query, and with a minimum 10 MB data processed per query." On September's constructed rows the tile reads 282,182 bytes and bills 10 MB. At 18 months of growth the same query reads 1,564,881,594 bytes and bills 1493 MB: the minimum stops mattering and the rounding barely shows.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 380" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Two pairs of bars for the revenue tile query on four columns of events_flat. September: processed 282,182 bytes, a sliver, beside billed 10 MB, a full bar, because of the minimum per table and per query. At 18 months with 50,587,427 rows: processed 1,564,881,594 bytes and billed 1493 MB, nearly equal bars, the difference only the rounding up to the next MB. Below, the pricing page's three rules: rounded up to the nearest MB, a minimum of 10 MB per table referenced, and a minimum of 10 MB per query.">
+        <defs>
+          <filter id="b2bSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="6" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+        </defs>
+        <style>
+          .b2bH { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b2bL { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b2bS { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .b2bA { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #004A77; }
+          .b2bW { font: 700 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #FFFFFF; }
+        </style>
+
+        <text class="b2bH" x="30" y="26">PROCESSED IS WHAT IT READ, BILLED IS WHAT YOU PAY</text>
+
+        <g filter="url(#b2bSk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="250" y="70" width="16" height="24" rx="4" fill="#3998D3"/>
+          <rect x="250" y="106" width="560" height="24" rx="4" fill="#00639B"/>
+          <rect x="250" y="182" width="559" height="24" rx="4" fill="#3998D3"/>
+          <rect x="250" y="218" width="560" height="24" rx="4" fill="#004A77"/>
+          <rect x="30" y="280" width="820" height="62" rx="10" fill="#F1F9FF"/>
+        </g>
+
+        <text class="b2bA" x="30" y="58">SEPTEMBER (MONTH 1): THE TILE'S FOUR COLUMNS, 9,122 ROWS</text>
+        <text class="b2bL" x="30" y="87">processed</text>
+        <text class="b2bL" x="30" y="123">billed</text>
+        <text class="b2bL" x="276" y="87">282,182 B (about 276 KiB)</text>
+        <text class="b2bW" x="264" y="123">10 MB: the per-query and per-table minimum</text>
+
+        <text class="b2bA" x="30" y="170">18 MONTHS: THE SAME QUERY, 50,587,427 ROWS</text>
+        <text class="b2bL" x="30" y="199">processed</text>
+        <text class="b2bL" x="30" y="235">billed</text>
+        <text class="b2bL" x="264" y="199" style="fill:#121317">1,564,881,594 B processed</text>
+        <text class="b2bW" x="264" y="235">1493 MB billed: rounded up to the next MB</text>
+
+        <text class="b2bS" x="30" y="264">Each pair is drawn on its own scale.</text>
+
+        <text class="b2bA" x="46" y="302">THE PRICING PAGE'S THREE RULES</text>
+        <text class="b2bL" x="46" y="326">Rounded up to the nearest MB · minimum 10 MB per table referenced · minimum 10 MB per query</text>
+
+        <text class="b2bS" x="30" y="366">Computed from documented sizes, not a dry run. MB read as 2^20 bytes; the docs disagree on MB or MiB.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - a small query pays the 10 MB floor; a big one pays almost exactly what it reads</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Rounding, the minimum, and the free re-run<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Three things on the pricing page decide the billed figure. You are charged "according to the data processed in the columns you select, even if you set an explicit LIMIT on the results", so <code>LIMIT 10</code> is not a discount. The rounding and minimum rule above turns small reads into 10 MB. And two kinds of query bill nothing at all: "You aren't charged for queries that return an error or for queries that retrieve results from the cache."</p>
+        <p>The cache page explains the second. "Temporary cached results tables are maintained per user and per project for approximately 24 hours". When a result comes from there, "the job statistics property <code>statistics.query.cacheHit</code> returns as <code>true</code>, and you are not charged for the query." In the console, go to <strong>Query results</strong>, click <strong>Job Information</strong>, and "<strong>Bytes processed</strong> shows <strong>0 B (results cached)</strong>". One catch for dashboards: a query that uses non-deterministic functions, "for example, date and time functions such as <code>CURRENT_TIMESTAMP()</code> and <code>CURRENT_DATE</code>", is not served from the cache. Kettle's tile filters on <code>CURRENT_DATE('Europe/London')</code>, so every refresh pays.</p>
+        <p>Prices: on demand is "$6.25 / 1 tebibyte" and "The first 1 TiB per month is free", the pricing page's default view, Iowa (us-central1), as read on 12 December 2026, re-verify.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Compute the bytes yourself, from the type sizes<span class="mini">5 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>On-demand cost does not care how the table is compressed: "BigQuery always uses logical (uncompressed) bytes to calculate on-demand query costs." The data types page gives the size of every type, and the arithmetic is a sum. A <code>DATE</code>, <code>INT64</code>, <code>FLOAT64</code> or <code>TIMESTAMP</code> is "8 logical bytes". A <code>STRING</code> is "2 logical bytes + the UTF-8 encoded string size", so <code>'session_start'</code> costs 2 + 13 = 15 bytes. An <code>ARRAY</code> is "The sum of the size of its elements", a <code>STRUCT</code> is "0 logical bytes + the size of the contained fields", and "A <code>NULL</code> value for any data type is calculated as 0 logical bytes."</p>
+        <p>For the tile: <code>event_date</code> is 8 bytes on every row; <code>event_name</code> and <code>platform</code> are 2 plus their length; <code>value_gbp</code> is 8 bytes on purchase rows and 0 on the rest, because it is <code>NULL</code> there. Summed over the 9,122 constructed September rows, that is 282,182 bytes, about 31 logical bytes a row. The same method, row by row and column by column, produced every figure in the box below.</p>
+        <div class="prompt-box good"><span class="label">★ Computed from documented sizes, not a dry run (Python 3.11.11, 12 December 2026, on the constructed files; columns as printed)</span>SELECT * FROM events_flat                                          months  1  rows        9,122  processed         980,754 B  billed     10 MB  $0.0001
+SELECT * FROM events_flat                                          months 18  rows   50,587,427  processed   5,438,917,367 B  billed   5187 MB  $0.0309
+SELECT event_date, event_name, platform, value_gbp FROM events_flat months  1  rows        9,122  processed         282,182 B  billed     10 MB  $0.0001
+SELECT event_date, event_name, platform, value_gbp FROM events_flat months 18  rows   50,587,427  processed   1,564,881,594 B  billed   1493 MB  $0.0089
+SELECT * FROM events_* (nested export)                             months  1  rows        9,779  processed       2,361,717 B  billed     10 MB  $0.0001
+SELECT * FROM events_* (nested export)                             months 18  rows   54,230,920  processed  13,097,255,248 B  billed  12491 MB  $0.0745</div>
+        <p>The dollar column is the price of one run before the free tebibyte. Month 18 is a constructed growth model: each month is the one before times 1.5638, so month 18 holds 2,000 times September. Builder session 8's bench runs the whole set.</p>
+        <p><strong>10 MB or 10 MiB? The docs disagree.</strong> The pricing page says "a minimum 10 MB data processed per table referenced by the query". The cost page says "The minimum "processed data per referenced table" billed for a BigQuery query is 10 MiB", and its maximum-bytes-billed error prints <code>10485760 or higher required</code>, which is 10 x 1,048,576 bytes, 10 MiB. Neither page defines the "MB" in "rounded up to the nearest MB". The computed figures here read MB as 2^20 bytes, the same reading as that error; that is a choice, not a ruling, and your job's own bytes billed is the final word.</p>
+      </div>
+    </details>
+
+    <div class="callout example">
+      <span class="ex-pill">Real world</span>
+      <p><strong>"Why did a 276 KiB query bill 10 MB?"</strong> A constructed but familiar scene: the finance partner spots that every small dashboard query on the job list bills exactly the same amount, whatever it reads. Nothing is wrong. Each one is under the 10 MB floor, so each pays the floor. The lesson runs the other way too: on tiny tables, column pruning saves nothing yet, and on big ones it saves almost everything.</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-3">
+    <div class="section-kicker">
+      <span class="klabel">Part 3 · covers execution details and INFORMATION_SCHEMA.JOBS</span>
+      <h2>The receipt after the run</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">Once a query has run, BigQuery keeps two records of it. The console's <strong>Execution Details</strong> show how the work was done: stages, steps and slot time. The <code>INFORMATION_SCHEMA.JOBS</code> view keeps one row per job with what it read, what it billed and whether the cache served it, "job history for the past 180 days". The first explains a slow query; the second is the receipt you add up.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 380" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A finished query job, one job_id, with two arrows down. Left, the console's Execution Details: stage 1 reads, aggregates and writes to shuffle, stage 2 reads from shuffle and writes the output; nodes that took more slot-time are drawn darker; dry runs and cache hits carry no plan. Right, the INFORMATION_SCHEMA.JOBS view with four columns: total_bytes_processed INTEGER, total_bytes_billed INTEGER highlighted as what on-demand pays, total_slot_ms INTEGER and cache_hit BOOLEAN; a region qualifier is required and 180 days are kept.">
+        <defs>
+          <filter id="b2cSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="8" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="b2cAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#121317" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .b2cH { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b2cL { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b2cS { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .b2cA { font: 700 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #004A77; }
+          .b2cW { font: 700 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #FFFFFF; }
+          .b2cM { font: 500 11px "JetBrains Mono", ui-monospace, Menlo, monospace; fill: #121317; }
+        </style>
+
+        <text class="b2cH" x="30" y="26">THE RECEIPT: TWO PLACES TO READ IT</text>
+
+        <g filter="url(#b2cSk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="40" width="820" height="40" rx="10" fill="#004A77"/>
+          <path d="M240 80 L240 104" marker-end="url(#b2cAr)"/>
+          <path d="M665 80 L665 104" marker-end="url(#b2cAr)"/>
+          <rect x="30" y="110" width="420" height="230" rx="12" fill="#F1F9FF"/>
+          <rect x="46" y="146" width="180" height="62" rx="8" fill="#FFFFFF"/>
+          <rect x="254" y="146" width="180" height="62" rx="8" fill="#FFFFFF"/>
+          <path d="M226 177 L248 177" marker-end="url(#b2cAr)"/>
+          <rect x="46" y="222" width="388" height="34" rx="8" fill="#FBBC04"/>
+          <rect x="480" y="110" width="370" height="230" rx="12" fill="#FFFFFF"/>
+          <rect x="490" y="196" width="350" height="26" rx="6" fill="#FBBC04"/>
+        </g>
+
+        <text class="b2cW" x="46" y="65">A finished query job: one job_id, one row in the JOBS view</text>
+
+        <text class="b2cA" x="46" y="132">EXECUTION DETAILS (CONSOLE)</text>
+        <text class="b2cL" x="58" y="168">Stage 1</text>
+        <text class="b2cS" x="58" y="185">READ, AGGREGATE,</text>
+        <text class="b2cS" x="58" y="200">WRITE to shuffle</text>
+        <text class="b2cL" x="266" y="168">Stage 2</text>
+        <text class="b2cS" x="266" y="185">READ from shuffle,</text>
+        <text class="b2cS" x="266" y="200">WRITE the output</text>
+        <text class="b2cL" x="58" y="244" style="fill:#121317">Darker nodes took more slot-time</text>
+        <text class="b2cS" x="46" y="280">Stages are nodes; shuffle memory is the edges.</text>
+        <text class="b2cS" x="46" y="298">Dry runs and cache hits carry no plan.</text>
+        <text class="b2cS" x="46" y="316">Slot time says how hard it worked, not what you paid.</text>
+
+        <text class="b2cA" x="496" y="132">INFORMATION_SCHEMA.JOBS</text>
+        <text class="b2cS" x="496" y="152">one row per job; four of its columns</text>
+        <text class="b2cM" x="500" y="182">total_bytes_processed</text>
+        <text class="b2cM" x="720" y="182">INTEGER</text>
+        <text class="b2cM" x="500" y="214">total_bytes_billed</text>
+        <text class="b2cM" x="720" y="214">INTEGER</text>
+        <text class="b2cM" x="500" y="246">total_slot_ms</text>
+        <text class="b2cM" x="720" y="246">INTEGER</text>
+        <text class="b2cM" x="500" y="270">cache_hit</text>
+        <text class="b2cM" x="720" y="270">BOOLEAN</text>
+        <text class="b2cS" x="496" y="300">Region qualifier required; 180 days kept.</text>
+        <text class="b2cS" x="496" y="318">On demand, total_bytes_billed is the bill.</text>
+
+        <text class="b2cS" x="30" y="366">Column names and console labels copied from the JOBS and query plan pages; no output is shown.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - execution details explain the work; the JOBS row is the receipt you add up</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>The JOBS view, column by column<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Four columns answer the cost question, each defined on the JOBS page. <code>total_bytes_processed</code>: "Total bytes processed by the job." <code>total_bytes_billed</code>: "If the project is configured to use on-demand pricing, then this field contains the total bytes billed for the job." <code>total_slot_ms</code>: "Slot milliseconds for the last execution of the job, excluding prior retries, if any." <code>cache_hit</code>: "Whether the query results of this job were from a cache."</p>
+        <p>The view is regional. "Queries against this view must include a region qualifier", written as <code>[PROJECT_ID.]`region-REGION`.INFORMATION_SCHEMA.JOBS[_BY_PROJECT]</code>, where <code>REGION</code> is any dataset region name (the page's example is <code>`region-us`</code>), and "The location of the query execution must match the region of the <code>INFORMATION_SCHEMA</code> view." Your datasets are in the EU multi-region, so the qualifier names that location. The page lists the roles that carry the permissions: BigQuery User (<code>roles/bigquery.user</code>) and BigQuery Resource Viewer (<code>roles/bigquery.resourceViewer</code>); IAM itself is covered in <a href="https://phoebefu6.github.io/learn-gcp-with-phoebe/">Learn Google Cloud with Phoebe ↗</a>.</p>
+        <div class="prompt-box good"><span class="label">Shown, from the BigQuery docs (JOBS example shape; columns from the schema; your project name)</span>SELECT job_id, cache_hit, total_bytes_processed, total_bytes_billed, total_slot_ms
+FROM `teaclub-sandbox-you`.`region-REGION_NAME`.INFORMATION_SCHEMA.JOBS
+WHERE EXTRACT(DATE FROM creation_time) = current_date()
+  AND job_type = 'QUERY'
+  AND statement_type != 'SCRIPT'
+ORDER BY creation_time DESC
+LIMIT 10</div>
+        <p>Whether the JOBS view answers in a sandbox project, the documentation read does not say. Try it; if it fails with <code>billingNotEnabled</code>, read each job's figures on its <strong>Job information</strong> tab instead.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Stages, steps and what slot time means<span class="mini">4 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>"When BigQuery executes a query, it converts the SQL into an execution graph that consists of stages. Stages are composed of steps". In the console "you can see details of the query plan for a completed query by clicking the <strong>Execution Details</strong> button", and the <strong>Execution graph</strong> tab draws it: "It shows stages as nodes and shuffle memory exchanged between stages as edges." Colour carries the load: "nodes with a darker red take more slot-time relative to the rest of the stages in the graph."</p>
+        <p>A slot is the page's unit of work, "an abstracted representation of multiple facets of query execution, including compute, memory, and I/O resources", and "Top level job statistics provide individual query cost using <code>totalSlotMs</code> based on this abstracted accounting." On demand, slot time is not on the invoice; bytes are. The <code>READ</code> step says it directly: "The amount of data scanned impacts cost when using on-demand slots and affects performance when using reservations." Builder session 8 prices the same work both ways.</p>
+        <p>Two blanks to expect: "query jobs that don't use execution resources, such as dry run requests or results that can be served from cached results, won't include the additional diagnostic information". A cache hit has a receipt but no plan.</p>
+      </div>
+    </details>
+
+    <div class="callout example">
+      <span class="ex-pill">Real world</span>
+      <p><strong>Monday's ten most expensive jobs.</strong> Constructed, at Kettle &amp; Co: every Monday one analyst runs a JOBS query over the past week, sorted by <code>total_bytes_billed</code>, with <code>SCRIPT</code> rows left out as the JOBS page advises so nothing is counted twice. The first week, the top line was a <code>SELECT *</code> someone had saved as a scheduled export. Leader session 6 turns this into a standing report: <a href="https://phoebefu6.github.io/learn-bigquery-with-phoebe/courses/a6-running-it-well.html">Running it well ↗</a>.</p>
+    </div>
+  </section>
+
+  <section class="section" id="demo-1">
+    <div class="section-kicker">
+      <span class="klabel">Build-along</span>
+      <h2>A cost sheet for three Kettle queries</h2>
+      <span class="tag demo">★ 22 min · everyone builds</span>
+    </div>
+    <p class="lede">Three queries, four numbers each: the validator's estimate, the computed figure, the billed figure the pricing rule predicts, and the billed figure your job reports. Your estimates will not match the computed column to the byte, and that is the point: the computed figures are for the cleaned mart shape, your table is the raw flat file, and you will write down exactly why they differ.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 290" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A cost sheet with three rows and four value columns. Row 1, SELECT star on the flat events: computed 980,754 bytes, billed by the rule 10 MB. Row 2, the tile's four columns: computed 282,182 bytes, billed by the rule 10 MB. Row 3, SELECT star on the nested events: computed 2,361,717 bytes, billed by the rule 10 MB. The dry-run estimate column and the billed-by-job column are left for you to fill in.">
+        <defs>
+          <filter id="b2dSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="12" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+        </defs>
+        <style>
+          .b2dH { font: 800 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b2dL { font: 600 12px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+          .b2dS { font: 400 11px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #45474D; }
+          .b2dN { font: 800 13px Inter, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #121317; }
+        </style>
+
+        <text class="b2dH" x="30" y="26">YOUR COST SHEET: THREE QUERIES, FOUR NUMBERS EACH</text>
+
+        <g filter="url(#b2dSk)" fill="none" stroke="#121317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="44" width="820" height="196" rx="10" fill="#FFFFFF"/>
+          <rect x="30" y="44" width="820" height="40" rx="10" fill="#C2E7FF"/>
+          <path d="M300 44 L300 240"/>
+          <path d="M450 44 L450 240"/>
+          <path d="M620 44 L620 240"/>
+          <path d="M740 44 L740 240"/>
+          <path d="M30 136 L850 136"/>
+          <path d="M30 188 L850 188"/>
+        </g>
+
+        <text class="b2dL" x="44" y="69">Query</text>
+        <text class="b2dL" x="314" y="69">Dry-run estimate</text>
+        <text class="b2dL" x="464" y="69">Computed (Sept)</text>
+        <text class="b2dL" x="634" y="69">Billed, rule</text>
+        <text class="b2dL" x="754" y="69">Billed, job</text>
+
+        <text class="b2dL" x="44" y="108">1 · SELECT *, flat events</text>
+        <text class="b2dS" x="44" y="124">every column</text>
+        <text class="b2dS" x="314" y="114">yours: ________</text>
+        <text class="b2dN" x="464" y="115">980,754 B</text>
+        <text class="b2dN" x="634" y="115">10 MB</text>
+        <text class="b2dS" x="754" y="114">yours</text>
+
+        <text class="b2dL" x="44" y="160">2 · the tile's four columns</text>
+        <text class="b2dS" x="44" y="176">date, name, platform, value</text>
+        <text class="b2dS" x="314" y="166">yours: ________</text>
+        <text class="b2dN" x="464" y="167">282,182 B</text>
+        <text class="b2dN" x="634" y="167">10 MB</text>
+        <text class="b2dS" x="754" y="166">yours</text>
+
+        <text class="b2dL" x="44" y="212">3 · SELECT *, nested events</text>
+        <text class="b2dS" x="44" y="228">arrays and structs included</text>
+        <text class="b2dS" x="314" y="218">yours: ________</text>
+        <text class="b2dN" x="464" y="219">2,361,717 B</text>
+        <text class="b2dN" x="634" y="219">10 MB</text>
+        <text class="b2dS" x="754" y="218">yours</text>
+
+        <text class="b2dS" x="30" y="266">Computed on the mart's 9,122 flat rows and the 9,779 nested rows (constructed); your numbers will differ.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - two columns are filled before class; you fill the other two, and explain every gap</figcaption>
+    </figure>
+
+    <div class="steps">
+      <div class="step">
+        <p><strong>Load the flat events file.</strong> Same as session 1: a free load job into <code>teaclub_raw</code>. The file <code>events_flat.csv</code> is the Firebase course's flattened export, 10,141 rows: 9,779 daily rows plus 362 intraday copies, with duplicates and QA debug rows still in, and <code>value</code> in the original currency. Builder session 3 cleans it into the 9,122-row mart with <code>value_gbp</code>; tonight <code>value</code> stands in.</p>
+        <div class="prompt-box good"><span class="label">Shown, from the BigQuery docs (bq load shape; dataset and file names are Kettle's)</span>bq load \
+  --source_format=CSV \
+  --skip_leading_rows=1 \
+  --autodetect \
+  teaclub_raw.events_flat_file \
+  ./events_flat.csv</div>
+      </div>
+      <div class="step">
+        <p><strong>Ask the price of each query, without running it.</strong> Paste each one into the editor and copy the validator's line onto your sheet before you click anything. The sandbox page's walkthrough shows this check mark in a sandbox project. If you also try <code>bq query --dry_run</code>, note that the documentation read does not say whether it needs billing.</p>
+        <div class="prompt-box good"><span class="label">★ The three queries (BigQuery SQL; your project name)</span>-- 1 · SELECT *, flat events
+SELECT * FROM `teaclub-sandbox-you.teaclub_raw.events_flat_file`;
+
+-- 2 · the tile's four columns (value stands in for value_gbp tonight)
+SELECT event_date, event_name, platform, value
+FROM `teaclub-sandbox-you.teaclub_raw.events_flat_file`;
+
+-- 3 · SELECT *, nested events
+SELECT * FROM `teaclub-sandbox-you.teaclub_raw.events`;</div>
+      </div>
+      <div class="step">
+        <p><strong>Compare with the computed column.</strong> Your estimates will differ from the computed figures, and you can name the reasons: more rows in your file table (10,141 against 9,122), <code>value</code> instead of <code>value_gbp</code>, and autodetected types, which may read <code>event_date</code> as a number rather than a <code>DATE</code>. Your nested table is the same 9,779 rows, so query 3 should land closest. The validator also rounds for display (KiB, MiB), so read the unit.</p>
+        <div class="prompt-box good"><span class="label">★ Computed from documented sizes, not a dry run (Python 3.11.11, 12 December 2026); trimmed to September</span>SELECT * FROM events_flat                                          months  1  rows        9,122  processed         980,754 B  billed     10 MB  $0.0001
+SELECT event_date, event_name, platform, value_gbp FROM events_flat months  1  rows        9,122  processed         282,182 B  billed     10 MB  $0.0001
+SELECT * FROM events_* (nested export)                             months  1  rows        9,779  processed       2,361,717 B  billed     10 MB  $0.0001</div>
+      </div>
+      <div class="step">
+        <p><strong>Run each query, then read the receipt.</strong> Click <strong>Run</strong>, then the <strong>Job information</strong> tab in the <strong>Query results</strong> section, which the sandbox page says displays "the duration of the job and the amount of data that the query job processed". Every table here is far under 10 MB, so the pricing page's rule predicts 10 MB billed for all three. If the JOBS view answers in your sandbox, run the query from Part 3 and copy <code>total_bytes_billed</code> for each job; if it returns <code>billingNotEnabled</code>, the Job information tab is your record.</p>
+      </div>
+      <div class="step">
+        <p><strong>Run query 2 again, unchanged.</strong> Open <strong>Job Information</strong>: the cache page says <strong>Bytes processed</strong> shows <strong>0 B (results cached)</strong>, and in JOBS <code>cache_hit</code> is true for that job. Add a fourth row to your sheet, "query 2, re-run", and write what you see. Then add one line under the sheet: the 18-month figures for query 1 and query 2 from the Part 2 box, 5187 MB against 1493 MB billed per run.</p>
+      </div>
+    </div>
+
+    <div class="prompt-box bad"><span class="label">✗ Run it and see</span>SELECT * FROM `teaclub-sandbox-you.teaclub_raw.events_flat_file` LIMIT 10;
+-- "It's only ten rows, it can't cost much."
+(LIMIT does not reduce what is read: the pricing page charges the columns you select "even if you set an explicit LIMIT".
+ Tonight it bills the 10 MB floor; on the 18-month table the computed SELECT * bills 5187 MB a run, and you find out after.)</div>
+
+    <div class="callout tip">
+      <p><strong>Read the validator line before every Run.</strong> It is free, it is already on screen, and it is the only number you get before you pay. Write the habit into your own checklist: estimate, then run, then check the receipt once a week.</p>
+    </div>
+  </section>
+
+  <section class="section" id="exercise">
+    <div class="section-kicker">
+      <span class="klabel">Homework</span>
+      <h2>Before session 3</h2>
+      <span class="tag exercise">30 min</span>
+    </div>
+    <ol>
+      <li><strong>Finish the cost sheet.</strong> Four rows (three queries and the cached re-run), four numbers each, and one sentence per row explaining any gap between your estimate and the computed figure.</li>
+      <li><strong>Compute one row by hand.</strong> Pick ten rows of <code>events_flat_file</code> and add up the logical bytes of the tile's four columns from the data types page. Remember: <code>NULL</code> is 0 bytes.</li>
+      <li><strong>Find the floor in your own jobs.</strong> List today's jobs on the Job information tabs (or in JOBS). How many billed exactly the minimum?</li>
+      <li><strong>Break the cache on purpose.</strong> Add <code>CURRENT_DATE() AS today</code> to the select list of query 2, run it twice, and check whether the second run shows <code>0 B (results cached)</code>. Write down why.</li>
+    </ol>
+  </section>
+
+  <section class="section" id="quiz">
+    <div class="section-kicker">
+      <span class="klabel">Check yourself</span>
+      <h2>Three questions</h2>
+    </div>
+    <p>Clear all three and builder session 2 gets stamped in your passport.</p>
+
+    <div class="quiz-q" data-answer="2">
+      <p class="qtext">1 · What does a dry run of the tile query cost on demand?</p>
+      <button class="qopt" type="button">A · The 10 MB minimum, like any small query</button>
+      <button class="qopt" type="button">B · The estimated bytes, charged at the on-demand rate</button>
+      <button class="qopt" type="button">C · Nothing: dry runs use no query slots and are not charged</button>
+      <button class="qopt" type="button">D · Nothing in the console, but the bq tool charges for it</button>
+      <p class="qwhy">"Dry runs don't use query slots, and you are not charged for performing a dry run." The console validator gives the same estimate as you type.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="0">
+      <p class="qtext">2 · The tile query processes 282,182 bytes on September's rows. What does it bill on demand?</p>
+      <button class="qopt" type="button">A · 10 MB: charges have a minimum of 10 MB per table referenced and per query</button>
+      <button class="qopt" type="button">B · 282,182 bytes, exactly what it read</button>
+      <button class="qopt" type="button">C · 1 MB: it is rounded up to the nearest MB</button>
+      <button class="qopt" type="button">D · Nothing: queries under 1 MB are free</button>
+      <p class="qwhy">"Charges are rounded up to the nearest MB, with a minimum 10 MB data processed per table referenced by the query, and with a minimum 10 MB data processed per query." Whether that floor is 10 MB or 10 MiB, the docs disagree.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="3">
+      <p class="qtext">3 · On an on-demand project, which <code>INFORMATION_SCHEMA.JOBS</code> column holds what the job was billed for?</p>
+      <button class="qopt" type="button">A · <code>total_slot_ms</code></button>
+      <button class="qopt" type="button">B · <code>total_bytes_processed</code></button>
+      <button class="qopt" type="button">C · <code>cache_hit</code></button>
+      <button class="qopt" type="button">D · <code>total_bytes_billed</code></button>
+      <p class="qwhy">"If the project is configured to use on-demand pricing, then this field contains the total bytes billed for the job." Processed is what it read; slot time is how hard it worked; <code>cache_hit</code> tells you when the bill was zero.</p>
+    </div>
+
+    <p class="quiz-score"></p>
+  </section>
+
+  <section class="section" id="official">
+    <div class="section-kicker">
+      <span class="klabel">Sources covered</span>
+      <h2>What this session teaches, and where it came from</h2>
+    </div>
+    <div class="covered">
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Dry run: what it returns, not charged, console check mark, bq --dry_run and its response, federated and row-level security caveats</span><span class="note">Run a query, cloud.google.com/bigquery/docs/running-queries, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Query validator wording, estimate is an upper bound, logical bytes for on-demand, the 10 MiB minimum and the 10485760 error</span><span class="note">Estimate and control costs, cloud.google.com/bigquery/docs/estimate-costs, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">On-demand rate, free tebibyte, rounding and the 10 MB minimum, LIMIT, errors and cache hits not charged</span><span class="note">BigQuery pricing, cloud.google.com/bigquery/pricing, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Cache lifetime, cacheHit not charged, 0 B (results cached), non-deterministic functions</span><span class="note">Use cached query results, cloud.google.com/bigquery/docs/cached-results, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Logical bytes per data type, NULL is 0</span><span class="note">Data types, cloud.google.com/bigquery/docs/reference/standard-sql/data-types, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">JOBS columns, region qualifier, 180 days, roles, dry-run overestimate, example queries</span><span class="note">JOBS view, cloud.google.com/bigquery/docs/information-schema-jobs, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Execution Details, stages and steps, shuffle, slot-time, totalSlotMs, READ step and cost</span><span class="note">Query plan and timeline, cloud.google.com/bigquery/docs/query-plan-explanation, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Validator check mark and Job information tab in a sandbox project</span><span class="note">Try BigQuery using the sandbox, cloud.google.com/bigquery/docs/sandbox, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Clustered tables: no accurate estimate before execution</span><span class="note">Introduction to clustered tables, cloud.google.com/bigquery/docs/clustered-tables, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name"><code>_TABLE_SUFFIX</code> filters without constant expressions</span><span class="note">Query multiple tables using a wildcard table, cloud.google.com/bigquery/docs/querying-wildcard-tables, read 12 December 2026</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">Kettle's queries and every computed byte figure</span><span class="note">Constructed rows for Kettle &amp; Co (seed 20261212); bytes computed from the documented type sizes, not a dry run; MB read as 2^20 bytes where the docs disagree; 18-month growth modelled</span></div>
+    </div>
+    <p class="mono" style="margin-top:14px">Every fact on this page, and its verification tier, is recorded in the course's source map.</p>
+  </section>
+
+  <section class="cheat" id="cheatsheet">
+    <h3>Builder session 2 cheat sheet <span>· pin this</span></h3>
+    <div class="grid-2">
+      <div class="cheat-item"><b>Dry run</b><span>No slots, no charge. Console validator, bq --dry_run, or dryRun = true in the API.</span></div>
+      <div class="cheat-item"><b>Upper bound</b><span>The estimate can be higher than billed (clustered tables). Federated and row-level security dry runs can show 0.</span></div>
+      <div class="cheat-item"><b>Billed</b><span>Rounded up to the MB; at least 10 MB per table and per query. MB or MiB: the docs disagree.</span></div>
+      <div class="cheat-item"><b>Free</b><span>Errors and cache hits: 0 B (results cached). CURRENT_DATE() and friends skip the cache.</span></div>
+      <div class="cheat-item"><b>Logical bytes</b><span>8 for DATE, INT64, FLOAT64, TIMESTAMP; STRING 2 + UTF-8 bytes; NULL 0. LIMIT saves nothing.</span></div>
+      <div class="cheat-item"><b>The receipt</b><span>JOBS: total_bytes_billed is the on-demand bill; region qualifier; 180 days. Execution Details: stages and slot-time.</span></div>
+    </div>
+  </section>
+
+  <div class="callout next">
+    <span class="nx-pill">Next session</span>
+    <p>Partitioning and clustering, measured. You rebuild the flat events as <code>teaclub_mart.events_flat</code> with <code>PARTITION BY event_date</code> and <code>CLUSTER BY event_name</code>, run the tile three ways, and read how far the bytes fall, with the filters that quietly stop pruning.</p>
+  </div>
+
+  <footer class="pagefoot">
+    <span>Builder session 2 of 8 · learn-bigquery-with-phoebe · by Phoebe Fu &nbsp;·&nbsp; 📚 <a href="https://phoebefu6.github.io/learn-with-phoebe/">Learn with Phoebe ↗</a></span>
+    <span><a href="b1-sandbox-datasets-and-loading.html">← Previous: Sandbox, datasets and loading</a> &nbsp;·&nbsp; <a href="b3-partitioning-and-clustering.html">Next: Partitioning and clustering, measured →</a></span>
+  </footer>
+
+</main>
+
+<script src="../assets/app.js?v=1"></script>
+</body>
+</html>
